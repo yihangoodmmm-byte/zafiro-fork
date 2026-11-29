@@ -600,4 +600,10 @@
     <string name="text_action_error_save_failed">儲存動作失敗。</string>
     <string name="text_action_error_delete_failed">刪除動作失敗。</string>
     <string name="crash_startup_copied_toast">堆疊資訊已複製，請提交給開發者</string>
+    <string name="ui_home_quick_switch">快速切換</string>
+    <string name="ui_home_quick_switch_hint">在此統一切換模型與推理檔位；推理檔位從下一輪開始生效。</string>
+    <string name="ui_home_quick_switch_models">模型</string>
+    <string name="ui_home_quick_switch_reasoning">推理檔位</string>
+    <string name="ui_home_quick_switch_model_busy">目前回合結束後才能切換模型；仍可設定下一輪的推理檔位。</string>
+    <string name="ui_host_response_target_unavailable">宿主回應卡片尚未就緒，本次回答已停止。請重新喚起語音助理後重試。</string>
 </resources>

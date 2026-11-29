@@ -168,7 +168,7 @@ data class HomeChatUiState(
     val savedConfigs: List<SavedConfigSummary> = emptyList(),
     val globalActiveConfigId: String = "",
     val boundConfigId: String? = null,
-    val isConfigMenuVisible: Boolean = false,
+    val isQuickSwitchVisible: Boolean = false,
     /**
      * 上下文占用进度（0f..1f），给 Composer 的环用；null = 无数据（首轮之前、
      * 或模型未上报 usage），此时不画环。
@@ -190,6 +190,9 @@ data class HomeChatUiState(
 
     val activeConfigId: String?
         get() = displayConfig?.id
+
+    val canSwitchModel: Boolean
+        get() = !isLoadingConversation && !isGenerating && !isStopping
 }
 
 /**
@@ -203,7 +206,7 @@ fun HomeChatUiState.withClearedTransient() = copy(
     expandedActionTurnId = null,
     expandedActionSource = null,
     activeThinkingKey = null,
-    isConfigMenuVisible = false,
+    isQuickSwitchVisible = false,
     contextProgress = null,
     contextUsage = null,
     contextCompaction = ContextCompaction(),
@@ -257,8 +260,8 @@ sealed interface HomeChatIntent {
     /** 前台对话框的裁决回灌；由 [com.niki914.zafiro.api.Approver] 实现侧等待。 */
     data class ResolveApproval(val decision: ApprovalDecision) : HomeChatIntent
 
-    data object OpenConfigMenu : HomeChatIntent
-    data object DismissConfigMenu : HomeChatIntent
+    data object OpenQuickSwitch : HomeChatIntent
+    data object DismissQuickSwitch : HomeChatIntent
     data class SelectConfig(val id: String) : HomeChatIntent
     data object RefreshConfigs : HomeChatIntent
 }

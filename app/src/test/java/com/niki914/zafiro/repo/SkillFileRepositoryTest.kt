@@ -1,4 +1,4 @@
-// 保护：异常或损坏的单个技能及状态文件不影响其他正常技能的发现与加载
+// 保护：技能扫描容忍坏数据，覆盖导入失败时保留旧安装。
 package com.niki914.zafiro.repo
 
 import org.junit.Assert.assertEquals
@@ -158,6 +158,117 @@ class SkillFileRepositoryTest {
         )
         assertNotNull(repository.delete("missing"))
         assertNotNull(repository.delete("../escape"))
+    }
+
+    @Test
+    fun failedStagingCopyPreservesTheInstalledSkill() {
+        val skillsRoot = temporaryFolder.newFolder("skills-import-rollback")
+        val existing = writeSkill(skillsRoot, "skill-a", skillContent(name = "Existing"))
+        val source = temporaryFolder.newFolder("skill-a").apply {
+            File(this, "SKILL.md").writeText(skillContent(name = "Replacement"))
+        }
+        val repository = SkillFileRepository(
+            skillsRoot,
+            copyDirectory = { _, staging ->
+                staging.mkdirs()
+                File(staging, "SKILL.md").writeText(skillContent(name = "Partial"))
+                false
+            },
+        )
+
+        val result = repository.importSkill(source, overwrite = true)
+
+        assertTrue(result is SkillImportResult.Error)
+        assertEquals(skillContent(name = "Existing"), existing.readText())
+        assertEquals(listOf("skill-a"), skillsRoot.listFiles().orEmpty().map { it.name })
+    }
+
+    @Test
+    fun failedReplacementMoveRestoresThePreviousInstall() {
+        val skillsRoot = temporaryFolder.newFolder("skills-move-failure")
+        val existing = writeSkill(skillsRoot, "skill-a", skillContent(name = "Existing"))
+        val source = temporaryFolder.newFolder("skill-a").apply {
+            File(this, "SKILL.md").writeText(skillContent(name = "Replacement"))
+        }
+        val repository = SkillFileRepository(
+            skillsRoot,
+            moveDirectory = { from, to -> from.name != "incoming" && from.renameTo(to) },
+        )
+
+        val result = repository.importSkill(source, overwrite = true)
+
+        assertTrue(result is SkillImportResult.Error)
+        assertEquals(skillContent(name = "Existing"), existing.readText())
+        assertEquals(listOf("skill-a"), repository.listAll().map { it.id })
+    }
+
+    @Test
+    fun failedRollbackRetainsThePreviousCopyAndReportsItsPath() {
+        val skillsRoot = temporaryFolder.newFolder("skills-restore-failure")
+        writeSkill(skillsRoot, "skill-a", skillContent(name = "Existing"))
+        val source = temporaryFolder.newFolder("skill-a").apply {
+            File(this, "SKILL.md").writeText(skillContent(name = "Replacement"))
+        }
+        var preservedCopy: File? = null
+        val repository = SkillFileRepository(
+            skillsRoot,
+            moveDirectory = { from, to ->
+                when (from.name) {
+                    "incoming", "previous" -> false
+                    else -> from.renameTo(to).also { moved -> if (moved) preservedCopy = to }
+                }
+            },
+        )
+
+        val result = repository.importSkill(source, overwrite = true)
+        val backup = requireNotNull(preservedCopy)
+
+        assertTrue(result is SkillImportResult.Error)
+        assertEquals(skillContent(name = "Existing"), File(backup, "SKILL.md").readText())
+        assertTrue((result as SkillImportResult.Error).message.contains(backup.absolutePath))
+    }
+
+    @Test
+    fun overwriteInstallsTheEntireDirectoryWithoutChangingEnabledState() {
+        val skillsRoot = temporaryFolder.newFolder("skills-replace")
+        writeSkill(skillsRoot, "skill-a", skillContent(name = "Existing"))
+        val source = temporaryFolder.newFolder("skill-a").apply {
+            File(this, "SKILL.md").writeText(skillContent(name = "Replacement"))
+            File(this, "reference.txt").writeText("reference contents")
+        }
+        val repository = SkillFileRepository(skillsRoot)
+        repository.setEnabled("skill-a", false)
+
+        val result = repository.importSkill(source, overwrite = true)
+
+        assertTrue(result is SkillImportResult.Success)
+        assertEquals("reference contents", File(skillsRoot, "skill-a/reference.txt").readText())
+        assertEquals("Replacement" to false, repository.load("skill-a")?.let { it.name to it.enabled })
+    }
+
+    @Test
+    fun selfImportIsRejectedWithoutDeletingTheSource() {
+        val skillsRoot = temporaryFolder.newFolder("skills-self-import")
+        val existing = writeSkill(skillsRoot, "skill-a", skillContent(name = "Existing"))
+
+        val result = SkillFileRepository(skillsRoot).importSkill(existing.parentFile, overwrite = true)
+
+        assertTrue(result is SkillImportResult.Error)
+        assertEquals(skillContent(name = "Existing"), existing.readText())
+    }
+
+    @Test
+    fun reservedStatusNameCannotOverwriteEnabledState() {
+        val skillsRoot = temporaryFolder.newFolder("skills-reserved-name")
+        val status = File(skillsRoot, "status.json").apply { writeText("{\"enabled\":{}}") }
+        val source = temporaryFolder.newFolder("status.json").apply {
+            File(this, "SKILL.md").writeText(skillContent(name = "Reserved"))
+        }
+
+        val result = SkillFileRepository(skillsRoot).importSkill(source, overwrite = true)
+
+        assertTrue(result is SkillImportResult.Error)
+        assertEquals("{\"enabled\":{}}", status.readText())
     }
 
     @Test

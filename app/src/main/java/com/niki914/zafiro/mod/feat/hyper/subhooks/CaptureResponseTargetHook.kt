@@ -8,7 +8,7 @@ import de.robv.android.xposed.XC_MethodHook
 
 /** 在宿主创建响应目标时捕获目标对象，供后续文字流分片注入。 */
 class CaptureResponseTargetHook(
-    private val onCaptured: (target: Any) -> Unit = {}
+    private val onCaptured: (dialogId: String, target: Any) -> Unit = { _, _ -> }
 ) : SubHook() {
 
     private companion object {
@@ -20,7 +20,8 @@ class CaptureResponseTargetHook(
 
     override fun beforeHook(param: XC_MethodHook.MethodHookParam) {
         val instruction = param.args.firstOrNull() ?: return
-        val dialogId = resolveDialogId(instruction, param.thisObject)
+        val target = param.thisObject ?: return
+        val dialogId = resolveDialogId(instruction, target)
         if (dialogId.isNullOrBlank()) {
             Logger.d(
                 LOG_TAG,
@@ -28,7 +29,7 @@ class CaptureResponseTargetHook(
             )
             return
         }
-        onCaptured(param.thisObject)
+        onCaptured(dialogId, target)
         Logger.i(
             LOG_TAG,
             "response target captured targetClass=${param.thisObject?.javaClass?.name} " +

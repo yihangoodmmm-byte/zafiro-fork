@@ -6,6 +6,8 @@ import com.niki914.zafiro.settings.model.RuntimeLoadedSkill
 import com.niki914.zafiro.settings.model.RuntimeSkillMetadata
 import com.niki914.zafiro.settings.model.RuntimeSkillValidation
 import java.io.File
+import java.io.IOException
+import java.nio.file.Files
 
 sealed class SkillImportResult {
     object Success : SkillImportResult()
@@ -16,6 +18,12 @@ sealed class SkillImportResult {
 
 class SkillFileRepository(
     private val skillsRoot: File,
+    private val copyDirectory: (source: File, target: File) -> Boolean = { source, target ->
+        source.copyRecursively(target, overwrite = true)
+    },
+    private val moveDirectory: (source: File, target: File) -> Boolean = { source, target ->
+        source.renameTo(target)
+    },
 ) {
     private val resolver = SkillPathResolver(skillsRoot)
     private val parser = SkillFrontmatterParser()
@@ -74,33 +82,87 @@ class SkillFileRepository(
     }
 
     fun importSkill(sourceDir: File, overwrite: Boolean = false): SkillImportResult {
-        val skillFile = File(sourceDir, SkillPathResolver.SKILL_FILE_NAME)
-        if (!skillFile.isFile) return SkillImportResult.NoSkillFile
-
-        val targetName = sourceDir.name
-        if (targetName.isBlank() || targetName.contains("/") || targetName.contains("\\") || targetName == "." || targetName == "..") {
-            return SkillImportResult.Error("Invalid directory name: $targetName")
-        }
-
-        val targetDir = File(skillsRoot, targetName)
-        if (targetDir.exists() && !overwrite) {
-            return SkillImportResult.Conflict(targetName)
-        }
-        if (targetDir.exists() && overwrite) {
-            targetDir.deleteRecursively()
-        }
-
         return try {
-            val copied = sourceDir.copyRecursively(targetDir, overwrite = true)
-            if (!copied || !File(targetDir, SkillPathResolver.SKILL_FILE_NAME).isFile) {
-                targetDir.deleteRecursively()
-                SkillImportResult.Error("Copy failed: unable to read source directory")
-            } else {
-                SkillImportResult.Success
+            val skillFile = File(sourceDir, SkillPathResolver.SKILL_FILE_NAME)
+            if (!skillFile.isFile) return SkillImportResult.NoSkillFile
+
+            val targetName = sourceDir.name
+            resolver.validateId(targetName)?.let {
+                return SkillImportResult.Error(it.message)
             }
+            val resolved = resolver.resolveSkillFile(targetName)
+            if (resolved is SkillPathResolution.Invalid) {
+                return SkillImportResult.Error(resolved.validation.message)
+            }
+            val targetDir = File(skillsRoot, targetName)
+            val source = sourceDir.canonicalFile
+            val target = targetDir.canonicalFile
+            if (source == target || isUnderRoot(target, source) || isUnderRoot(source, target)) {
+                return SkillImportResult.Error("Source and target directories must not overlap")
+            }
+            if (!skillsRoot.isDirectory && !skillsRoot.mkdirs() && !skillsRoot.isDirectory) {
+                return SkillImportResult.Error("Unable to create skills directory")
+            }
+            if (targetDir.exists() && !overwrite) {
+                return SkillImportResult.Conflict(targetName)
+            }
+
+            // The transaction lives outside the discovery root and on the same filesystem.
+            val transactionDir = Files.createTempDirectory(
+                skillsRoot.canonicalFile.parentFile.toPath(), ".skill-import-",
+            ).toFile()
+            installSkillDirectory(sourceDir, targetDir, transactionDir)
         } catch (e: Exception) {
-            if (targetDir.exists()) targetDir.deleteRecursively()
             SkillImportResult.Error(e.message ?: "Copy failed")
+        }
+    }
+
+    private fun installSkillDirectory(
+        sourceDir: File,
+        targetDir: File,
+        transactionDir: File,
+    ): SkillImportResult {
+        val stagingDir = File(transactionDir, "incoming")
+        val backupDir = File(transactionDir, "previous")
+        var oldTargetMoved = false
+        var installed = false
+        var preserveBackup = false
+        return try {
+            if (!copyDirectory(sourceDir, stagingDir)) {
+                throw IOException("Copy failed: unable to read source directory")
+            }
+            // Read before moving the old install so an incomplete or unreadable copy is rejected.
+            File(stagingDir, SkillPathResolver.SKILL_FILE_NAME).readText(Charsets.UTF_8)
+            if (targetDir.exists()) {
+                if (!moveDirectory(targetDir, backupDir)) {
+                    throw IOException("Unable to stage the existing skill")
+                }
+                oldTargetMoved = true
+            }
+            if (!moveDirectory(stagingDir, targetDir)) {
+                throw IOException("Unable to install the imported skill")
+            }
+            installed = true
+            SkillImportResult.Success
+        } catch (e: Exception) {
+            if (oldTargetMoved && !installed) {
+                val restored = tryOrDefault(false) {
+                    !targetDir.exists() && moveDirectory(backupDir, targetDir)
+                }
+                if (!restored) {
+                    preserveBackup = true
+                    return SkillImportResult.Error(
+                        "${e.message ?: "Copy failed"}; previous skill preserved at ${backupDir.absolutePath}",
+                    )
+                }
+            }
+            SkillImportResult.Error(e.message ?: "Copy failed")
+        } finally {
+            // Cleanup must not discard the only remaining old copy or replace the import result.
+            tryOrNull {
+                if (preserveBackup) stagingDir.deleteRecursively()
+                else transactionDir.deleteRecursively()
+            }
         }
     }
 

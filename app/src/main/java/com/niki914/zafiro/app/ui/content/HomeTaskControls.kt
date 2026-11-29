@@ -129,25 +129,3 @@ internal fun homeReasoningEffortLabel(effort: ChatReasoningEffort?): String = st
     ChatReasoningEffort.Medium -> R.string.ui_home_reasoning_effort_medium
     ChatReasoningEffort.High -> R.string.ui_home_reasoning_effort_high
 })
-
-@Composable
-internal fun HomeReasoningEffortDialog(
-    visible: Boolean,
-    effort: ChatReasoningEffort?,
-    onDismiss: () -> Unit,
-    onSelect: (ChatReasoningEffort?) -> Unit,
-) {
-    val choices = listOf(null, ChatReasoningEffort.Low, ChatReasoningEffort.Medium, ChatReasoningEffort.High)
-    val labels = choices.map { homeReasoningEffortLabel(it) }
-    SingleChoiceLiquidDialog(
-        visible = visible,
-        onDismissRequest = onDismiss,
-        title = stringResource(R.string.ui_home_reasoning_effort),
-        hint = stringResource(R.string.ui_home_reasoning_effort_hint),
-        options = choices,
-        selectedId = effort?.wireValue.orEmpty(),
-        optionId = { it?.wireValue.orEmpty() },
-        optionLabel = { labels[choices.indexOf(it)] },
-        onSelect = onSelect,
-    )
-}

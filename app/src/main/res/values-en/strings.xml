@@ -634,6 +634,10 @@
     <string name="ui_home_workspace_invalid">Could not resolve a local folder. Choose another folder or enter its absolute path.</string>
     <string name="ui_home_workspace_unavailable">The workspace folder is unreadable or has moved. Rebind or unbind it.</string>
     <string name="ui_home_task_options_save_failed">Task options were not saved. Try again.</string>
+    <string name="ui_home_quick_switch">Quick switch</string>
+    <string name="ui_home_quick_switch_hint">Switch the model and reasoning effort here. The effort applies from the next turn.</string>
+    <string name="ui_home_quick_switch_models">Models</string>
+    <string name="ui_home_quick_switch_reasoning">Reasoning effort</string>
     <string name="ui_home_task_options">Task options</string>
     <string name="ui_home_task_options_active">Task options, settings active</string>
     <string name="ui_home_task_options_hint">Changes apply to the next turn. Structured workflow tracks planning, execution, verification, and handoff. Tool permissions stay unchanged.</string>
@@ -668,4 +672,6 @@
     <string name="ui_drawer_new_conversation">New chat</string>
     <string name="ui_drawer_history">Chat history</string>
     <string name="ui_drawer_settings">Settings</string>
+    <string name="ui_home_quick_switch_model_busy">The model can be changed after the current turn ends. You can still set reasoning effort for the next turn.</string>
+    <string name="ui_host_response_target_unavailable">The host response card is unavailable, so this answer has stopped. Reopen the voice assistant and try again.</string>
 </resources>

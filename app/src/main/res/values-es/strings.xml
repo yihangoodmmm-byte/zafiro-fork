@@ -616,4 +616,10 @@
     <string name="text_action_error_save_failed">Error al guardar la acción.</string>
     <string name="text_action_error_delete_failed">Error al eliminar la acción.</string>
     <string name="crash_startup_copied_toast">Traza de pila copiada. Envíala al desarrollador.</string>
+    <string name="ui_home_quick_switch">Cambio rápido</string>
+    <string name="ui_home_quick_switch_hint">Cambia aquí el modelo y el nivel de razonamiento. El nivel se aplica desde el próximo turno.</string>
+    <string name="ui_home_quick_switch_models">Modelos</string>
+    <string name="ui_home_quick_switch_reasoning">Nivel de razonamiento</string>
+    <string name="ui_home_quick_switch_model_busy">El modelo se puede cambiar al terminar el turno actual. Aún puedes ajustar el razonamiento del próximo turno.</string>
+    <string name="ui_host_response_target_unavailable">La tarjeta de respuesta del asistente no está disponible y la respuesta se ha detenido. Vuelve a abrir el asistente de voz e inténtalo de nuevo.</string>
 </resources>

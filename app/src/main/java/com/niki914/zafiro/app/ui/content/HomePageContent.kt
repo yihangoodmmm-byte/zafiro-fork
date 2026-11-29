@@ -15,11 +15,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.saveable.Saver
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
@@ -37,8 +34,6 @@ import com.niki914.zafiro.app.notification.TurnNotificationManager
 import com.niki914.zafiro.app.ui.content.dialog.ScreenControlConsentDialog
 import com.niki914.zafiro.app.ui.content.dialog.ToolPermissionDialog
 import com.niki914.zafiro.app.ui.content.dialog.UpdateAvailableDialog
-import com.niki914.zafiro.app.ui.content.header.HomeConfigPopover
-import com.niki914.zafiro.app.ui.content.header.HomeTitleConfigChip
 import com.niki914.zafiro.app.ui.content.header.HomeTopBarContribution
 import com.niki914.zafiro.app.ui.model.home.FileAttachReason
 import com.niki914.zafiro.api.model.ContextCompaction
@@ -258,45 +253,35 @@ fun HomePageContent(
     }
 
     LaunchedEffect(isCurrentPage) {
-        if (isCurrentPage) latestViewModel.sendIntent(HomeChatIntent.RefreshConfigs)
+        latestViewModel.sendIntent(
+            if (isCurrentPage) HomeChatIntent.RefreshConfigs else HomeChatIntent.DismissQuickSwitch,
+        )
     }
 
     DisposableEffect(Unit) {
         onDispose {
-            if (latestUiState.isConfigMenuVisible) {
-                latestViewModel.sendIntent(HomeChatIntent.DismissConfigMenu)
+            if (latestUiState.isQuickSwitchVisible) {
+                latestViewModel.sendIntent(HomeChatIntent.DismissQuickSwitch)
             }
         }
     }
 
-    val rectSaver = remember {
-        Saver<Rect?, List<Float>>(
-            save = { rect -> rect?.let { listOf(it.left, it.top, it.right, it.bottom) } },
-            restore = { list -> Rect(list[0], list[1], list[2], list[3]) },
-        )
-    }
-    var titleAnchorBounds by rememberSaveable(stateSaver = rectSaver) {
-        mutableStateOf<Rect?>(null)
-    }
-
-    val titleContent: @Composable () -> Unit = remember {
+    val titleContent: @Composable () -> Unit = remember(dismissInputFocus) {
         {
-            HomeTitleConfigChip(
+            HomeQuickSwitchChip(
                 uiStateProvider = { latestUiState },
-                onChipClick = {
-                    latestViewModel.sendIntent(HomeChatIntent.OpenConfigMenu)
-                },
-                onAnchorBoundsChanged = { bounds ->
-                    titleAnchorBounds = bounds
+                onClick = {
+                    dismissInputFocus()
+                    latestViewModel.sendIntent(HomeChatIntent.OpenQuickSwitch)
                 },
             )
         }
     }
 
     HomeTopBarContribution(
-        isConfigMenuVisible = uiState.isConfigMenuVisible,
-        onDismissConfigMenu = {
-            latestViewModel.sendIntent(HomeChatIntent.DismissConfigMenu)
+        isQuickSwitchVisible = uiState.isQuickSwitchVisible,
+        onDismissQuickSwitch = {
+            latestViewModel.sendIntent(HomeChatIntent.DismissQuickSwitch)
         },
         onOpenHistory = latestOnOpenHistory,
         onNewConversation = {
@@ -308,14 +293,18 @@ fun HomePageContent(
 
     val composerFocusRequester = remember { FocusRequester() }
 
-    HomeConfigPopover(
-        uiState = uiState,
-        anchorBounds = titleAnchorBounds,
-        onDismissRequest = {
-            viewModel.sendIntent(HomeChatIntent.DismissConfigMenu)
-        },
+    HomeQuickSwitchSheet(
+        visible = uiState.isQuickSwitchVisible,
+        onDismissRequest = { viewModel.sendIntent(HomeChatIntent.DismissQuickSwitch) },
+        configs = uiState.savedConfigs,
+        activeConfigId = uiState.activeConfigId,
+        canSwitchModel = uiState.canSwitchModel,
+        reasoningEffort = uiState.turnOptions.reasoningEffort,
         onSelectConfig = { configId ->
             viewModel.sendIntent(HomeChatIntent.SelectConfig(configId))
+        },
+        onSelectReasoningEffort = { effort ->
+            viewModel.sendIntent(HomeChatIntent.SelectReasoningEffort(effort))
         },
     )
 
@@ -324,7 +313,9 @@ fun HomePageContent(
     // 标志在首次 effect 执行后即置位：无论聚焦成功、attempts 耗尽还是条件不满足
     // （有草稿/正在生成），都不再重试 —— 否则回答完成时 isGenerating 翻转会重启
     // 本 effect，导致"回答完成后自动弹键盘"（冷启动时未成功聚焦过的场景）。
-    if (!composerAutoFocusDone && !uiState.isLoadingConversation && !hasActiveDialog) {
+    if (!composerAutoFocusDone && !uiState.isLoadingConversation &&
+        !hasActiveDialog && !uiState.isQuickSwitchVisible
+    ) {
         LaunchedEffect(uiState.input.isBlank(), uiState.isGenerating) {
             if (uiState.input.isBlank() && !uiState.isGenerating) {
                 repeat(AUTO_FOCUS_MAX_ATTEMPTS) {
@@ -376,7 +367,7 @@ fun HomePageContent(
         onModelClick = {
             dismissInputFocus()
             if (uiState.savedConfigs.isEmpty()) onOpenModelSettings()
-            else viewModel.sendIntent(HomeChatIntent.OpenConfigMenu)
+            else viewModel.sendIntent(HomeChatIntent.OpenQuickSwitch)
         },
         onRestoreFailedInput = { turnId ->
             viewModel.sendIntent(HomeChatIntent.RestoreFailedInput(turnId, uiState.currentConversationId))
@@ -402,7 +393,10 @@ fun HomePageContent(
         onClearWorkspace = { viewModel.sendIntent(HomeChatIntent.ClearWorkspace) },
         onToggleWorkflow = { viewModel.sendIntent(HomeChatIntent.ToggleWorkflow) },
         onToggleReasoningGuide = { viewModel.sendIntent(HomeChatIntent.ToggleReasoningGuide) },
-        onSelectReasoningEffort = { viewModel.sendIntent(HomeChatIntent.SelectReasoningEffort(it)) },
+        onOpenQuickSwitch = {
+            dismissInputFocus()
+            viewModel.sendIntent(HomeChatIntent.OpenQuickSwitch)
+        },
         onComposerFocusChanged = { focused ->
             isComposerFocused = focused
         },

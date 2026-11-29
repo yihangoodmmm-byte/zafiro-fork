@@ -5,53 +5,57 @@ import com.niki914.okia.Okia
 import com.niki914.okia.conversation.Conversation
 import com.niki914.okia.conversation.SessionSnapshot
 import com.niki914.okia.error.RetryPolicy
+import com.niki914.okia.hooks.SerializationHolder
 import com.niki914.okia.message.ContentBlock
 import com.niki914.okia.message.Message
-import com.niki914.okia.hooks.SerializationHolder
 import com.niki914.okia.message.ThinkingLevel
 import com.niki914.okia.message.contextTokens
 import com.niki914.okia.tooling.ToolRegistry
 import com.niki914.zafiro.api.AgentControl
-import com.niki914.zafiro.api.model.ContextCompaction
 import com.niki914.zafiro.api.model.ChatTurnOptions
+import com.niki914.zafiro.api.model.ContextCompaction
 import com.niki914.zafiro.api.model.FileRef
 import com.niki914.zafiro.api.model.WorkspaceDirectory
-import com.niki914.zafiro.platform.browser.BrowserService
-import com.niki914.zafiro.service.findService
-import com.niki914.zafiro.chat.compaction.Compactor
-import com.niki914.zafiro.chat.compaction.ContextPruner
-import com.niki914.zafiro.chat.compaction.RequestContextBudget
+import com.niki914.zafiro.api.util.runCatchingCancellable
 import com.niki914.zafiro.chat.agentic.ChatTurnPrompt
 import com.niki914.zafiro.chat.agentic.IngestedImage
-import com.niki914.zafiro.chat.prompt.PromptComposeContext
-import com.niki914.zafiro.chat.prompt.PromptComposer
-import com.niki914.zafiro.chat.prompt.PromptSkill
 import com.niki914.zafiro.chat.agentic.ToolManager
 import com.niki914.zafiro.chat.agentic.WorkflowPlanTool
 import com.niki914.zafiro.chat.agentic.WorkspaceAcceptanceTool
 import com.niki914.zafiro.chat.agentic.WorkspaceTurnReviews
 import com.niki914.zafiro.chat.agentic.shell.TerminalSessionPool
+import com.niki914.zafiro.chat.compaction.Compactor
+import com.niki914.zafiro.chat.compaction.ContextPruner
+import com.niki914.zafiro.chat.compaction.RequestContextBudget
+import com.niki914.zafiro.chat.prompt.PromptComposeContext
+import com.niki914.zafiro.chat.prompt.PromptComposer
+import com.niki914.zafiro.chat.prompt.PromptSkill
+import com.niki914.zafiro.platform.browser.BrowserService
+import com.niki914.zafiro.service.findService
 import com.niki914.zafiro.settings.RuntimeEnvironment
 import com.niki914.zafiro.settings.model.DEFAULT_CONTEXT_WINDOW_TOKENS
 import com.niki914.zafiro.settings.model.LlmProtocol
 import com.niki914.zafiro.settings.model.RuntimeLlmConfig
-import com.niki914.zafiro.api.util.runCatchingCancellable
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.withContext
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.channelFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import java.util.UUID
 
 /**
@@ -82,6 +86,23 @@ class AgentSessionEngine {
 
     private var runtimeState: RuntimeState? = null
     private val executionMutex = Mutex()
+    @Volatile
+    private var automaticCompactionScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    @Volatile
+    private var automaticCompactionMonitor: Job? = null
+    private val automaticCompactionMutex = Mutex()
+
+    @Volatile
+    private var lastAutomaticCompactionTrigger: AutomaticCompactionTrigger? = null
+
+    private data class AutomaticCompactionTrigger(
+        val usedTokens: Long,
+        val historySize: Int,
+        val windowTokens: Long,
+        val thresholdRatio: Float,
+        val configId: String,
+    )
 
     // Okia runs tools in its own coroutine scope. Pass the accepted turn's path through the
     // per-engine executor, rather than relying on coroutine context from the caller of send().
@@ -146,6 +167,10 @@ class AgentSessionEngine {
     }
 
     internal fun resetForTest() {
+        automaticCompactionScope.cancel()
+        automaticCompactionScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        automaticCompactionMonitor = null
+        lastAutomaticCompactionTrigger = null
         sessionAssembler.resetForTest()
         runtimeState = null
         toolSynchronizer.reset()
@@ -187,7 +212,7 @@ class AgentSessionEngine {
     }
 
     private suspend fun generateCompactionSummary(system: String, prompt: String): String = try {
-        generateSummary(system, prompt).also {
+        compactor.generateSummaryText(system, prompt).also {
             if (it.isBlank()) publishCompaction(ContextCompaction.Phase.Failed, manual = contextCompaction.value.manual)
         }
     } catch (cancelled: CancellationException) {
@@ -242,6 +267,41 @@ class AgentSessionEngine {
 
     private val contextRevision = MutableStateFlow(0L)
     val contextChanges = contextRevision.asStateFlow()
+
+    init {
+        startAutomaticCompactionMonitor()
+    }
+
+    private fun startAutomaticCompactionMonitor() {
+        if (automaticCompactionMonitor?.isActive == true) return
+        automaticCompactionMonitor = automaticCompactionScope.launch {
+            combine(
+                sessionAssembler.currentConversation,
+                contextWindowFlow,
+                contextRevision,
+            ) { conversation, window, _ -> conversation to window }.collect { (conversation, window) ->
+                val used = estimateContext(draft = "", attachments = 0) ?: return@collect
+                if (!Compactor.shouldCompact(used, window, compactor.thresholdRatio)) {
+                    lastAutomaticCompactionTrigger = null
+                    return@collect
+                }
+                val trigger = AutomaticCompactionTrigger(
+                    usedTokens = used,
+                    historySize = conversation?.history?.size ?: 0,
+                    windowTokens = window,
+                    thresholdRatio = compactor.thresholdRatio,
+                    configId = boundConfigId,
+                )
+                if (trigger == lastAutomaticCompactionTrigger) return@collect
+                lastAutomaticCompactionTrigger = trigger
+                automaticCompactionScope.launch {
+                    runCatchingCancellable { compactAutomatically() }
+                        .onFailure { Logger.w(LOG_TAG, "automatic context compaction failed", it) }
+                }
+            }
+        }
+    }
+
     val contextReplyTokens: Int? get() = runtimeState?.snapshot?.config?.maxTokens
     val contextConfigId: String? get() = runtimeState?.configId
     val contextWindowSource: String? get() = runtimeState?.contextWindowSource
@@ -280,8 +340,14 @@ class AgentSessionEngine {
         if (restore == null) {
             sessionAssembler.validateLlmConfig(llmConfig)
         }
+        val previousWindow = contextWindowFlow.value
+        val previousThreshold = compactor.thresholdRatio
         contextWindowFlow.value = llmConfig.contextWindowTokens
         compactor.thresholdRatio = llmConfig.compactionThresholdPercent / 100f
+        if (previousWindow != contextWindowFlow.value || previousThreshold != compactor.thresholdRatio) {
+            lastAutomaticCompactionTrigger = null
+            contextRevision.value += 1
+        }
         Logger.i(
             LOG_TAG,
             "config read provider=${llmConfig.provider} model=${llmConfig.model} " +
@@ -576,6 +642,8 @@ class AgentSessionEngine {
         TerminalSessionPool.closeTenantSessions(tenantId)
         findService<BrowserService>()?.closeOwner(tenantId)
         sessionAssembler.closeSession()
+        automaticCompactionScope.cancel()
+        automaticCompactionMonitor = null
         prefixComposer.reset()
         runtimeState = null
         boundConfigId = ""
@@ -600,6 +668,67 @@ class AgentSessionEngine {
 
     suspend fun ingestUserImage(uriString: String): IngestedImage? =
         imageManager.ingestUserImage(uriString)
+
+    /** Whether the current token estimate has reached the configured automatic-compaction level. */
+    fun shouldAutomaticallyCompact(contextTokens: Long, contextWindow: Long): Boolean =
+        Compactor.shouldCompact(contextTokens, contextWindow, compactor.thresholdRatio)
+
+    /**
+     * Build a checkpoint from an immutable history snapshot, then commit it only after the active
+     * turn releases [executionMutex]. This lets summary generation overlap an in-flight response
+     * without mutating the history currently being consumed by the agent loop.
+     */
+    suspend fun compactAutomatically(): Boolean = automaticCompactionMutex.withLock {
+        val session = okia ?: return@withLock false
+        val configId = boundConfigId
+        val originalHistory = session.conversation.value.history.map { it.message }
+        val usedBefore = ContextPruner.prune(originalHistory).messages.sumOf(RequestContextBudget::message)
+        val window = contextWindowFlow.value
+        if (!shouldAutomaticallyCompact(usedBefore, window)) return@withLock false
+
+        publishCompaction(ContextCompaction.Phase.Running, before = usedBefore)
+        val runningSequence = contextCompactionFlow.value.sequence
+        var locked = false
+        try {
+            val candidate = compactor.prepare(
+                history = originalHistory,
+                window = window,
+                replyTokens = contextReplyTokens ?: 4096,
+                generate = ::generateCompactionSummary,
+            ) ?: return@withLock false
+
+            executionMutex.lock()
+            locked = true
+            if (session !== okia || configId != boundConfigId) return@withLock false
+            val currentHistory = session.conversation.value.history.map { it.message }
+            if (currentHistory != originalHistory) return@withLock false
+            val currentUsed = ContextPruner.prune(currentHistory).messages.sumOf(RequestContextBudget::message)
+            if (!shouldAutomaticallyCompact(currentUsed, contextWindowFlow.value)) return@withLock false
+
+            session.append(candidate)
+            val payload = ContextPruner.payloadOf(candidate)
+            publishCompaction(
+                ContextCompaction.Phase.Compacted,
+                before = payload?.tokensBefore ?: usedBefore,
+                after = payload?.tokensAfter,
+            )
+            contextRevision.value += 1
+            true
+        } catch (cancelled: CancellationException) {
+            publishCompaction(ContextCompaction.Phase.Cancelled)
+            throw cancelled
+        } catch (failure: Exception) {
+            publishCompaction(ContextCompaction.Phase.Failed)
+            throw failure
+        } finally {
+            if (contextCompactionFlow.value.sequence == runningSequence &&
+                contextCompactionFlow.value.phase == ContextCompaction.Phase.Running
+            ) {
+                publishCompaction(ContextCompaction.Phase.Unchanged, before = usedBefore)
+            }
+            if (locked) executionMutex.unlock()
+        }
+    }
 
     suspend fun compact(force: Boolean = false): Boolean {
         if (!executionMutex.tryLock()) return false

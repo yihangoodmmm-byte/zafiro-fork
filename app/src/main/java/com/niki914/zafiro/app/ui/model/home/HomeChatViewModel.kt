@@ -153,8 +153,9 @@ class HomeChatViewModel internal constructor(
             HomeChatIntent.ToggleReasoningGuide -> changeTurnOptions {
                 copy(reasoningGuideEnabled = !reasoningGuideEnabled)
             }
-            is HomeChatIntent.SelectReasoningEffort -> changeTurnOptions {
-                copy(reasoningEffort = intent.effort)
+            is HomeChatIntent.SelectReasoningEffort -> {
+                changeTurnOptions { copy(reasoningEffort = intent.effort) }
+                updateState { copy(isQuickSwitchVisible = false) }
             }
             is HomeChatIntent.CameraCaptured -> attachCameraImage(intent.uri, intent.path)
             HomeChatIntent.StopGenerating -> stopGenerating()
@@ -170,18 +171,18 @@ class HomeChatViewModel internal constructor(
             is HomeChatIntent.ForkAt -> forkAt(intent.turnId)
             is HomeChatIntent.RewindAt -> rewindAt(intent.turnId)
             is HomeChatIntent.ResolveApproval -> approvalApprover.settle(intent.decision)
-            HomeChatIntent.OpenConfigMenu -> {
+            HomeChatIntent.OpenQuickSwitch -> {
                 refreshSavedConfigs()
-                updateState { copy(isConfigMenuVisible = true) }
+                updateState { copy(isQuickSwitchVisible = true) }
             }
 
-            HomeChatIntent.DismissConfigMenu -> {
-                updateState { copy(isConfigMenuVisible = false) }
+            HomeChatIntent.DismissQuickSwitch -> {
+                updateState { copy(isQuickSwitchVisible = false) }
             }
 
             is HomeChatIntent.SelectConfig -> {
-                if (currentState.isLoadingConversation || currentState.isGenerating ||
-                    currentBoundAgent?.status?.value?.isRunning == true ||
+                if (!currentState.canSwitchModel ||
+                    (currentBoundAgent ?: agent).status.value.isRunning ||
                     currentState.savedConfigs.none { it.id == intent.id }
                 ) return
                 updateState {
@@ -189,7 +190,7 @@ class HomeChatViewModel internal constructor(
                         boundConfigId = intent.id,
                         contextUsage = null,
                         contextProgress = null,
-                        isConfigMenuVisible = false,
+                        isQuickSwitchVisible = false,
                     )
                 }
                 (currentBoundAgent ?: agent).bindConfig(intent.id)

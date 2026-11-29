@@ -60,7 +60,6 @@ import com.niki914.uikit.infra.scrollbar.LiquidOverscrollContainer
 import com.niki914.uikit.infra.scrollbar.LiquidOverscrollController
 import com.niki914.uikit.infra.scrollbar.rememberLiquidOverscrollController
 import com.niki914.zafiro.api.model.ContextCompaction
-import com.niki914.zafiro.api.model.ChatReasoningEffort
 import com.niki914.zafiro.api.model.WorkspaceDirectory
 import com.niki914.zafiro.api.util.tryIgnore
 import com.niki914.zafiro.app.R
@@ -93,7 +92,7 @@ private const val ATTACH_LOG_TAG = "niki914_zafiro_Attach"
 /** 图片多选的张数上限。远低于系统的 getPickImagesMaxLimit()，取一个够用且不炸上下文的数。 */
 private const val PHOTO_PICK_MAX_ITEMS = 10
 
-private enum class ComposerPanel { Attachments, Workspace, TaskOptions, ReasoningEffort, Context }
+private enum class ComposerPanel { Attachments, Workspace, TaskOptions, Context }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -141,7 +140,7 @@ internal fun HomePageContentBody(
     onOpenRuns: () -> Unit = {},
     onToggleWorkflow: () -> Unit = {},
     onToggleReasoningGuide: () -> Unit = {},
-    onSelectReasoningEffort: (ChatReasoningEffort?) -> Unit = {},
+    onOpenQuickSwitch: () -> Unit = {},
 ) {
     // 底部避让总高：composer 底距 + 实测高度 + 统一视觉间距。列表贴底留白与箭头
     // 位置同源；键盘关闭时（composerBottomPadding == composerGap）即为
@@ -393,7 +392,7 @@ internal fun HomePageContentBody(
                 sendAvailable = !uiState.isLoadingConversation,
                 reasoningEffortLabel = homeReasoningEffortLabel(uiState.turnOptions.reasoningEffort),
                 reasoningEffortShortLabel = uiState.turnOptions.reasoningEffort?.let { homeReasoningEffortLabel(it) },
-                onReasoningEffortClick = { openPanel(ComposerPanel.ReasoningEffort) },
+                onReasoningEffortClick = onOpenQuickSwitch,
                 backdrop = chatBackdrop,
                 inputModifier = Modifier
                     .onFocusChanged { focusState ->
@@ -567,16 +566,7 @@ internal fun HomePageContentBody(
             options = uiState.turnOptions,
             onToggleWorkflow = onToggleWorkflow,
             onToggleReasoningGuide = onToggleReasoningGuide,
-            onOpenReasoningEffort = { panel = ComposerPanel.ReasoningEffort },
-        )
-        HomeReasoningEffortDialog(
-            visible = panel == ComposerPanel.ReasoningEffort,
-            effort = uiState.turnOptions.reasoningEffort,
-            onDismiss = { panel = null },
-            onSelect = {
-                panel = null
-                onSelectReasoningEffort(it)
-            },
+            onOpenReasoningEffort = onOpenQuickSwitch,
         )
     }
 }

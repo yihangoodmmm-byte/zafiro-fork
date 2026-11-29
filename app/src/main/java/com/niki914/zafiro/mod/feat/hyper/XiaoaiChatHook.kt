@@ -1,6 +1,10 @@
 package com.niki914.zafiro.mod.feat.hyper
 
+import android.widget.Toast
 import com.niki914.logging.Logger
+import com.niki914.xposed.api.util.ContextProvider
+import com.niki914.zafiro.app.BuildConfig
+import com.niki914.zafiro.app.R
 import com.niki914.zafiro.chat.ActiveTurnStore
 import com.niki914.zafiro.mod.feat.AbstractAssistantHook
 import com.niki914.zafiro.mod.feat.hyper.subhooks.BlockNativeInstructionByWhitelistHook
@@ -11,8 +15,10 @@ import com.niki914.zafiro.mod.feat.hyper.subhooks.RenderTextStreamCardHook
 import com.niki914.zafiro.runtime.client.AssistantFrame
 import com.niki914.zafiro.runtime.client.AssistantTextSource
 import de.robv.android.xposed.callbacks.XC_LoadPackage
-import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 class XiaoaiChatHook(
     scope: CoroutineScope,
@@ -22,19 +28,19 @@ class XiaoaiChatHook(
 
     private companion object {
         const val LOG_TAG = "niki914_zafiro_XiaoaiChatHook"
+        const val TARGET_READY_TIMEOUT_MILLIS = 4_000L
+        const val TARGET_READY_TIMEOUT_MESSAGE = "Host response target unavailable"
     }
+
+    private class TargetReadyTimeoutException : Exception(TARGET_READY_TIMEOUT_MESSAGE)
 
     private var renderTextStreamCardHook: RenderTextStreamCardHook? = null
 
-    @Volatile
-    private var capturedResponseTarget: Any? = null
-    private var targetReady = CompletableDeferred<Unit>()
+    private val responseTargets = XiaoaiResponseTargetStore()
 
     override suspend fun onSessionReset() {
         super.onSessionReset()
-        targetReady.cancel()
-        targetReady = CompletableDeferred()
-        capturedResponseTarget = null
+        responseTargets.clear()
         renderTextStreamCardHook?.reset()
     }
 
@@ -48,10 +54,7 @@ class XiaoaiChatHook(
 
     override fun installResponseHooks(lpparam: XC_LoadPackage.LoadPackageParam) {
         CaptureResponseTargetHook(
-            onCaptured = { target ->
-                capturedResponseTarget = target
-                targetReady.complete(Unit)
-            }
+            onCaptured = responseTargets::capture
         ).onHook(lpparam)
 
         BlockNativeInstructionByWhitelistHook().onHook(lpparam)
@@ -69,12 +72,10 @@ class XiaoaiChatHook(
         CaptureInputHook(onInput = onInput).onHook(lpparam)
     }
 
-    // 覆盖基类：渲染前需等待宿主 UI 卡片就绪（TODO 死等风险：若 Hook 永不触发则挂死）
+    // Each frame requires a response target from the same host dialog.
     override suspend fun dispatchQueryToLLM(turnId: Long, roomId: String, query: String) {
         val startedAtMs = System.currentTimeMillis()
         var firstFrameLogged = false
-        targetReady.cancel()
-        targetReady = CompletableDeferred()
         Logger.i(
             LOG_TAG,
             "dispatch start turnId=$turnId roomId=$roomId queryLength=${query.length}"
@@ -82,6 +83,9 @@ class XiaoaiChatHook(
 
         try {
             textSource.submit(query).collect { frame ->
+                if (!ActiveTurnStore.isActiveInjection(turnId)) {
+                    throw CancellationException("Host turn is no longer active")
+                }
                 if (!firstFrameLogged) {
                     firstFrameLogged = true
                     Logger.i(
@@ -102,7 +106,9 @@ class XiaoaiChatHook(
                                 "textLength=$len"
                     )
                 }
-                targetReady.await()
+                if (responseTargets.await(roomId, TARGET_READY_TIMEOUT_MILLIS) == null) {
+                    throw TargetReadyTimeoutException()
+                }
                 renderStreamCard(turnId, roomId, frame)
             }
             Logger.i(
@@ -110,18 +116,57 @@ class XiaoaiChatHook(
                 "dispatch completed turnId=$turnId " +
                         "elapsedMs=${System.currentTimeMillis() - startedAtMs}"
             )
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: TargetReadyTimeoutException) {
+            Logger.e(
+                LOG_TAG,
+                "dispatch target unavailable turnId=$turnId " +
+                        "timeoutMs=$TARGET_READY_TIMEOUT_MILLIS " +
+                        "elapsedMs=${System.currentTimeMillis() - startedAtMs}"
+            )
+            reportTargetUnavailable(turnId)
         } catch (e: Exception) {
             Logger.e(
                 LOG_TAG,
                 "dispatch failed turnId=$turnId errorType=${e::class.simpleName} " +
                         "message=${e.message} elapsedMs=${System.currentTimeMillis() - startedAtMs}"
             )
-            targetReady.await()
-            renderStreamCard(
-                turnId, roomId,
-                AssistantFrame.Error(e.message ?: "Service unavailable"),
-            )
+            if (!ActiveTurnStore.isActiveInjection(turnId)) return
+            if (responseTargets.await(roomId, TARGET_READY_TIMEOUT_MILLIS) != null) {
+                renderStreamCard(
+                    turnId, roomId,
+                    AssistantFrame.Error(e.message ?: "Service unavailable"),
+                )
+            } else {
+                Logger.e(
+                    LOG_TAG,
+                    "dispatch error could not render because host target is unavailable " +
+                            "turnId=$turnId"
+                )
+                reportTargetUnavailable(turnId)
+            }
         }
+    }
+
+    private suspend fun reportTargetUnavailable(turnId: Long) {
+        if (!ActiveTurnStore.isActiveInjection(turnId)) return
+        withContext(Dispatchers.Main) {
+            try {
+                val context = ContextProvider.awaitIfAvailable() ?: return@withContext
+                val moduleContext = context.createPackageContext(BuildConfig.APPLICATION_ID, 0)
+                Toast.makeText(
+                    context,
+                    moduleContext.getString(R.string.ui_host_response_target_unavailable),
+                    Toast.LENGTH_LONG,
+                ).show()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Logger.w(LOG_TAG, "host target failure notice unavailable", e)
+            }
+        }
+        if (ActiveTurnStore.isActiveInjection(turnId)) textSource.cancel()
     }
 
     override suspend fun renderStreamCard(
@@ -139,7 +184,7 @@ class XiaoaiChatHook(
         renderTextStreamCardHook?.render(
             turnId = turnId,
             dialogId = roomId,
-            target = capturedResponseTarget,
+            target = responseTargets.current(roomId),
             chunk = chunk,
             isFirst = isFirst,
             isFinal = isFinal

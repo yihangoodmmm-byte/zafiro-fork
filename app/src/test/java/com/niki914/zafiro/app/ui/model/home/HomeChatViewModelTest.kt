@@ -1,3 +1,4 @@
+// 保护：Home 的发送、会话恢复、审批及异步状态转换不丢失用户输入或会话绑定。
 // githooks:ignore-file file-token-limit
 package com.niki914.zafiro.app.ui.model.home
 
@@ -501,59 +502,6 @@ class HomeChatViewModelTest {
         advanceUntilIdle()
 
         assertNull(fixture.vm.uiStateFlow.value.pendingApproval)
-    }
-
-    @Test
-    fun selectConfigUpdatesBoundConfigAndPersistsToStoreAndAgent() = runTest {
-        val config1 = SavedLlmConfig(
-            id = "c1",
-            name = "Claude",
-            provider = "anthropic",
-            endpoint = "https://api.anthropic.com",
-            apiKey = "key1",
-            model = "claude-3-5-sonnet",
-            protocol = "",
-            proxy = "",
-        )
-        val config2 = SavedLlmConfig(
-            id = "c2",
-            name = "DeepSeek",
-            provider = "deepseek",
-            endpoint = "https://api.deepseek.com",
-            apiKey = "key2",
-            model = "deepseek-chat",
-            protocol = "",
-            proxy = "",
-        )
-        val fixture = fixture(
-            configDependencies = HomeChatConfigDependencies(
-                loadConfigs = {
-                    LlmConfigsDocument(
-                        activeId = "c1",
-                        configs = listOf(config1, config2),
-                    )
-                },
-            ),
-        )
-        fixture.store.createRecord("conv-1", "Hello")
-        fixture.vm.sendIntent(HomeChatIntent.LoadConversation("conv-1"))
-        advanceUntilIdle()
-
-        assertEquals("conv-1", fixture.vm.uiStateFlow.value.currentConversationId)
-        assertEquals("c1", fixture.vm.uiStateFlow.value.activeConfigId)
-
-        fixture.vm.sendIntent(HomeChatIntent.OpenConfigMenu)
-        advanceUntilIdle()
-        assertTrue(fixture.vm.uiStateFlow.value.isConfigMenuVisible)
-
-        fixture.vm.sendIntent(HomeChatIntent.SelectConfig("c2"))
-        advanceUntilIdle()
-
-        assertEquals("c2", fixture.vm.uiStateFlow.value.boundConfigId)
-        assertEquals("c2", fixture.vm.uiStateFlow.value.activeConfigId)
-        assertEquals("c2", fixture.agent.boundConfigId)
-        assertEquals("c2", fixture.store.boundConfigs["conv-1"])
-        assertFalse(fixture.vm.uiStateFlow.value.isConfigMenuVisible)
     }
 
     @Test

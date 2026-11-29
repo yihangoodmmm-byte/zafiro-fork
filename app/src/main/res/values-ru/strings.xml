@@ -569,4 +569,10 @@
     <string name="text_action_error_save_failed">Не удалось сохранить действие.</string>
     <string name="text_action_error_delete_failed">Не удалось удалить действие.</string>
     <string name="crash_startup_copied_toast">Трассировка стека скопирована. Отправьте её разработчику.</string>
+    <string name="ui_home_quick_switch">Быстрое переключение</string>
+    <string name="ui_home_quick_switch_hint">Здесь можно переключить модель и уровень рассуждений. Уровень действует со следующего хода.</string>
+    <string name="ui_home_quick_switch_models">Модели</string>
+    <string name="ui_home_quick_switch_reasoning">Уровень рассуждений</string>
+    <string name="ui_home_quick_switch_model_busy">Модель можно сменить после завершения текущего хода. Уровень рассуждений для следующего хода можно настроить сейчас.</string>
+    <string name="ui_host_response_target_unavailable">Карточка ответа голосового помощника недоступна, поэтому ответ остановлен. Откройте голосового помощника заново и повторите попытку.</string>
 </resources>

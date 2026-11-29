@@ -615,4 +615,10 @@
     <string name="text_action_error_save_failed">アクションの保存に失敗しました。</string>
     <string name="text_action_error_delete_failed">アクションの削除に失敗しました。</string>
     <string name="crash_startup_copied_toast">スタックトレースをコピーしました。開発者に送信してください。</string>
+    <string name="ui_home_quick_switch">クイック切り替え</string>
+    <string name="ui_home_quick_switch_hint">ここでモデルと推論レベルを切り替えます。推論レベルは次のターンから適用されます。</string>
+    <string name="ui_home_quick_switch_models">モデル</string>
+    <string name="ui_home_quick_switch_reasoning">推論レベル</string>
+    <string name="ui_home_quick_switch_model_busy">モデルは現在のターンが終了した後に切り替えられます。次のターンの推論レベルは設定できます。</string>
+    <string name="ui_host_response_target_unavailable">音声アシスタントの応答カードを取得できなかったため、回答を停止しました。音声アシスタントを開き直して再試行してください。</string>
 </resources>

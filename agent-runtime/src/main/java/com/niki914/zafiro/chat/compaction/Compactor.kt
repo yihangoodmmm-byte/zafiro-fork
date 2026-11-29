@@ -154,6 +154,9 @@ class Compactor(
         return true
     }
 
+    internal suspend fun generateSummaryText(systemPrompt: String, userPrompt: String): String =
+        summaryGenerator.generate(systemPrompt, userPrompt)
+
     internal suspend fun prepare(
         history: List<Message>,
         window: Long,

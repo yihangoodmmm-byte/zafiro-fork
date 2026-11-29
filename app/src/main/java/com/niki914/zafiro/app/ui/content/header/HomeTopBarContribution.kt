@@ -15,8 +15,8 @@ import com.niki914.zafiro.app.ui.nav.TopBarActionSpec
 
 @Composable
 internal fun HomeTopBarContribution(
-    isConfigMenuVisible: Boolean,
-    onDismissConfigMenu: () -> Unit,
+    isQuickSwitchVisible: Boolean,
+    onDismissQuickSwitch: () -> Unit,
     onOpenHistory: () -> Unit,
     onNewConversation: () -> Unit,
     onOpenSettings: () -> Unit,
@@ -30,19 +30,19 @@ internal fun HomeTopBarContribution(
         newConversationMenuLabel,
         settingsMenuLabel,
         titleContent,
-        isConfigMenuVisible,
+        isQuickSwitchVisible,
     ) {
         PageChromeContribution(
             titleContent = titleContent,
-            isTitleOccluded = isConfigMenuVisible,
-            actionsVisible = !isConfigMenuVisible,
+            isTitleOccluded = isQuickSwitchVisible,
+            actionsVisible = !isQuickSwitchVisible,
             // 左侧改成抽屉入口：历史与设置都是低频动作，收进抽屉比各占一个按钮更省。
             // 没有抽屉控制器时（预览/测试环境）退回原来的历史入口。
             leftAction = TopBarActionSpec(
                 icon = if (drawerController != null) Icons.Default.Menu else Icons.Default.History,
                 onClick = {
-                    if (isConfigMenuVisible) {
-                        onDismissConfigMenu()
+                    if (isQuickSwitchVisible) {
+                        onDismissQuickSwitch()
                     }
                     val drawer = drawerController
                     if (drawer != null) drawer.open() else onOpenHistory()
@@ -54,8 +54,8 @@ internal fun HomeTopBarContribution(
                     key = "new_conversation",
                     title = newConversationMenuLabel,
                     onClick = {
-                        if (isConfigMenuVisible) {
-                            onDismissConfigMenu()
+                        if (isQuickSwitchVisible) {
+                            onDismissQuickSwitch()
                         }
                         onNewConversation()
                     },
@@ -64,8 +64,8 @@ internal fun HomeTopBarContribution(
                     key = "settings",
                     title = settingsMenuLabel,
                     onClick = {
-                        if (isConfigMenuVisible) {
-                            onDismissConfigMenu()
+                        if (isQuickSwitchVisible) {
+                            onDismissQuickSwitch()
                         }
                         onOpenSettings()
                     },
