@@ -64,7 +64,6 @@ fun TintLiquidButton(
         lightContainerColor.isSpecified -> lightContainerColor
         else -> MaterialTheme.colorScheme.primary
     }
-    val resolvedSurfaceColor = liquidButtonSurfaceColor(resolvedContainerColor)
     val resolvedContentColor = when {
         contentColor.isSpecified -> contentColor
         darkContentColor.isSpecified && lightContentColor.isSpecified -> {
@@ -95,7 +94,7 @@ fun TintLiquidButton(
             modifier = Modifier.fillMaxWidth(),
             isInteractive = isButtonInteractive,
             tint = if (enabled) resolvedContainerColor else disabledContainerColor,
-            surfaceColor = if (enabled) resolvedSurfaceColor else Color.Transparent,
+            surfaceColor = if (enabled) resolvedContainerColor else disabledContainerColor,
             height = buttonHeight,
         ) {
             val currentContentColor = if (enabled) {

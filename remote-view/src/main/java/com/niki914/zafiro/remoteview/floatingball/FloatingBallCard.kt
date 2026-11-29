@@ -148,7 +148,7 @@ fun FloatingBallCollapsedBall(
 @Preview(name = "Floating Ball Collapsed Preview", showBackground = true)
 @Composable
 private fun FloatingBallCollapsedPreview() {
-    BaseTheme(darkTheme = false, dynamicColor = false) {
+    BaseTheme(darkTheme = false) {
         Surface {
             Box(modifier = Modifier.padding(24.dp)) {
                 FloatingBallCollapsedBall()

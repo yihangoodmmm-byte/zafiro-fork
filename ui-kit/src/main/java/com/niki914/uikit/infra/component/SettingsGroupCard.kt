@@ -1,6 +1,7 @@
 package com.niki914.uikit.infra.component
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Spacer
@@ -29,9 +30,9 @@ fun SettingsGroupCard(
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val titleColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f)
-    val cardColor = MaterialTheme.colorScheme.surfaceContainer
-    val cardShape = G2CardShape(28.dp)
+    val titleColor = MaterialTheme.colorScheme.onSurfaceVariant
+    val cardColor = MaterialTheme.colorScheme.surface
+    val cardShape = G2CardShape(8.dp)
 
     Column(modifier = modifier.fillMaxWidth()) {
         if (!title.isNullOrBlank()) {
@@ -47,7 +48,8 @@ fun SettingsGroupCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(cardShape)
-                .background(cardColor, cardShape),
+                .background(cardColor, cardShape)
+                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, cardShape),
             content = content,
         )
     }

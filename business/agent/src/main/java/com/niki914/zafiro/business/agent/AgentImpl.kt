@@ -13,6 +13,7 @@ import com.niki914.zafiro.api.model.ApprovalRequest
 import com.niki914.zafiro.api.model.Attachment
 import com.niki914.zafiro.api.model.ChatTurnOptions
 import com.niki914.zafiro.api.model.ContextUsage
+import com.niki914.zafiro.api.model.SessionTokenTotals
 import com.niki914.zafiro.api.model.Conversation
 import com.niki914.zafiro.api.model.ConversationId
 import com.niki914.zafiro.api.model.Draft
@@ -42,6 +43,8 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -95,10 +98,26 @@ class AgentImpl(
 
     override val contextCompaction = engine.contextCompaction
 
+    private val sessionTokenTotals = engine.currentConversation
+        .map { it?.history.orEmpty() }
+        .distinctUntilChanged()
+        .map { history ->
+            val responses = history.mapNotNull { (it.message as? Message.Assistant)?.message }
+            val measured = responses.mapNotNull { it.usage }
+            SessionTokenTotals(
+                recordedResponses = responses.size,
+                responsesWithUsage = measured.size,
+                uncachedInputTokens = measured.sumOf { it.inputTokens },
+                outputTokens = measured.sumOf { it.outputTokens },
+                cacheReadTokens = measured.sumOf { it.cacheReadTokens },
+                cacheWriteTokens = measured.sumOf { it.cacheWriteTokens },
+            )
+        }
+
     override val contextUsage: StateFlow<ContextUsage?> =
-        combine(engine.currentConversation, engine.contextWindowTokens, draftFlow, engine.contextChanges) { _, window, draft, _ ->
+        combine(engine.contextWindowTokens, draftFlow, engine.contextChanges, sessionTokenTotals) { window, draft, _, totals ->
             engine.estimateContext(draft.text, draft.images.size + draft.files.size)?.let { used ->
-                ContextUsage(used, window, engine.contextReplyTokens, engine.contextConfigId, engine.contextWindowSource)
+                ContextUsage(used, window, engine.contextReplyTokens, engine.contextConfigId, engine.contextWindowSource, totals)
             }
         }.stateIn(scope, SharingStarted.Eagerly, null)
 

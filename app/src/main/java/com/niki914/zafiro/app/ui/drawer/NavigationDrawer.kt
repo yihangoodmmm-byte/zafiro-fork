@@ -1,24 +1,35 @@
 package com.niki914.zafiro.app.ui.drawer
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Language
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.Button
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -26,126 +37,138 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.niki914.zafiro.app.R
+import com.niki914.zafiro.app.conversation.ConversationSummary
+import com.niki914.zafiro.app.ui.nav.BrowserWorkbenchPage
+import com.niki914.zafiro.app.ui.nav.ConversationHistoryPage
+import com.niki914.zafiro.app.ui.nav.ProjectWorkbenchPage
+import com.niki914.zafiro.app.ui.nav.SettingsHomePage
+import com.niki914.zafiro.app.ui.nav.ZafiroPage
 
-/**
- * 抽屉控制口。页面侧只表达「打开抽屉」，抽屉本体归壳层所有——
- * 页面并不知道抽屉里有哪些入口，也不该知道。
- */
 class DrawerController(private val openDrawer: () -> Unit) {
     fun open() = openDrawer()
 }
 
 val LocalDrawerController = staticCompositionLocalOf<DrawerController?> { null }
 
-/** 抽屉里的一个入口。 */
-private data class DrawerEntry(
-    val icon: ImageVector,
-    val labelRes: Int,
-    val onClick: () -> Unit,
-)
-
-/**
- * 左侧抽屉：应用级导航中枢。
- *
- * 为什么做成叠加层而不是 ModalNavigationDrawer：壳层的顶栏、折叠信号、
- * 动作按钮边界测量都挂在同一个 Box 上，把整棵子树包进 Drawer 容器会牵动这些
- * 与抽屉无关的逻辑；作为最后渲染的子节点叠上去，命中区域与视觉层级都够用，
- * 且不会影响既有布局测量。
- */
 @Composable
-fun NavigationDrawerOverlay(
-    visible: Boolean,
-    onDismiss: () -> Unit,
+internal fun NavigationSidebar(
+    selectedPage: ZafiroPage,
+    activeConversationId: String?,
+    recent: List<ConversationSummary>,
+    browserPending: Boolean,
     onNewConversation: () -> Unit,
-    onOpenHistory: () -> Unit,
-    onOpenSettings: () -> Unit,
-    onOpenBrowser: () -> Unit,
+    onSelectConversation: (String) -> Unit,
+    onOpenPage: (ZafiroPage) -> Unit,
+    modifier: Modifier = Modifier,
+    onDismiss: (() -> Unit)? = null,
 ) {
-    if (!visible) return
-
-    val entries = listOf(
-        DrawerEntry(Icons.Default.Add, R.string.ui_drawer_new_conversation) {
-            onDismiss()
-            onNewConversation()
-        },
-        DrawerEntry(Icons.Default.History, R.string.ui_drawer_history) {
-            onDismiss()
-            onOpenHistory()
-        },
-        DrawerEntry(Icons.Default.Language, R.string.browser_title) {
-            onDismiss()
-            onOpenBrowser()
-        },
-        DrawerEntry(Icons.Default.Settings, R.string.ui_drawer_settings) {
-            onDismiss()
-            onOpenSettings()
-        },
-    )
-
-    Box(modifier = Modifier.fillMaxSize()) {
-        // 遮罩：点击关闭，同时挡住下层点击
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.45f))
-                .clickable(onClick = onDismiss),
-        )
-        Surface(
-            modifier = Modifier
-                .fillMaxHeight()
-                .width(300.dp),
-            color = MaterialTheme.colorScheme.surface,
-            tonalElevation = 3.dp,
-            shadowElevation = 8.dp,
+    val colors = MaterialTheme.colorScheme
+    Surface(modifier.fillMaxHeight(), color = colors.surface) {
+        Column(
+            Modifier.windowInsetsPadding(WindowInsets.safeDrawing).padding(horizontal = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(horizontal = 12.dp, vertical = 24.dp),
-            ) {
+            Row(Modifier.fillMaxWidth().heightIn(min = 52.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    text = stringResource(R.string.ui_drawer_title),
-                    style = MaterialTheme.typography.titleLarge,
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp),
+                    stringResource(R.string.ui_drawer_title),
+                    Modifier.weight(1f).padding(start = 8.dp),
+                    style = MaterialTheme.typography.titleMedium,
                 )
-                Spacer(modifier = Modifier.size(8.dp))
-                entries.forEach { entry ->
-                    DrawerRow(entry = entry)
+                onDismiss?.let { dismiss ->
+                    IconButton(onClick = dismiss) {
+                        Icon(Icons.Default.Close, stringResource(R.string.ui_drawer_close))
+                    }
                 }
             }
+            Button(onClick = onNewConversation, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(R.string.ui_drawer_new_conversation))
+            }
+            LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                item {
+                    Text(
+                        text = stringResource(R.string.ui_drawer_recent),
+                        modifier = Modifier.padding(start = 10.dp, top = 12.dp, bottom = 4.dp),
+                        color = colors.onSurfaceVariant,
+                        style = MaterialTheme.typography.labelMedium,
+                    )
+                }
+                if (recent.isEmpty()) item {
+                    Text(
+                        stringResource(R.string.ui_drawer_recent_empty),
+                        Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                        color = colors.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+                items(recent, key = { it.id }) { conversation ->
+                    SidebarRow(
+                        label = conversation.title.ifBlank { stringResource(R.string.ui_drawer_untitled) },
+                        selected = conversation.id == activeConversationId,
+                        onClick = { onSelectConversation(conversation.id) },
+                    )
+                }
+                item {
+                    SidebarRow(
+                        stringResource(R.string.ui_drawer_history), Icons.Default.History,
+                        selected = selectedPage == ConversationHistoryPage,
+                    ) { onOpenPage(ConversationHistoryPage) }
+                }
+                item {
+                    HorizontalDivider(Modifier.padding(vertical = 4.dp), color = colors.outlineVariant)
+                    SidebarRow(
+                        stringResource(R.string.project_title), Icons.Default.Folder,
+                        selected = selectedPage == ProjectWorkbenchPage,
+                    ) { onOpenPage(ProjectWorkbenchPage) }
+                    SidebarRow(
+                        stringResource(if (browserPending) R.string.ui_drawer_browser_pending else R.string.browser_title),
+                        Icons.Default.Language, selected = selectedPage == BrowserWorkbenchPage,
+                        unread = browserPending,
+                    ) { onOpenPage(BrowserWorkbenchPage) }
+                }
+            }
+            HorizontalDivider(color = colors.outlineVariant)
+            SidebarRow(
+                stringResource(R.string.ui_drawer_settings), Icons.Default.Settings,
+                selected = selectedPage == SettingsHomePage,
+            ) { onOpenPage(SettingsHomePage) }
         }
     }
 }
 
 @Composable
-private fun DrawerRow(entry: DrawerEntry) {
+private fun SidebarRow(
+    label: String,
+    icon: ImageVector? = null,
+    selected: Boolean,
+    unread: Boolean = false,
+    onClick: () -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
     Row(
+        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+            .clip(RoundedCornerShape(8.dp))
+            .background(if (selected) colors.secondaryContainer else Color.Transparent)
+            .selectable(selected = selected, onClick = onClick, role = Role.Tab)
+            .padding(horizontal = 10.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 2.dp)
-            .background(
-                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
-                shape = RoundedCornerShape(14.dp),
-            )
-            .clickable(onClick = entry.onClick)
-            .padding(horizontal = 14.dp, vertical = 14.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Icon(
-            imageVector = entry.icon,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(22.dp),
-        )
-        Spacer(modifier = Modifier.width(14.dp))
+        icon?.let { Icon(it, contentDescription = null, modifier = Modifier.size(18.dp)) }
         Text(
-            text = stringResource(entry.labelRes),
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurface,
+            label, Modifier.weight(1f),
+            style = if (selected) MaterialTheme.typography.titleSmall else MaterialTheme.typography.bodyMedium,
+            color = colors.onSurface, maxLines = 2, overflow = TextOverflow.Ellipsis,
         )
+        if (unread) Box(Modifier.size(6.dp).background(colors.primary, RoundedCornerShape(50)))
     }
 }

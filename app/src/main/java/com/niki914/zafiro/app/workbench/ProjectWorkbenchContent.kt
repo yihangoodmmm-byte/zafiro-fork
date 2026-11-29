@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -22,6 +23,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -37,6 +39,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -47,6 +50,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.niki914.uikit.infra.ConfirmationLiquidDialog
 import com.niki914.uikit.infra.liquidScreenTopPadding
+import com.niki914.uikit.infra.liquidScreenBottomPadding
 import com.niki914.zafiro.app.R
 import com.niki914.zafiro.app.ui.content.InputLiquidDialog
 import com.niki914.zafiro.chat.agentic.WorkspaceTurnReviews
@@ -66,6 +70,7 @@ internal fun ProjectWorkbenchContent(
     val app = LocalContext.current.applicationContext as Application
     val state by viewModel.uiStateFlow.collectAsState()
     val send = viewModel::sendIntent
+    var showTools by rememberSaveable { mutableStateOf(false) }
     var confirmDiscard by rememberSaveable { mutableStateOf(false) }
     val instructionStore = remember(app) { app.getSharedPreferences("project_instructions", 0) }
     var savedInstructions by remember(state.project) {
@@ -104,16 +109,21 @@ internal fun ProjectWorkbenchContent(
             else -> send(ProjectIntent.CancelEdit)
         }
     }
-    Column(Modifier.fillMaxSize().padding(start = 16.dp, end = 16.dp, top = liquidScreenTopPadding(10.dp))) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(Modifier.fillMaxSize().padding(start = 16.dp, end = 16.dp, top = liquidScreenTopPadding(6.dp), bottom = liquidScreenBottomPadding())) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             OutlinedTextField(state.input, { send(ProjectIntent.Input(it)) }, Modifier.weight(1f),
                 label = { Text(stringResource(R.string.project_path)) }, singleLine = true)
             Button(onClick = { send(ProjectIntent.OpenProject(state.input, app)) },
                 enabled = state.input.isNotBlank() && !state.dirty) { Text(stringResource(R.string.project_open)) }
         }
         state.project?.let { Text(it, style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis) }
-        Row(Modifier.horizontalScroll(rememberScrollState())) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             TextButton(onClick = { picker.launch(null) }, enabled = !state.dirty) { Text(stringResource(R.string.project_pick)) }
+            FilterChip(selected = showTools, onClick = { showTools = !showTools },
+                label = { Text(stringResource(R.string.project_workbench_tools)) })
+        }
+        if (showTools) Row(Modifier.horizontalScroll(rememberScrollState())
+            .background(MaterialTheme.colorScheme.surface)) {
             TextButton(onClick = {
                 discussion = false; localPreview = false; desktopCodex = false; inspectingDevice = false; offlineChat = !offlineChat
             }) { Text(stringResource(R.string.project_offline_title)) }
@@ -166,6 +176,7 @@ internal fun ProjectWorkbenchContent(
             TextButton(onClick = { scheduling = false; reviewing = true }) { Text(stringResource(R.string.project_reviews)) }
             TextButton(onClick = { reviewing = false; scheduling = true }) { Text(stringResource(R.string.project_schedule)) }
         }
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         if (discussion) ProjectRoleDiscussion(state.discussion, { send(ProjectIntent.Discussion(it)) }, Modifier.weight(1f))
         else if (offlineChat) ProjectOfflineChatPanel(app, state.offline, { send(ProjectIntent.Offline(it)) }, Modifier.weight(1f))
         else if (localPreview) ProjectLocalPreview(Modifier.weight(1f))
@@ -186,7 +197,7 @@ internal fun ProjectWorkbenchContent(
             } else if (state.runsVisible) ProjectRunPanel(state, send)
             else if (state.gitVisible) ProjectGitPanel(state, send)
             else if (wide) Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                ProjectFileList(state, Modifier.weight(0.42f), send)
+                ProjectFileList(state, Modifier.weight(0.36f), send)
                 ProjectCodeEditor(state, Modifier.weight(0.58f), send, { preview = true }, onAddReference) { confirmDiscard = true }
             } else if (state.document != null) {
                 ProjectCodeEditor(state, Modifier.fillMaxSize(), send, { preview = true }, onAddReference) { confirmDiscard = true }

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ui_drawer_close">关闭导航</string>
+    <string name="ui_drawer_recent">最近对话</string>
+    <string name="ui_drawer_recent_empty">暂无对话</string>
+    <string name="ui_drawer_untitled">未命名对话</string>
+    <string name="ui_drawer_browser_pending">AI 浏览器 · 有新标签</string>
+    <string name="ui_drawer_open">打开导航</string>
+    <string name="ui_drawer_open_browser_pending">打开导航，有新的浏览器标签</string>
+</resources>

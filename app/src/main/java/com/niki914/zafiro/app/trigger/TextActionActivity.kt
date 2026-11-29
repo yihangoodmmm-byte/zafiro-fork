@@ -5,6 +5,7 @@ import android.os.Bundle
 import android.os.SystemClock
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
@@ -22,6 +23,7 @@ import com.niki914.zafiro.api.model.ConversationId
 import com.niki914.zafiro.api.model.DraftImage
 import com.niki914.zafiro.app.R
 import com.niki914.zafiro.app.conversation.ConversationRepo
+import com.niki914.zafiro.app.ui.model.ThemeController
 import com.niki914.zafiro.business.application.ApplicationService
 import com.niki914.zafiro.chat.agentic.ScreenCaptureIngestor
 import com.niki914.zafiro.repo.RuntimeTextAction
@@ -63,6 +65,7 @@ class TextActionActivity : ComponentActivity() {
         }
 
         val actions = runBlocking {
+            ThemeController.load()
             runCatching { XRepo.textActions.list() }
                 .onFailure { Logger.w(LOG_TAG, "load actions failed reason=${it.message}") }
                 .getOrDefault(emptyList())
@@ -73,7 +76,10 @@ class TextActionActivity : ComponentActivity() {
 
     private fun showActionSheet(actions: List<RuntimeTextAction>, selectedText: String) {
         setContent {
-            BaseTheme(paintWindowBackground = false) {
+            BaseTheme(
+                darkTheme = ThemeController.prefs.resolveDarkTheme(isSystemInDarkTheme()),
+                paintWindowBackground = false,
+            ) {
                 OptionSheet(
                     visible = true,
                     title = stringResource(R.string.text_actions_sheet_title),

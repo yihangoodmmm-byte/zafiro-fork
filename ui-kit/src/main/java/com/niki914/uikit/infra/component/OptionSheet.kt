@@ -54,10 +54,11 @@ fun OptionSheet(
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,
         sheetState = sheetState,
+        containerColor = MaterialTheme.colorScheme.surface,
         // 只圆上面两角：底边贴在屏幕外
         shape = G2FieldShape(
-            topStart = 32.dp,
-            topEnd = 32.dp,
+            topStart = 20.dp,
+            topEnd = 20.dp,
             bottomEnd = 0.dp,
             bottomStart = 0.dp
         ),

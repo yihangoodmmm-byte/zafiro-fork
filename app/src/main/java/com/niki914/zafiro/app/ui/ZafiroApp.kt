@@ -15,12 +15,24 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MoreHoriz
+import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -62,12 +74,17 @@ import com.niki914.zafiro.app.crash.CrashReport
 import com.niki914.zafiro.app.crash.CrashReportDialog
 import com.niki914.zafiro.app.ui.chat.composable.text.LocalMarkdownScale
 import com.niki914.zafiro.app.ui.model.AppLaunchDecision
+import com.niki914.zafiro.app.ui.model.MANUAL_BROWSER_OWNER
 import com.niki914.zafiro.app.ui.model.StartupAssistantUi
 import com.niki914.zafiro.app.ui.model.ThemeController
 import com.niki914.zafiro.app.ui.model.home.HomeChatViewModel
 import com.niki914.zafiro.app.ui.drawer.DrawerController
 import com.niki914.zafiro.app.ui.drawer.LocalDrawerController
-import com.niki914.zafiro.app.ui.drawer.NavigationDrawerOverlay
+import com.niki914.zafiro.app.ui.drawer.NavigationSidebar
+import com.niki914.zafiro.app.conversation.ConversationRepo
+import com.niki914.zafiro.platform.browser.BrowserService
+import com.niki914.zafiro.app.ui.nav.ProjectWorkbenchPage
+import com.niki914.zafiro.app.ui.nav.ProjectRunsPage
 import com.niki914.zafiro.app.ui.model.home.HomeStartRequests
 import com.niki914.zafiro.app.ui.nav.ConversationHistoryPage
 import com.niki914.zafiro.app.ui.nav.HomePage
@@ -90,6 +107,18 @@ import kotlinx.coroutines.withContext
 fun ZafiroApp(
     startupAssistantUi: StartupAssistantUi,
     launchDecision: AppLaunchDecision,
+) {
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val wide = maxWidth >= 840.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)
+        ZafiroNavigationShell(startupAssistantUi, launchDecision, wide)
+    }
+}
+
+@Composable
+private fun ZafiroNavigationShell(
+    startupAssistantUi: StartupAssistantUi,
+    launchDecision: AppLaunchDecision,
+    wide: Boolean,
 ) {
     val context = LocalContext.current
     val focusManager = LocalFocusManager.current
@@ -114,13 +143,8 @@ fun ZafiroApp(
             pendingCrashReport = report
         }
     }
-    var selectedConversationId by remember { mutableStateOf<String?>(null) }
-    LaunchedEffect(Unit) {
-        findService<ApplicationService>()?.conversationSwitchRequests?.collect { convId ->
-            selectedConversationId = convId
-        }
-    }
-    var activeConversationId by remember { mutableStateOf<String?>(null) }
+    var selectedConversationId by rememberSaveable { mutableStateOf<String?>(null) }
+    var activeConversationId by rememberSaveable { mutableStateOf<String?>(null) }
     val initialPage = launchDecision.initialPage
     val controller = rememberNavigationController<ZafiroPage>(initialPage = initialPage)
     val navigator = controller.navigator
@@ -134,15 +158,48 @@ fun ZafiroApp(
     val currentEntry = controller.currentEntry
     val currentPage = currentEntry.page
     val currentChrome = pageChromeHost.stateFor(currentEntry.id)
-    var isDrawerOpen by remember { mutableStateOf(false) }
-    val drawerController = remember { DrawerController { isDrawerOpen = true } }
+    var isDrawerOpen by rememberSaveable { mutableStateOf(false) }
+    val hasHome = controller.stack.any { it.page == HomePage }
+    val showSidebar = wide && hasHome
+    val sidebarWidth = 260.dp
+    LaunchedEffect(showSidebar) { if (showSidebar) isDrawerOpen = false }
+    val drawerController = remember(focusManager) {
+        DrawerController {
+            focusManager.clearFocus(force = true)
+            chromeMenuExpanded = false
+            isDrawerOpen = true
+        }
+    }
+    val recentFlow = remember { ConversationRepo.observeConversations() }
+    val recent by recentFlow.collectAsState(initial = emptyList())
+    val browserTabs = remember { findService<BrowserService>()?.tabs }
+    val tabs = browserTabs?.collectAsState()?.value.orEmpty()
+    val automatedTabs = tabs.filterNot { it.ownerId == MANUAL_BROWSER_OWNER }.map { it.id }
+    var seenBrowserTabs by rememberSaveable { mutableStateOf(arrayListOf<String>()) }
+    LaunchedEffect(currentPage, automatedTabs) {
+        seenBrowserTabs = ArrayList(if (currentPage == BrowserWorkbenchPage) automatedTabs
+            else seenBrowserTabs.filter { it in automatedTabs })
+    }
+    val browserPending = currentPage != BrowserWorkbenchPage && automatedTabs.any { it !in seenBrowserTabs }
     val isChromeMenuOpen = chromeMenuExpanded && currentChrome.menuItems.isNotEmpty()
     val rightButtonAlpha by animateFloatAsState(
         targetValue = if (isChromeMenuOpen) 0f else 1f,
         animationSpec = tween(durationMillis = 180, easing = FastOutSlowInEasing),
         label = "rightButtonAlpha",
     )
-    val currentLeftAction = currentChrome.leftAction ?: currentPage.leftAction
+    val isSidebarRoot = currentPage == HomePage || currentPage == ProjectWorkbenchPage ||
+        currentPage == BrowserWorkbenchPage || currentPage == SettingsHomePage
+    val currentLeftAction = when {
+        hasHome && isSidebarRoot && !showSidebar -> TopBarActionSpec(
+            icon = Icons.Default.Menu,
+            contentDescription = stringResource(
+                if (browserPending) R.string.ui_drawer_open_browser_pending else R.string.ui_drawer_open,
+            ),
+            onClick = drawerController::open,
+        )
+        currentPage == HomePage && showSidebar -> null
+        else -> currentChrome.leftAction ?: currentPage.leftAction
+    }
     val latestCurrentChrome by rememberUpdatedState(currentChrome)
     fun closeChromeMenu() {
         chromeMenuExpanded = false
@@ -188,6 +245,36 @@ fun ZafiroApp(
         navigator.resetTo(page)
     }
 
+    fun openChat(id: String? = null, create: Boolean = false): Boolean {
+        if (!controller.revealPage(HomePage)) return false
+        closeChromeMenu()
+        isDrawerOpen = false
+        if (create) {
+            selectedConversationId = null
+            HomeStartRequests.requestNewConversation()
+        } else if (id != null) {
+            selectedConversationId = id
+        }
+        return true
+    }
+
+    LaunchedEffect(controller) {
+        findService<ApplicationService>()?.conversationSwitchRequests?.collect { id ->
+            if (!openChat(id)) selectedConversationId = id
+        }
+    }
+
+    fun openSidebarPage(page: ZafiroPage) {
+        isDrawerOpen = false
+        closeChromeMenu()
+        if (controller.revealPage(page)) return
+        if (!controller.revealPage(HomePage)) return
+        navigator.push(
+            page,
+            direction = if (page == ConversationHistoryPage) TitleDirection.Back else TitleDirection.Forward,
+        )
+    }
+
     fun popToRight() {
         navigator.pop(direction = TitleDirection.Forward)
     }
@@ -210,6 +297,10 @@ fun ZafiroApp(
     fun requestBack() {
         if (chromeMenuExpanded) {
             closeChromeMenu()
+            return
+        }
+        if (isDrawerOpen && !showSidebar) {
+            isDrawerOpen = false
             return
         }
         val backHandler = latestCurrentChrome.backHandler
@@ -297,186 +388,193 @@ fun ZafiroApp(
         }
     }
 
-    val seedColor = themePrefs.seedColor?.let { Color(it) }
 
     Box(modifier = Modifier.fillMaxSize()) {
         BaseTheme(
             darkTheme = isDarkTheme,
-            dynamicColor = themePrefs.seedColor == null,
-            seedColor = seedColor,
         ) {
             CompositionLocalProvider(
                 LocalMarkdownScale provides markdownScale,
                 LocalDrawerController provides drawerController,
             ) {
-                LiquidScreen(
-                    state = screenState,
-                    // 折叠信号载体归属当前导航条目，由 LiquidScreen 经 nestedScroll 自动写入；
-                    // 条目存活期保留，导航切页同帧隔离，返回时首帧恢复离开前状态。
-                    titleBarScroll = currentEntry.titleBarScroll,
-                    actionsEnabled = !isPageTransitioning,
-                    isOccluded = isChromeMenuOpen || currentChrome.isTitleOccluded,
-                    rightButtonAlpha = rightButtonAlpha,
-                    showLeftButton = showLeftButton,
-                    showRightButton = showRightButton,
-                    onLeftClick = onLeftClick,
-                    onRightClick = onRightClick,
-                    onRightButtonBoundsChanged = { rightButtonBounds = it },
-                    leftButton = currentLeftAction?.let { action ->
-                        {
-                            AnimatedContent(
-                                targetState = action.icon,
-                                transitionSpec = {
-                                    val iconAnimationSpec = tween<Float>(
-                                        durationMillis = 280,
-                                        easing = FastOutSlowInEasing,
-                                    )
-                                    (scaleIn(
-                                        initialScale = 1.18f,
-                                        animationSpec = iconAnimationSpec,
-                                    ) + fadeIn(animationSpec = iconAnimationSpec)).togetherWith(
-                                        scaleOut(
-                                            targetScale = 0.78f,
+                Box(Modifier.fillMaxSize().padding(start = if (showSidebar) sidebarWidth else 0.dp)) {
+                    LiquidScreen(
+                        state = screenState,
+                        // 折叠信号载体归属当前导航条目，由 LiquidScreen 经 nestedScroll 自动写入；
+                        // 条目存活期保留，导航切页同帧隔离，返回时首帧恢复离开前状态。
+                        titleBarScroll = currentEntry.titleBarScroll,
+                        actionsEnabled = !isPageTransitioning,
+                        isOccluded = isChromeMenuOpen || currentChrome.isTitleOccluded,
+                        rightButtonAlpha = rightButtonAlpha,
+                        showLeftButton = showLeftButton,
+                        showRightButton = showRightButton,
+                        onLeftClick = onLeftClick,
+                        onRightClick = onRightClick,
+                        onRightButtonBoundsChanged = { rightButtonBounds = it },
+                        leftButton = currentLeftAction?.let { action ->
+                            {
+                                AnimatedContent(
+                                    targetState = action.icon,
+                                    transitionSpec = {
+                                        val iconAnimationSpec = tween<Float>(
+                                            durationMillis = 280,
+                                            easing = FastOutSlowInEasing,
+                                        )
+                                        (scaleIn(
+                                            initialScale = 1.18f,
                                             animationSpec = iconAnimationSpec,
-                                        ) + fadeOut(animationSpec = iconAnimationSpec)
-                                    )
-                                },
-                                label = "leftActionIcon",
-                            ) { imageVector ->
-                                ActionBarVectorIcon(
-                                    imageVector = imageVector,
-                                    contentDescription = action.contentDescription,
-                                    tint = actionIconTint,
-                                )
+                                        ) + fadeIn(animationSpec = iconAnimationSpec)).togetherWith(
+                                            scaleOut(
+                                                targetScale = 0.78f,
+                                                animationSpec = iconAnimationSpec,
+                                            ) + fadeOut(animationSpec = iconAnimationSpec)
+                                        )
+                                    },
+                                    label = "leftActionIcon",
+                                ) { imageVector ->
+                                    Box {
+                                        ActionBarVectorIcon(
+                                            imageVector = imageVector,
+                                            contentDescription = action.contentDescription,
+                                            tint = actionIconTint,
+                                        )
+                                        if (isSidebarRoot && !showSidebar && browserPending && imageVector == Icons.Default.Menu) {
+                                            Box(Modifier.align(Alignment.TopEnd).size(6.dp)
+                                                .background(MaterialTheme.colorScheme.primary, CircleShape))
+                                        }
+                                    }
+                                }
                             }
-                        }
-                    },
-                    rightButton = currentRightAction?.let { action ->
-                        {
-                            AnimatedContent(
-                                targetState = action.icon,
-                                transitionSpec = {
-                                    val iconAnimationSpec = tween<Float>(
-                                        durationMillis = 280,
-                                        easing = FastOutSlowInEasing,
-                                    )
-                                    (scaleIn(
-                                        initialScale = 1.18f,
-                                        animationSpec = iconAnimationSpec,
-                                    ) + fadeIn(animationSpec = iconAnimationSpec)).togetherWith(
-                                        scaleOut(
-                                            targetScale = 0.78f,
+                        },
+                        rightButton = currentRightAction?.let { action ->
+                            {
+                                AnimatedContent(
+                                    targetState = action.icon,
+                                    transitionSpec = {
+                                        val iconAnimationSpec = tween<Float>(
+                                            durationMillis = 280,
+                                            easing = FastOutSlowInEasing,
+                                        )
+                                        (scaleIn(
+                                            initialScale = 1.18f,
                                             animationSpec = iconAnimationSpec,
-                                        ) + fadeOut(animationSpec = iconAnimationSpec)
+                                        ) + fadeIn(animationSpec = iconAnimationSpec)).togetherWith(
+                                            scaleOut(
+                                                targetScale = 0.78f,
+                                                animationSpec = iconAnimationSpec,
+                                            ) + fadeOut(animationSpec = iconAnimationSpec)
+                                        )
+                                    },
+                                    label = "rightActionIcon",
+                                ) { imageVector ->
+                                    ActionBarVectorIcon(
+                                        imageVector = imageVector,
+                                        contentDescription = action.contentDescription,
+                                        tint = actionIconTint,
                                     )
+                                }
+                            }
+                        },
+                    ) {
+                        Box(modifier = Modifier.fillMaxSize()) {
+                            LiquidScreenSwipeContent(
+                                targetState = currentEntry,
+                                direction = controller.lastDirection,
+                                modifier = Modifier.fillMaxSize(),
+                                onTransitionActiveChanged = { active ->
+                                    isPageTransitioning = active
                                 },
-                                label = "rightActionIcon",
-                            ) { imageVector ->
-                                ActionBarVectorIcon(
-                                    imageVector = imageVector,
-                                    contentDescription = action.contentDescription,
-                                    tint = actionIconTint,
-                                )
+                            ) { entry ->
+                                val pageChromeRegistrar = remember(entry.id, pageChromeHost) {
+                                    pageChromeHost.registrarFor(entry.id)
+                                }
+                                CompositionLocalProvider(
+                                    LocalNavigationController provides controller,
+                                    LocalNavigationEntry provides entry,
+                                    LocalPageChrome provides pageChromeRegistrar,
+                                    LocalPageTitle provides resolveTitle(entry.page.titleSpec),
+                                ) {
+                                    saveableStateHolder.SaveableStateProvider(entry.id) {
+                                        ZafiroPageContent(
+                                            entry = entry,
+                                            startupAssistantUi = startupAssistantUi,
+                                            isTopPage = (currentEntry.id == entry.id),
+                                            onPush = ::push,
+                                            onPushFromLeft = ::pushFromLeft,
+                                            onPop = { navigator.pop() },
+                                            onPopMultiple = { navigator.popMultiple(it) },
+                                            onPopToRight = ::popToRight,
+                                            onResetTo = ::resetTo,
+                                            selectedConversationId = selectedConversationId,
+                                            onConversationSelected = { id ->
+                                                selectedConversationId = id
+                                            },
+                                            onConversationSelectionConsumed = { id ->
+                                                if (selectedConversationId == id) {
+                                                    selectedConversationId = null
+                                                }
+                                            },
+                                            activeConversationId = activeConversationId,
+                                            onActiveConversationChanged = { id ->
+                                                activeConversationId = id
+                                            },
+                                            onCurrentConversationDeleted = { id ->
+                                                deleteActiveConversation(id)
+                                            },
+                                        )
+                                    }
+                                }
                             }
-                        }
-                    },
-                ) {
-                    Box(modifier = Modifier.fillMaxSize()) {
-                        LiquidScreenSwipeContent(
-                            targetState = currentEntry,
-                            direction = controller.lastDirection,
-                            modifier = Modifier.fillMaxSize(),
-                            onTransitionActiveChanged = { active ->
-                                isPageTransitioning = active
-                            },
-                        ) { entry ->
-                            val pageChromeRegistrar = remember(entry.id, pageChromeHost) {
-                                pageChromeHost.registrarFor(entry.id)
-                            }
-                            CompositionLocalProvider(
-                                LocalNavigationController provides controller,
-                                LocalNavigationEntry provides entry,
-                                LocalPageChrome provides pageChromeRegistrar,
-                                LocalPageTitle provides resolveTitle(entry.page.titleSpec),
+
+                            LiquidPopover(
+                                expanded = isChromeMenuOpen,
+                                onDismissRequest = ::closeChromeMenu,
+                                anchorBounds = rightButtonBounds,
+                                alignment = PopoverAlignment.BottomEnd,
                             ) {
-                                saveableStateHolder.SaveableStateProvider(entry.id) {
-                                    ZafiroPageContent(
-                                        entry = entry,
-                                        startupAssistantUi = startupAssistantUi,
-                                        isTopPage = (currentEntry.id == entry.id),
-                                        onPush = ::push,
-                                        onPushFromLeft = ::pushFromLeft,
-                                        onPop = { navigator.pop() },
-                                        onPopMultiple = { navigator.popMultiple(it) },
-                                        onPopToRight = ::popToRight,
-                                        onResetTo = ::resetTo,
-                                        selectedConversationId = selectedConversationId,
-                                        onConversationSelected = { id ->
-                                            selectedConversationId = id
-                                        },
-                                        onConversationSelectionConsumed = { id ->
-                                            if (selectedConversationId == id) {
-                                                selectedConversationId = null
-                                            }
-                                        },
-                                        activeConversationId = activeConversationId,
-                                        onActiveConversationChanged = { id ->
-                                            activeConversationId = id
-                                        },
-                                        onCurrentConversationDeleted = { id ->
-                                            deleteActiveConversation(id)
+                                currentChrome.menuItems.forEach { item ->
+                                    LiquidMenuItem(
+                                        title = item.title,
+                                        onClick = {
+                                            closeChromeMenu()
+                                            item.onClick()
                                         },
                                     )
                                 }
                             }
-                        }
 
-                        LiquidPopover(
-                            expanded = isChromeMenuOpen,
-                            onDismissRequest = ::closeChromeMenu,
-                            anchorBounds = rightButtonBounds,
-                            alignment = PopoverAlignment.BottomEnd,
-                        ) {
-                            currentChrome.menuItems.forEach { item ->
-                                LiquidMenuItem(
-                                    title = item.title,
-                                    onClick = {
-                                        closeChromeMenu()
-                                        item.onClick()
-                                    },
+                            pendingCrashReport?.let { report ->
+                                CrashReportDialog(
+                                    report = report,
+                                    onDismiss = { pendingCrashReport = null },
                                 )
                             }
-                        }
 
-                        pendingCrashReport?.let { report ->
-                            CrashReportDialog(
-                                report = report,
-                                onDismiss = { pendingCrashReport = null },
-                            )
                         }
-
-                        // 抽屉最后渲染：盖住顶栏与内容，不参与下层布局测量。
-                        NavigationDrawerOverlay(
-                            visible = isDrawerOpen,
-                            onDismiss = { isDrawerOpen = false },
-                            onNewConversation = {
-                                isDrawerOpen = false
-                                if (currentPage == HomePage) resetTo(HomePage) else push(HomePage)
-                                HomeStartRequests.requestNewConversation()
-                            },
-                            onOpenHistory = {
-                                isDrawerOpen = false
-                                pushFromLeft(ConversationHistoryPage)
-                            },
-                            onOpenBrowser = { push(BrowserWorkbenchPage) },
-                            onOpenSettings = {
-                                isDrawerOpen = false
-                                push(SettingsHomePage)
-                            },
+                    }
+                    currentChrome.overlay?.invoke()
+                }
+                if (hasHome && (showSidebar || isDrawerOpen)) {
+                    if (!showSidebar) {
+                        BackHandler { isDrawerOpen = false }
+                        Box(
+                            Modifier.fillMaxSize()
+                                .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.42f))
+                                .clickable { isDrawerOpen = false },
                         )
                     }
+                    NavigationSidebar(
+                        selectedPage = if (currentPage == ProjectRunsPage) ProjectWorkbenchPage else currentPage,
+                        activeConversationId = activeConversationId,
+                        recent = recent.distinctBy { it.rootId }.take(15),
+                        browserPending = browserPending,
+                        onNewConversation = { openChat(create = true) },
+                        onSelectConversation = { openChat(id = it) },
+                        onOpenPage = ::openSidebarPage,
+                        modifier = Modifier.align(Alignment.CenterStart).widthIn(max = sidebarWidth).fillMaxWidth(),
+                        onDismiss = if (showSidebar) null else { { isDrawerOpen = false } },
+                    )
                 }
-                currentChrome.overlay?.invoke()
             }
         }
     }

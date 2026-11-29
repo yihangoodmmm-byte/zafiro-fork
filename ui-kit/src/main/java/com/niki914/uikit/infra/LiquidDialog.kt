@@ -43,18 +43,9 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.BlendMode
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.unit.dp
-import com.kyant.backdrop.backdrops.rememberLayerBackdrop
-import com.kyant.backdrop.drawBackdrop
-import com.kyant.backdrop.effects.blur
-import com.kyant.backdrop.effects.colorControls
-import com.kyant.backdrop.effects.lens
-import com.kyant.backdrop.highlight.Highlight
-import com.niki914.uikit.base.LocalAppDarkTheme
 import com.niki914.uikit.infra.shape.G2FieldShape
 import java.util.concurrent.atomic.AtomicLong
 
@@ -155,15 +146,11 @@ private fun LiquidDialogSurface(
     actions: (@Composable RowScope.() -> Unit)? = null,
     content: (@Composable ColumnScope.() -> Unit)? = null,
 ) {
-    val fallbackBackdrop = rememberLayerBackdrop()
-    val resolvedBackdrop = LocalScreenBackdrop.current ?: fallbackBackdrop
-    val isDarkTheme = LocalAppDarkTheme.current
     val colorScheme = MaterialTheme.colorScheme
     val scrimColor = colorScheme.scrim.copy(alpha = 0.42f)
-    val panelSurfaceColor = LiquidGlassPresets.Dialog.surfaceColor(isDarkTheme, colorScheme)
-    val panelTintColor = colorScheme.primaryContainer.copy(alpha = 0.18f)
+    val panelSurfaceColor = colorScheme.surface
     val interactionSource = remember { MutableInteractionSource() }
-    val panelShape = G2FieldShape(48.dp)
+    val panelShape = G2FieldShape(20.dp)
 
     // 治本：调用方条件组合（首帧 visible 即 true）时，AnimatedVisibility 无过渡可播、
     // 直接闪现。这里先按 false 渲染一帧再翻转，强制播放入场过渡；对常驻
@@ -249,20 +236,8 @@ private fun LiquidDialogSurface(
                     .widthIn(min = minPanelWidth, max = maxPanelWidth)
                     .heightIn(max = maxPanelHeight)
                     .verticalScroll(scrollState)
-                    .drawBackdrop(
-                        backdrop = resolvedBackdrop,
-                        shape = { panelShape },
-                        highlight = { LiquidGlassPresets.Dialog.highlight(isDarkTheme) },
-                        shadow = { LiquidGlassPresets.Dialog.shadow(isDarkTheme) },
-                        effects = {
-                            LiquidGlassPresets.Dialog.applyEffects(this, isDarkTheme)
-                        },
-                        onDrawSurface = {
-                            drawRect(panelTintColor, blendMode = BlendMode.Hue)
-                            drawRect(panelSurfaceColor)
-                        },
-                    )
                     .clip(panelShape)
+                    .background(panelSurfaceColor)
                     .clickable(
                         enabled = true,
                         interactionSource = interactionSource,

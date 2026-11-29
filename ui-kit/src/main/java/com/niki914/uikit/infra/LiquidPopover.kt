@@ -8,6 +8,7 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -40,7 +41,6 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -56,6 +56,7 @@ import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -66,17 +67,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.lerp
 import com.kyant.backdrop.Backdrop
-import com.kyant.backdrop.backdrops.rememberLayerBackdrop
-import com.kyant.backdrop.drawBackdrop
-import com.kyant.backdrop.effects.blur
-import com.kyant.backdrop.effects.lens
-import com.kyant.backdrop.effects.vibrancy
-import com.kyant.backdrop.highlight.Highlight
-import com.kyant.backdrop.shadow.Shadow
 import com.niki914.uikit.base.LocalAppDarkTheme
-import com.niki914.uikit.infra.interaction.InteractiveHighlight
-import com.niki914.uikit.infra.interaction.LiquidInteractiveStyle
-import com.niki914.uikit.infra.interaction.applyLiquidInteractiveTransform
 import com.niki914.uikit.infra.shape.G2FieldShape
 
 enum class PopoverAlignment {
@@ -150,14 +141,6 @@ fun LiquidPopover(
     }
 }
 
-private val PopoverInteractiveStyle =
-    LiquidInteractiveStyle(
-        pressScalePx = 6.dp,
-        maxDragScalePx = 6.dp,
-        translationDamping = 0.08f,
-        highlightEnabled = false,
-    )
-
 @Composable
 internal fun LiquidPopoverSurface(
     expanded: Boolean,
@@ -171,13 +154,6 @@ internal fun LiquidPopoverSurface(
     backdrop: Backdrop? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val animationScope = rememberCoroutineScope()
-    val interactiveHighlight = remember(animationScope) {
-        InteractiveHighlight(animationScope = animationScope)
-    }
-    val fallbackBackdrop = rememberLayerBackdrop()
-    val resolvedBackdrop = backdrop ?: LocalScreenBackdrop.current ?: fallbackBackdrop
-    val isDarkTheme = LocalAppDarkTheme.current
     val density = LocalDensity.current
     val statusBarTopPx = WindowInsets.statusBars.getTop(density).toFloat()
 
@@ -247,9 +223,10 @@ internal fun LiquidPopoverSurface(
         }
     }
 
-    Box(modifier = Modifier.fillMaxSize()) {
+    var layoutOrigin by remember { mutableStateOf(Offset.Zero) }
+    Box(modifier = Modifier.fillMaxSize().onGloballyPositioned { layoutOrigin = it.positionInRoot() }) {
         SubcomposeLayout(modifier = Modifier.fillMaxSize()) { constraints ->
-            val anchor = anchorBounds ?: run {
+            val anchor = anchorBounds?.translate(-layoutOrigin) ?: run {
                 val defaultButtonSizePx = with(density) { 48.dp.toPx() }
                 val defaultTitleWidthPx = with(density) { 120.dp.toPx() }
                 val screenWidthPx = constraints.maxWidth.toFloat()
@@ -378,9 +355,7 @@ internal fun LiquidPopoverSurface(
                 val contentAlpha =
                     if (progress > 0.25f) ((progress - 0.25f) / 0.75f).coerceIn(0f, 1f) else 0f
 
-                // 默认颜色与 ActionBarButton 保持 100% 一致（透明白/灰色），支持自定义传入
-                val resolvedSurfaceColor = containerColor
-                    ?: LiquidGlassPresets.Popover.surfaceColor(isDarkTheme, MaterialTheme.colorScheme)
+                val resolvedSurfaceColor = containerColor ?: MaterialTheme.colorScheme.surface
 
                 Box(
                     modifier = Modifier
@@ -388,30 +363,9 @@ internal fun LiquidPopoverSurface(
                             width = with(density) { currentWidthPx.toDp() },
                             height = with(density) { currentHeightPx.toDp() },
                         )
-                        .drawBackdrop(
-                            backdrop = resolvedBackdrop,
-                            shape = { panelShape },
-                            highlight = { LiquidGlassPresets.Popover.highlight(isDarkTheme) },
-                            shadow = { LiquidGlassPresets.Popover.shadow(isDarkTheme) },
-                            layerBlock = {
-                                if (!scrollable) {
-                                    applyLiquidInteractiveTransform(
-                                        style = PopoverInteractiveStyle,
-                                        pressProgress = interactiveHighlight.pressProgress,
-                                        offset = interactiveHighlight.offset,
-                                        size = size,
-                                    )
-                                }
-                            },
-                            effects = {
-                                LiquidGlassPresets.Popover.applyEffects(this, isDarkTheme)
-                            },
-                            onDrawSurface = {
-                                drawRect(resolvedSurfaceColor)
-                            },
-                        )
                         .clip(panelShape)
-                        .then(if (scrollable) Modifier else interactiveHighlight.gestureModifier)
+                        .background(resolvedSurfaceColor, panelShape)
+                        .border(1.dp, MaterialTheme.colorScheme.outlineVariant, panelShape)
                         .clickable(
                             interactionSource = remember { MutableInteractionSource() },
                             indication = null,

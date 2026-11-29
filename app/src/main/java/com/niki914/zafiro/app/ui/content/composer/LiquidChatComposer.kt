@@ -40,7 +40,6 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.kyant.backdrop.Backdrop
-import com.niki914.uikit.infra.LiquidGlassPresets
 import com.niki914.uikit.infra.component.LiquidTextField
 import com.niki914.zafiro.app.R
 import com.niki914.zafiro.app.ui.model.home.HomeChatFile
@@ -208,7 +207,6 @@ fun LiquidChatComposer(
                 }
             },
             backdrop = backdrop,
-            glassStyle = LiquidGlassPresets.ComposerBar,
             modifier = inputModifier.fillMaxWidth(),
         )
     }

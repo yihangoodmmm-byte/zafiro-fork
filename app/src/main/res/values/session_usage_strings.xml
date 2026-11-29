@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="chat_session_response_count">已报告用量的响应：%1$d / %2$d</string>
+    <string name="chat_session_token_totals">累计输入：%1$d · 输出：%2$d Token</string>
+    <string name="chat_session_cache_totals">缓存读取：%1$d · 写入：%2$d Token</string>
+</resources>

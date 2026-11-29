@@ -40,7 +40,7 @@ fun MaterialTintLiquidButton(
             modifier = Modifier.fillMaxWidth(),
             isInteractive = enabled,
             tint = if (enabled) containerColor else disabledContainerColor,
-            surfaceColor = if (enabled) liquidButtonSurfaceColor(containerColor) else Color.Transparent,
+            surfaceColor = if (enabled) containerColor else Color.Transparent,
         ) {
             Text(
                 text = text,

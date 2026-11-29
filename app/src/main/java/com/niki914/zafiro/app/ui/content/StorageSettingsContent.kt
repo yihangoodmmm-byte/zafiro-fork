@@ -164,7 +164,7 @@ private fun StorageInlineErrorText(error: StorageInlineError) {
 @Preview(name = "Storage Settings", showBackground = true, widthDp = 420, heightDp = 900)
 @Composable
 private fun StorageSettingsContentPreview() {
-    BaseTheme(darkTheme = false, dynamicColor = false) {
+    BaseTheme(darkTheme = false) {
         ProvideLiquidScreenContentForPreview(topPadding = 0.dp) {
             StorageSettingsContentBody(
                 uiState = StorageSettingsUiState(

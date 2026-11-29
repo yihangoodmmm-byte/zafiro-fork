@@ -65,8 +65,6 @@ fun HomePageContent(
     onOpenHistory: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenModelSettings: () -> Unit = onOpenSettings,
-    onOpenProject: () -> Unit = {},
-    onOpenRuns: () -> Unit = {},
 ) {
     val viewModel = pageViewModel<HomeChatViewModel>()
     val latestViewModel by rememberUpdatedState(viewModel)
@@ -166,10 +164,8 @@ fun HomePageContent(
             viewModel.sendIntent(HomeChatIntent.Warmup)
         }
     }
-    // 统一视觉底间距：键盘关闭时与 composer 底距一致，不随 ime 放大——键盘打开时
-    // 额外空间全部由 composerBottomPadding 提供，箭头/消息的呼吸空间保持固定
-    val composerGap = navigationBottom + 20.dp
-    val composerBottomPadding = (effectiveImeBottom + 12.dp).coerceAtLeast(composerGap)
+    val composerGap = 12.dp
+    val composerBottomPadding = effectiveImeBottom.coerceAtLeast(navigationBottom)
     // 首帧按双行输入区预留空间，后续跟随实测高度。
     val composerHeight = remember { mutableStateOf(100.dp) }
     val bottomThresholdPx = with(density) { 24.dp.roundToPx() }
@@ -336,8 +332,6 @@ fun HomePageContent(
         uiState = uiState,
         isCurrentPage = isCurrentPage,
         actionsDisplay = actionsDisplay,
-        onOpenProject = onOpenProject,
-        onOpenRuns = onOpenRuns,
         listState = listState,
         overscrollController = overscrollController,
         composerBottomPadding = composerBottomPadding,

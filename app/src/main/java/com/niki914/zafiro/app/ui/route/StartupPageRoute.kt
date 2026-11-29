@@ -36,7 +36,7 @@ internal fun StartupPageRoute(
 @Preview(name = "Startup Demo", showBackground = true, widthDp = 420, heightDp = 900)
 @Composable
 private fun StartupPageRouteNormalPreview() {
-    BaseTheme(darkTheme = false, dynamicColor = false) {
+    BaseTheme(darkTheme = false) {
         Surface {
             ProvideLiquidScreenContentForPreview(topPadding = 0.dp) {
                 StartupPageContent(

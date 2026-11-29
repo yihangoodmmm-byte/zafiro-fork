@@ -398,13 +398,17 @@ class SettingsDomainCodecsTest {
     }
 
     @Test
-    fun appStateBlankThemeModeFallsBackToLight() {
-        assertEquals("light", AppStateSettingsCodec.parse("""{"theme_mode":""}""").themeMode)
+    fun appStateBlankThemeModeFollowsSystem() {
+        assertEquals("system", AppStateSettingsCodec.parse("""{"theme_mode":""}""").themeMode)
     }
 
     @Test
-    fun appStateBlankSeedColorMeansFollowWallpaper() {
-        assertEquals("", AppStateSettingsCodec.parse("""{"theme_seed_color":""}""").themeSeedColor)
+    fun appStateFromOlderVersionPreservesAppearanceAndLanguage() {
+        val settings = AppStateSettingsCodec.parse(
+            """{"theme_seed_color":"FFFABD00","theme_mode":"dark","language_tag":"ja"}""",
+        )
+        assertEquals("dark", settings.themeMode)
+        assertEquals("ja", settings.languageTag)
     }
 
     @Test

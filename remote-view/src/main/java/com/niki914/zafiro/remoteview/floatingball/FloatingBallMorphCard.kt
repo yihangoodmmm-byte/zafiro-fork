@@ -603,7 +603,7 @@ fun FloatingBallApprovalPreview(
 @Preview(name = "Morph Card - Right Collapsed", showBackground = true)
 @Composable
 private fun PreviewRightCollapsed() {
-    BaseTheme(darkTheme = false, dynamicColor = false) {
+    BaseTheme(darkTheme = false) {
         Surface {
             FloatingBallMorphCard(
                 state = FloatingBallState.Collapsed,
@@ -617,7 +617,7 @@ private fun PreviewRightCollapsed() {
 @Preview(name = "Morph Card - Right Expanded", showBackground = true)
 @Composable
 private fun PreviewRightExpanded() {
-    BaseTheme(darkTheme = false, dynamicColor = false) {
+    BaseTheme(darkTheme = false) {
         Surface {
             FloatingBallMorphCard(
                 state = FloatingBallState.Expanded,
@@ -632,7 +632,7 @@ private fun PreviewRightExpanded() {
 @Preview(name = "Morph Card - Left Expanded", showBackground = true)
 @Composable
 private fun PreviewLeftExpanded() {
-    BaseTheme(darkTheme = false, dynamicColor = false) {
+    BaseTheme(darkTheme = false) {
         Surface {
             FloatingBallMorphCard(
                 state = FloatingBallState.Expanded,
@@ -646,7 +646,7 @@ private fun PreviewLeftExpanded() {
 @Preview(name = "Morph Card - Waiting Approval", showBackground = true)
 @Composable
 private fun PreviewWaitingApproval() {
-    BaseTheme(darkTheme = false, dynamicColor = false) {
+    BaseTheme(darkTheme = false) {
         Surface {
             FloatingBallMorphCard(
                 state = FloatingBallState.Expanded,

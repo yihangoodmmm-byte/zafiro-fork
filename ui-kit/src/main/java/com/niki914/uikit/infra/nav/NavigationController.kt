@@ -132,6 +132,19 @@ class NavigationController<P : Page>(
         return popped
     }
 
+    /** Reveals an existing entry without recreating it or debouncing a primary navigation action. */
+    fun revealPage(page: P): Boolean {
+        val index = entryStack.indexOfLast { it.page == page }
+        if (index < 0) return false
+        if (index == entryStack.lastIndex) return true
+        while (entryStack.lastIndex > index) {
+            entryStack.removeAt(entryStack.lastIndex).viewModelStore.clear()
+        }
+        lastDirection = TitleDirection.Back
+        lastNavigationAtMillis = null
+        return true
+    }
+
     fun resetTo(page: P) {
         if (!tryConsumeNavigationDebounce()) return
         entryStack.forEach { entry -> entry.viewModelStore.clear() }

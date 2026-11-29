@@ -170,7 +170,7 @@ private fun AboutSettingsItemUiState.leadingIcon(): SettingsRowLeadingIcon {
 @Preview(name = "About Settings Light", showBackground = true, widthDp = 420, heightDp = 900)
 @Composable
 private fun AboutSettingsLightPreview() {
-    BaseTheme(darkTheme = false, dynamicColor = false) {
+    BaseTheme(darkTheme = false) {
         Surface {
             ProvideLiquidScreenContentForPreview(topPadding = 0.dp) {
                 AboutSettingsContentBody(
@@ -191,7 +191,7 @@ private fun AboutSettingsLightPreview() {
 )
 @Composable
 private fun AboutSettingsDarkPreview() {
-    BaseTheme(darkTheme = true, dynamicColor = false) {
+    BaseTheme(darkTheme = true) {
         Surface {
             ProvideLiquidScreenContentForPreview(topPadding = 0.dp) {
                 AboutSettingsContentBody(

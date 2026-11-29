@@ -78,7 +78,7 @@ private fun settingsHomePageSpec(
 @Preview(name = "Settings Home", showBackground = true, widthDp = 420, heightDp = 900)
 @Composable
 private fun SettingsHomePageContentPreview() {
-    BaseTheme(darkTheme = false, dynamicColor = false) {
+    BaseTheme(darkTheme = false) {
         Surface {
             ProvideLiquidScreenContentForPreview(topPadding = 0.dp) {
                 SettingsHomePageContentBody(

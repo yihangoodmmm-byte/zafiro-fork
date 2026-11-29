@@ -487,19 +487,6 @@
     <string name="ui_theme_mode_system">跟隨系統</string>
     <string name="ui_theme_mode_light">淺色</string>
     <string name="ui_theme_mode_dark">深色</string>
-    <string name="ui_theme_color_dynamic">動態桌布配色</string>
-    <string name="ui_theme_color_rose">玫瑰粉</string>
-    <string name="ui_theme_color_blossom">櫻花粉</string>
-    <string name="ui_theme_color_lavender">薰衣草紫</string>
-    <string name="ui_theme_color_blue">遠山藍</string>
-    <string name="ui_theme_color_sky">天青</string>
-    <string name="ui_theme_color_cyan">青碧</string>
-    <string name="ui_theme_color_mint">薄荷綠</string>
-    <string name="ui_theme_color_green">草綠</string>
-    <string name="ui_theme_color_lime">嫩芽綠</string>
-    <string name="ui_theme_color_lemon">檸檬黃</string>
-    <string name="ui_theme_color_amber">琥珀</string>
-    <string name="ui_theme_color_sunset">落日橙</string>
 
     <!-- Resident Notification -->
     <string name="agent_resident_title_idle">Agent · 待命</string>

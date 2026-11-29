@@ -93,7 +93,7 @@ private fun LiquidDialogPreviewContent() {
 @Preview(name = "Liquid Dialog Light", showBackground = true, widthDp = 420, heightDp = 900)
 @Composable
 private fun LiquidDialogLightPreview() {
-    BaseTheme(darkTheme = false, dynamicColor = false) {
+    BaseTheme(darkTheme = false) {
         Surface {
             LiquidDialogPreviewContent()
         }
@@ -109,7 +109,7 @@ private fun LiquidDialogLightPreview() {
 )
 @Composable
 private fun LiquidDialogDarkPreview() {
-    BaseTheme(darkTheme = true, dynamicColor = false) {
+    BaseTheme(darkTheme = true) {
         Surface {
             LiquidDialogPreviewContent()
         }

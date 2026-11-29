@@ -553,18 +553,10 @@ object XRepo {
         select = { themeMode },
         update = { copy(themeMode = it) },
     )
-    private val themeSeedColorField = PlainAppStateField(
-        select = { themeSeedColor },
-        update = { copy(themeSeedColor = it) },
-    )
 
     suspend fun themeMode(): String = themeModeField.get()
 
     suspend fun setThemeMode(mode: String) = themeModeField.set(mode)
-
-    suspend fun themeSeedColor(): String = themeSeedColorField.get()
-
-    suspend fun setThemeSeedColor(hex: String) = themeSeedColorField.set(hex)
 
     private val pinnedConversationsField = PlainAppStateField(
         select = { pinnedConversations },

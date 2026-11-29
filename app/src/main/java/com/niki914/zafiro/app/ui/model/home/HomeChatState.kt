@@ -5,6 +5,7 @@ import com.niki914.zafiro.api.model.ApprovalRequest
 import com.niki914.zafiro.api.model.ChatReasoningEffort
 import com.niki914.zafiro.api.model.ChatTurnOptions
 import com.niki914.zafiro.api.model.ContextUsage
+import com.niki914.zafiro.repo.resolveModelSelection
 import com.niki914.zafiro.api.model.ContextCompaction
 import com.niki914.zafiro.app.conversation.ConversationRecord
 import com.niki914.zafiro.app.conversation.ConversationSummary
@@ -180,13 +181,7 @@ data class HomeChatUiState(
     val isResolvingWorkspace: Boolean = false,
 ) {
     val displayConfig: SavedConfigSummary?
-        get() {
-            val bound = boundConfigId?.takeIf { it.isNotBlank() }
-                ?.let { id -> savedConfigs.firstOrNull { it.id == id } }
-            if (bound != null) return bound
-            return savedConfigs.firstOrNull { it.id == globalActiveConfigId }
-                ?: savedConfigs.firstOrNull()
-        }
+        get() = resolveModelSelection(savedConfigs, boundConfigId, globalActiveConfigId, SavedConfigSummary::id)
 
     val activeConfigId: String?
         get() = displayConfig?.id

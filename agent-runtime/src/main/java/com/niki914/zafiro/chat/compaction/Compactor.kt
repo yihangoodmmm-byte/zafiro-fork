@@ -24,7 +24,6 @@ import kotlin.coroutines.coroutineContext
 class Compactor(
     private val summaryGenerator: SummaryGenerator,
     var thresholdRatio: Float = DEFAULT_THRESHOLD_RATIO,
-    private val keepTurns: Int = DEFAULT_KEEP_TURNS,
 ) {
 
     /** 摘要模型调用契约。 */
@@ -35,11 +34,11 @@ class Compactor(
     companion object {
         private const val LOG_TAG = "niki914_zafiro_Compactor"
 
-        /** 默认自动压缩触发阈值（窗口占用的 70%）。 */
-        const val DEFAULT_THRESHOLD_RATIO = 0.70f
+        /** 默认自动压缩比例，另受模型输出预留与摘要余量约束。 */
+        const val DEFAULT_THRESHOLD_RATIO = 0.80f
 
-        /** 默认保留的最近活跃轮次数。 */
-        const val DEFAULT_KEEP_TURNS = 2
+        private const val RETAIN_RATIO = 0.16
+        private const val HEADROOM_TOKENS = 65_536
 
         /** 单条工具结果最大保留字符数（对齐 Pi 的 TOOL_RESULT_MAX_CHARS）。 */
         const val TOOL_RESULT_MAX_CHARS = 2000
@@ -51,10 +50,12 @@ class Compactor(
             contextTokens: Long,
             contextWindow: Long,
             thresholdRatio: Float = DEFAULT_THRESHOLD_RATIO,
+            reservedCompletionTokens: Int = 0,
         ): Boolean {
             if (thresholdRatio <= 0f || contextWindow <= 0L || contextTokens <= 0L) return false
-            val thresholdTokens = (contextWindow * thresholdRatio).toLong()
-            return contextTokens >= thresholdTokens
+            val messageBudget = contextWindow - reservedCompletionTokens.coerceAtLeast(0)
+            val thresholdTokens = minOf((contextWindow * thresholdRatio.toString().toDouble()).toLong(), messageBudget - HEADROOM_TOKENS)
+            return thresholdTokens > (messageBudget * RETAIN_RATIO).toLong() && contextTokens >= thresholdTokens
         }
 
         /**
@@ -146,9 +147,9 @@ class Compactor(
         contextWindow: Long = 0L,
         replyTokens: Int = 4096,
     ): Boolean {
-        if (!force && !shouldCompact(contextTokens, contextWindow, thresholdRatio)) return false
+        if (!force && !shouldCompact(contextTokens, contextWindow, thresholdRatio, replyTokens)) return false
         val history = session.conversation.value.history.map { it.message }
-        val checkpoint = prepare(history, contextWindow, replyTokens) ?: return false
+        val checkpoint = prepare(history, contextWindow, replyTokens, manual = force) ?: return false
         currentCoroutineContext().ensureActive()
         session.append(checkpoint)
         return true
@@ -161,6 +162,7 @@ class Compactor(
         history: List<Message>,
         window: Long,
         replyTokens: Int,
+        manual: Boolean = false,
         generate: suspend (String, String) -> String = summaryGenerator::generate,
     ): Message.User? {
         val projected = ContextPruner.prune(history).messages
@@ -169,8 +171,12 @@ class Compactor(
         val raw = history.withIndex().filterNot { ContextPruner.isCheckpoint(it.value) }
         val firstVisible = raw.size - visible.size
         if (firstVisible < 0 || visible.size < 2) return null
-        val users = visible.indices.filter { visible[it] is Message.User }
-        val protectedFrom = users.getOrNull((users.size - keepTurns.coerceAtLeast(1)).coerceAtLeast(0)) ?: return null
+        val retainedTokens = if (manual) 0L else ((window - replyTokens).coerceAtLeast(0) * RETAIN_RATIO).toLong()
+        var protectedFrom = visible.lastIndex
+        var tailTokens = RequestContextBudget.message(visible[protectedFrom])
+        while (protectedFrom > 0 && tailTokens < retainedTokens) {
+            tailTokens += RequestContextBudget.message(visible[--protectedFrom])
+        }
         val system = CompactorPrompts.SUMMARIZATION_SYSTEM_PROMPT
         val inputBudget = (window - replyTokens.coerceAtLeast(0) - 512).coerceAtMost(64_000)
         if (inputBudget <= 0) return null
@@ -203,7 +209,7 @@ class Compactor(
         val covered = raw[firstVisible + selected - 1].index + 1
         val before = projected.sumOf(RequestContextBudget::message)
         fun checkpoint(after: Long? = null) = Message.User(listOf(ContentBlock.Text(SummaryBlock.block(
-            SummaryBlock.Payload(keepTurns, summary, covered, before, after),
+            SummaryBlock.Payload(0, summary, covered, before, after),
         ))))
         val after = ContextPruner.prune(history + checkpoint()).messages.sumOf(RequestContextBudget::message)
         return checkpoint(after).takeIf { after + 32 < before }

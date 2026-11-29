@@ -11,7 +11,6 @@ import android.view.WindowManager
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.unit.dp
@@ -303,12 +302,10 @@ object FloatingBallOverlayManager {
                     val themePrefs = ThemeController.prefs
                     val isSystemDark = isSystemInDarkTheme()
                     val isDark = themePrefs.resolveDarkTheme(isSystemDark)
-                    val seed = themePrefs.seedColor?.let { Color(it) }
+
 
                     BaseTheme(
                         darkTheme = isDark,
-                        dynamicColor = themePrefs.seedColor == null,
-                        seedColor = seed,
                     ) {
                         FloatingBallCollapsedBall(
                             onClick = {
@@ -366,14 +363,12 @@ object FloatingBallOverlayManager {
                     val themePrefs = ThemeController.prefs
                     val isSystemDark = isSystemInDarkTheme()
                     val isDark = themePrefs.resolveDarkTheme(isSystemDark)
-                    val seed = themePrefs.seedColor?.let { Color(it) }
+
 
                     val uiState by vmInstance.uiStateFlow.collectAsState()
 
                     BaseTheme(
                         darkTheme = isDark,
-                        dynamicColor = themePrefs.seedColor == null,
-                        seedColor = seed,
                     ) {
                         FloatingBallMorphCard(
                             state = uiState.ballState,
@@ -515,12 +510,10 @@ object FloatingBallOverlayManager {
                 val themePrefs = ThemeController.prefs
                 val isSystemDark = isSystemInDarkTheme()
                 val isDark = themePrefs.resolveDarkTheme(isSystemDark)
-                val seed = themePrefs.seedColor?.let { Color(it) }
+
 
                 BaseTheme(
                     darkTheme = isDark,
-                    dynamicColor = themePrefs.seedColor == null,
-                    seedColor = seed,
                 ) {
                     val uiState by vm.uiStateFlow.collectAsState()
                     FloatingBallDetailMorphCard(

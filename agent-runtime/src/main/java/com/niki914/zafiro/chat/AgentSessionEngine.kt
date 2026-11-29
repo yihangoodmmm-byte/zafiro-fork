@@ -18,6 +18,7 @@ import com.niki914.zafiro.api.model.FileRef
 import com.niki914.zafiro.api.model.WorkspaceDirectory
 import com.niki914.zafiro.api.util.runCatchingCancellable
 import com.niki914.zafiro.chat.agentic.ChatTurnPrompt
+import com.niki914.zafiro.chat.agentic.WorkspaceRequestContext
 import com.niki914.zafiro.chat.agentic.IngestedImage
 import com.niki914.zafiro.chat.agentic.ToolManager
 import com.niki914.zafiro.chat.agentic.WorkflowPlanTool
@@ -228,38 +229,25 @@ class AgentSessionEngine {
         val snapshot = request.snapshot
         val window = contextWindowFlow.value
         fun measure(messages: List<Message>) = RequestContextBudget.count(snapshot.systemPrompt, snapshot.tools, messages)
-        val ratio = compactor.thresholdRatio
-        val threshold = minOf((window * ratio).toLong(), window - snapshot.maxTokens - 512L)
+        val before = measure(request.history)
         var messages = request.history
-        var cost = measure(messages)
-        val before = cost
+        var cost = before
         var checkpoint: Message.User? = null
-        if (request.recoveringContextOverflow || ratio > 0f && threshold > 0 && cost >= threshold) {
-            val limit = if (request.recoveringContextOverflow) 400 else 2400
-            messages = RequestContextBudget.pruneTools(messages, limit, includeLatest = request.recoveringContextOverflow)
-            cost = measure(messages)
-            if (request.recoveringContextOverflow || cost >= threshold) {
-                publishCompaction(ContextCompaction.Phase.Running, before = before)
-                val candidate = compactor.prepare(raw, window, snapshot.maxTokens, generate = ::generateCompactionSummary)
-                if (candidate != null) {
-                    val projected = RequestContextBudget.pruneTools(
-                        ContextPruner.prune(raw + candidate).messages,
-                        limit,
-                        includeLatest = request.recoveringContextOverflow,
-                    )
-                    val candidateCost = measure(projected)
-                    if (candidateCost < cost) {
-                        checkpoint = candidate
-                        messages = projected
-                        cost = candidateCost
-                    }
+        if (request.recoveringContextOverflow || Compactor.shouldCompact(before, window, compactor.thresholdRatio, snapshot.maxTokens)) {
+            publishCompaction(ContextCompaction.Phase.Running, before = before)
+            val candidate = compactor.prepare(raw, window, snapshot.maxTokens, generate = ::generateCompactionSummary)
+            if (candidate != null) {
+                val projected = ContextPruner.prune(raw + candidate).messages
+                val candidateCost = measure(projected)
+                if (candidateCost < before) {
+                    checkpoint = candidate
+                    messages = projected
+                    cost = candidateCost
                 }
             }
-        }
-        if (checkpoint == null && cost < before) {
-            publishCompaction(ContextCompaction.Phase.Pruned, before = before, after = cost)
-        } else if (checkpoint == null && contextCompaction.value.phase == ContextCompaction.Phase.Running) {
-            publishCompaction(ContextCompaction.Phase.Unchanged, before = before, after = cost)
+            if (checkpoint == null && contextCompaction.value.phase == ContextCompaction.Phase.Running) {
+                publishCompaction(ContextCompaction.Phase.Unchanged, before = before, after = cost)
+            }
         }
         request.write(snapshot, messages, "context_budget")
         request.recordContext(cost, checkpoint)
@@ -281,7 +269,7 @@ class AgentSessionEngine {
                 contextRevision,
             ) { conversation, window, _ -> conversation to window }.collect { (conversation, window) ->
                 val used = estimateContext(draft = "", attachments = 0) ?: return@collect
-                if (!Compactor.shouldCompact(used, window, compactor.thresholdRatio)) {
+                if (!shouldAutomaticallyCompact(used, window)) {
                     lastAutomaticCompactionTrigger = null
                     return@collect
                 }
@@ -447,8 +435,6 @@ class AgentSessionEngine {
                         absoluteDir = skill.absoluteDir,
                     )
                 },
-                // 工作区不在这里注入：你的 ChatTurnPrompt 已按轮把 workspacePath 写进提示词，
-                // 这里只放应用私有目录。
                 sandboxPaths = imageManager.sandboxPaths().toList(),
                 memoryItems = buildMemoryItems(llmConfig),
             )
@@ -529,7 +515,7 @@ class AgentSessionEngine {
                 if (throwable is CancellationException) {
                     throw throwable
                 }
-                runtimeState?.takeIf { it.configId == boundConfigId } ?: run {
+                runtimeState?.takeIf { throwable !is LlmConfigRequiredException && it.configId == boundConfigId } ?: run {
                     val code = throwable.toUserErrorCode()
                     val message = throwable.message?.trim()?.ifEmpty { null }
                     Logger.e(
@@ -595,7 +581,8 @@ class AgentSessionEngine {
                     images = images,
                     systemPrompt = ChatTurnPrompt.compose(
                         base = state.snapshot.config.finalSystemPrompt,
-                        options = options.copy(workspacePath = workspace),
+                        options = options,
+                        workspaceContext = withContext(Dispatchers.IO) { WorkspaceRequestContext.render(workspace) },
                         planToolName = planDescriptor.wireName.takeIf { plan != null },
                     ),
                     thinkingLevel = options.reasoningEffort?.let { ThinkingLevel.fromWire(it.wireValue) },
@@ -671,7 +658,7 @@ class AgentSessionEngine {
 
     /** Whether the current token estimate has reached the configured automatic-compaction level. */
     fun shouldAutomaticallyCompact(contextTokens: Long, contextWindow: Long): Boolean =
-        Compactor.shouldCompact(contextTokens, contextWindow, compactor.thresholdRatio)
+        Compactor.shouldCompact(contextTokens, contextWindow, compactor.thresholdRatio, contextReplyTokens ?: 4096)
 
     /**
      * Build a checkpoint from an immutable history snapshot, then commit it only after the active
@@ -738,9 +725,9 @@ class AgentSessionEngine {
             val session = okia ?: return false
             val history = session.conversation.value.history.map { it.message }
             val used = ContextPruner.prune(history).messages.sumOf(RequestContextBudget::message)
-            if (!force && !Compactor.shouldCompact(used, contextWindowFlow.value, compactor.thresholdRatio)) return false
+            if (!force && !shouldAutomaticallyCompact(used, contextWindowFlow.value)) return false
             val candidate = compactor.prepare(
-                history, contextWindowFlow.value, contextReplyTokens ?: 4096,
+                history, contextWindowFlow.value, contextReplyTokens ?: 4096, manual = force,
                 generate = ::generateCompactionSummary,
             ) ?: return false
             currentCoroutineContext().ensureActive()

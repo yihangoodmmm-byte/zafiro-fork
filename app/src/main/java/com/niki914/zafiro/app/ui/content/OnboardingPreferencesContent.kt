@@ -233,7 +233,7 @@ private fun previewState() = OnboardingPreferencesUiState(
 )
 @Composable
 private fun OnboardingPreferencesLightPreview() {
-    BaseTheme(darkTheme = false, dynamicColor = false) {
+    BaseTheme(darkTheme = false) {
         Surface(modifier = Modifier.fillMaxSize()) {
             ProvideLiquidScreenContentForPreview(topPadding = 0.dp) {
                 OnboardingPreferencesContent(uiState = previewState(), onIntent = {})
@@ -251,7 +251,7 @@ private fun OnboardingPreferencesLightPreview() {
 )
 @Composable
 private fun OnboardingPreferencesDarkPreview() {
-    BaseTheme(darkTheme = true, dynamicColor = false) {
+    BaseTheme(darkTheme = true) {
         Surface(modifier = Modifier.fillMaxSize()) {
             ProvideLiquidScreenContentForPreview(topPadding = 0.dp) {
                 OnboardingPreferencesContent(uiState = previewState(), onIntent = {})

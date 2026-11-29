@@ -16,6 +16,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Button
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Surface
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.text.style.TextOverflow
+import com.niki914.uikit.infra.liquidScreenTopPadding
+import com.niki914.uikit.infra.liquidScreenBottomPadding
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -34,6 +41,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.niki914.uikit.infra.nav.pageViewModel
 import com.niki914.zafiro.app.R
+import com.niki914.zafiro.app.ui.PageBackHandler
+import com.niki914.zafiro.app.ui.PageChromeContribution
+import com.niki914.zafiro.app.ui.RegisterPageChrome
 import com.niki914.zafiro.app.browser.AndroidBrowserService
 import com.niki914.zafiro.app.ui.model.BrowserWorkbenchIntent
 import com.niki914.zafiro.app.ui.model.BrowserWorkbenchViewModel
@@ -73,51 +83,67 @@ fun BrowserWorkbenchContent(viewModel: BrowserWorkbenchViewModel = pageViewModel
     val state by viewModel.uiStateFlow.collectAsState()
     val service = remember { requireService<BrowserService>() as AndroidBrowserService }
     val selected = state.tabs.firstOrNull { it.id == state.selectedId }
-    Column(Modifier.fillMaxSize().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedTextField(
-                value = state.address,
-                onValueChange = { viewModel.sendIntent(BrowserWorkbenchIntent.Address(it)) },
-                label = { Text(stringResource(R.string.browser_address)) },
-                singleLine = true,
-                modifier = Modifier.weight(1f),
-            )
-            Button(onClick = { viewModel.sendIntent(BrowserWorkbenchIntent.Open) }) { Text(stringResource(R.string.browser_open)) }
-        }
-        Text(stringResource(R.string.browser_isolation_notice), style = MaterialTheme.typography.bodySmall)
-        state.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-        Row(Modifier.horizontalScroll(rememberScrollState())) {
-            state.tabs.forEach { tab ->
-                TextButton(onClick = { viewModel.sendIntent(BrowserWorkbenchIntent.Select(tab.id)) }) {
-                    Text((if (tab.id == state.selectedId) "• " else "") + tab.title.ifBlank { tab.url }.take(36))
+    val canNavigate = selected?.let { it.humanControl && !it.loading && it.error?.startsWith("renderer:") != true } == true
+    val canGoBack = canNavigate && selected?.canGoBack == true
+    val chrome = remember(viewModel, canGoBack) {
+        PageChromeContribution(backHandler = PageBackHandler(
+            shouldConsumeBack = { canGoBack },
+            onConsumeBack = { viewModel.sendIntent(BrowserWorkbenchIntent.Navigate(BrowserCommand.BACK)) },
+        ))
+    }
+    RegisterPageChrome(chrome)
+    Column(Modifier.fillMaxSize().padding(top = liquidScreenTopPadding(4.dp), bottom = liquidScreenBottomPadding())) {
+        Surface(color = MaterialTheme.colorScheme.surface) {
+            Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp)) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    OutlinedTextField(
+                        value = state.address,
+                        onValueChange = { viewModel.sendIntent(BrowserWorkbenchIntent.Address(it)) },
+                        label = { Text(stringResource(R.string.browser_address)) },
+                        singleLine = true,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Button(enabled = state.address.isNotBlank(), onClick = { viewModel.sendIntent(BrowserWorkbenchIntent.Open) }) { Text(stringResource(R.string.browser_open)) }
+                }
+                state.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    state.tabs.forEach { tab ->
+                        FilterChip(
+                            selected = tab.id == state.selectedId,
+                            onClick = { viewModel.sendIntent(BrowserWorkbenchIntent.Select(tab.id)) },
+                            label = { Text(tab.title.ifBlank { tab.url }.take(36), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                        )
+                    }
+                }
+                if (selected != null) {
+                    selected.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                    Row(Modifier.horizontalScroll(rememberScrollState())) {
+                        listOf(
+                            Triple(BrowserCommand.BACK, R.string.browser_back, selected.canGoBack),
+                            Triple(BrowserCommand.FORWARD, R.string.browser_forward, selected.canGoForward),
+                            Triple(BrowserCommand.RELOAD, R.string.browser_reload, true),
+                            Triple(BrowserCommand.NAVIGATE, R.string.browser_go, state.address.isNotBlank()),
+                        ).forEach { (command, label, available) ->
+                            TextButton(
+                                onClick = { viewModel.sendIntent(BrowserWorkbenchIntent.Navigate(command)) },
+                                enabled = canNavigate && available,
+                            ) { Text(stringResource(label)) }
+                        }
+                        TextButton(onClick = { viewModel.sendIntent(BrowserWorkbenchIntent.ToggleControl) }) {
+                            Text(stringResource(if (selected.humanControl) R.string.browser_release_control else R.string.browser_take_control))
+                        }
+                        TextButton(onClick = { viewModel.sendIntent(BrowserWorkbenchIntent.Close) }) { Text(stringResource(R.string.browser_close)) }
+                    }
                 }
             }
         }
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         if (selected == null) {
-            Text(stringResource(R.string.browser_empty))
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(stringResource(R.string.browser_empty))
+                Text(stringResource(R.string.browser_isolation_notice), style = MaterialTheme.typography.bodySmall)
+            }
         } else {
-            Text(selected.url, style = MaterialTheme.typography.bodySmall, maxLines = 2)
-            selected.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-            val canNavigate = selected.humanControl && !selected.loading && selected.error?.startsWith("renderer:") != true
-            Row(Modifier.horizontalScroll(rememberScrollState())) {
-                listOf(
-                    Triple(BrowserCommand.BACK, R.string.browser_back, selected.canGoBack),
-                    Triple(BrowserCommand.FORWARD, R.string.browser_forward, selected.canGoForward),
-                    Triple(BrowserCommand.RELOAD, R.string.browser_reload, true),
-                    Triple(BrowserCommand.NAVIGATE, R.string.browser_go, state.address.isNotBlank()),
-                ).forEach { (command, label, available) ->
-                    TextButton(
-                        onClick = { viewModel.sendIntent(BrowserWorkbenchIntent.Navigate(command)) },
-                        enabled = canNavigate && available,
-                    ) { Text(stringResource(label)) }
-                }
-            }
-            Row(Modifier.horizontalScroll(rememberScrollState())) {
-                TextButton(onClick = { viewModel.sendIntent(BrowserWorkbenchIntent.ToggleControl) }) {
-                    Text(stringResource(if (selected.humanControl) R.string.browser_release_control else R.string.browser_take_control))
-                }
-                TextButton(onClick = { viewModel.sendIntent(BrowserWorkbenchIntent.Close) }) { Text(stringResource(R.string.browser_close)) }
-            }
             if (selected.loading) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
             key(selected.id) {
                 val context = LocalContext.current

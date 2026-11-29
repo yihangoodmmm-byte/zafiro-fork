@@ -1,5 +1,7 @@
 package com.niki914.uikit.infra.component
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,14 +23,11 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.graphics.BlendMode
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextRange
@@ -39,21 +38,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.kyant.backdrop.Backdrop
-import com.kyant.backdrop.backdrops.rememberLayerBackdrop
-import com.kyant.backdrop.drawBackdrop
-import com.niki914.uikit.base.LocalAppDarkTheme
-import com.niki914.uikit.infra.LiquidGlassPresets
-import com.niki914.uikit.infra.LiquidGlassStyle
-import com.niki914.uikit.infra.interaction.InteractiveHighlight
-import com.niki914.uikit.infra.interaction.LiquidInteractiveStyle
-import com.niki914.uikit.infra.interaction.applyLiquidInteractiveTransform
 import com.niki914.uikit.infra.shape.G2FieldShape
-
-private val LiquidTextFieldInteractiveStyle =
-    LiquidInteractiveStyle(
-        pressScalePx = 3.dp,
-        maxDragScalePx = 3.dp,
-    )
 
 @Composable
 internal fun LiquidTextFieldContainer(
@@ -76,18 +61,9 @@ internal fun LiquidTextFieldContainer(
     /** 展开布局下按钮行：左 leading 右 trailing，与文本区同一玻璃容器内。 */
     expandedActionsRow: (@Composable RowScope.() -> Unit)? = null,
     backdrop: Backdrop? = null,
-    glassStyle: LiquidGlassStyle = LiquidGlassPresets.TextField,
     leadingContent: (@Composable RowScope.() -> Unit)? = null,
     trailingContent: (@Composable RowScope.() -> Unit)? = null,
 ) {
-    val fallbackBackdrop = rememberLayerBackdrop()
-    val resolvedBackdrop = backdrop ?: fallbackBackdrop
-    val isDarkTheme = LocalAppDarkTheme.current
-    val animationScope = rememberCoroutineScope()
-    var isFocused by remember { mutableStateOf(false) }
-    val interactiveHighlight = remember(animationScope) {
-        InteractiveHighlight(animationScope = animationScope)
-    }
     var textFieldValue by remember {
         mutableStateOf(
             TextFieldValue(
@@ -96,8 +72,7 @@ internal fun LiquidTextFieldContainer(
             ),
         )
     }
-    val interactiveEffectsEnabled = enabled && (!isFocused || textFieldValue.text.isEmpty())
-    val fieldShape = G2FieldShape(36.dp)
+    val fieldShape = G2FieldShape(16.dp)
 
     LaunchedEffect(value) {
         if (value != textFieldValue.text) {
@@ -115,7 +90,7 @@ internal fun LiquidTextFieldContainer(
         colorScheme.onSurface.copy(alpha = 0.45f)
     }
     val placeholderColor = if (enabled) {
-        colorScheme.onSurfaceVariant.copy(alpha = 0.72f)
+        colorScheme.onSurfaceVariant
     } else {
         colorScheme.onSurfaceVariant.copy(alpha = 0.38f)
     }
@@ -125,14 +100,9 @@ internal fun LiquidTextFieldContainer(
         colorScheme.onSurfaceVariant.copy(alpha = 0.38f)
     }
     val surfaceColor = if (enabled) {
-        glassStyle.surfaceColor(isDarkTheme, colorScheme)
+        colorScheme.surfaceContainerHigh
     } else {
         colorScheme.surfaceContainer.copy(alpha = 0.42f)
-    }
-    val tintColor = if (enabled) {
-        colorScheme.primaryContainer.copy(alpha = 0.32f)
-    } else {
-        Color.Transparent
     }
 
     BasicTextField(
@@ -147,7 +117,6 @@ internal fun LiquidTextFieldContainer(
             .fillMaxWidth()
             .heightIn(min = minHeight)
             .onFocusChanged { focusState ->
-                isFocused = focusState.isFocused
                 if (moveCursorToEndOnFocus && focusState.isFocused) {
                     val textEnd = textFieldValue.text.length
                     if (textFieldValue.selection.start != textEnd ||
@@ -159,42 +128,9 @@ internal fun LiquidTextFieldContainer(
                     }
                 }
             }
-            .drawBackdrop(
-                backdrop = resolvedBackdrop,
-                shape = { fieldShape },
-                highlight = { glassStyle.highlight(isDarkTheme) },
-                shadow = { glassStyle.shadow(isDarkTheme) },
-                effects = {
-                    glassStyle.applyEffects(this, isDarkTheme)
-                },
-                layerBlock = if (interactiveEffectsEnabled) {
-                    {
-                        applyLiquidInteractiveTransform(
-                            style = LiquidTextFieldInteractiveStyle,
-                            pressProgress = interactiveHighlight.pressProgress,
-                            offset = interactiveHighlight.offset,
-                            size = size,
-                        )
-                    }
-                } else {
-                    null
-                },
-                onDrawSurface = {
-                    if (enabled) {
-                        drawRect(tintColor, blendMode = BlendMode.Hue)
-                    }
-                    drawRect(surfaceColor)
-                },
-            )
             .clip(fieldShape)
-            .then(
-                if (interactiveEffectsEnabled && LiquidTextFieldInteractiveStyle.highlightEnabled) {
-                    interactiveHighlight.modifier
-                } else {
-                    Modifier
-                },
-            )
-            .then(if (interactiveEffectsEnabled) interactiveHighlight.gestureModifier else Modifier)
+            .background(surfaceColor)
+            .border(1.dp, colorScheme.outlineVariant, fieldShape)
             .padding(horizontal = 18.dp, vertical = 12.dp),
         enabled = enabled,
         singleLine = singleLine,

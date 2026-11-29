@@ -81,7 +81,7 @@ private fun ActiveConfigChipSample() {
 @Preview(name = "Title Text", showBackground = true, widthDp = 420, heightDp = 240)
 @Composable
 private fun LiquidScreenTitleTextPreview() {
-    BaseTheme(darkTheme = false, dynamicColor = false) {
+    BaseTheme(darkTheme = false) {
         Surface { LiquidScreenTitlePreviewContent(custom = false) }
     }
 }
@@ -89,7 +89,7 @@ private fun LiquidScreenTitleTextPreview() {
 @Preview(name = "Title Content Light", showBackground = true, widthDp = 420, heightDp = 240)
 @Composable
 private fun LiquidScreenTitleContentLightPreview() {
-    BaseTheme(darkTheme = false, dynamicColor = false) {
+    BaseTheme(darkTheme = false) {
         Surface { LiquidScreenTitlePreviewContent(custom = true) }
     }
 }
@@ -103,7 +103,7 @@ private fun LiquidScreenTitleContentLightPreview() {
 )
 @Composable
 private fun LiquidScreenTitleContentDarkPreview() {
-    BaseTheme(darkTheme = true, dynamicColor = false) {
+    BaseTheme(darkTheme = true) {
         Surface { LiquidScreenTitlePreviewContent(custom = true) }
     }
 }

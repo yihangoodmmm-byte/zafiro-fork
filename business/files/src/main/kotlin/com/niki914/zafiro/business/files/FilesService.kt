@@ -1,6 +1,7 @@
 package com.niki914.zafiro.business.files
 
 import android.net.Uri
+import android.os.Environment
 import com.niki914.zafiro.api.model.FileRef
 import com.niki914.zafiro.api.model.WorkspaceDirectory
 import com.niki914.zafiro.business.application.ApplicationService
@@ -11,6 +12,8 @@ import com.niki914.zafiro.service.requireService
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.io.File
+import java.io.IOException
 
 /** [FilesService.attach] 的结果：四种，各自对应一句 toast。 */
 sealed interface FileAttachResult {
@@ -88,16 +91,43 @@ class FilesServiceImpl : FilesService {
         } else {
             WorkspaceDirectory.absolutePath(input)
         } ?: return FileAttachResult.Unresolvable
-        // A SAF tree grant does not grant native path access to shell/Python. Use the
-        // existing storage permission path for shared storage, then probe the actual directory.
-        val sharedRoots = listOf("/sdcard", "/storage", "/mnt/media_rw", "/mnt/sdcard", "/mnt/user", "/mnt/runtime")
-        val onSharedStorage = fromPicker || sharedRoots.any { path == it || path.startsWith("$it/") }
-        if (onSharedStorage && !ensureStorageAccess() &&
-            permissions.status(Permission.STORAGE) != PermissionState.GRANTED
-        ) return FileAttachResult.NoPermission
-        val directory = withContext(Dispatchers.IO) { WorkspaceDirectory.resolve(path) }
-            ?: return FileAttachResult.Unreadable
-        return FileAttachResult.Ok(FileRef(directory))
+        val primaryRoot = Environment.getExternalStorageDirectory().absolutePath.trimEnd('/')
+        if ((!fromPicker && path.split('/').any { it == ".." }) ||
+            (fromPicker && path != primaryRoot && !path.startsWith("$primaryRoot/"))
+        ) return FileAttachResult.Unresolvable
+
+        suspend fun probe() = withContext(Dispatchers.IO) { writableWorkspace(path, primaryRoot.takeIf { fromPicker }) }
+        probe()?.let { return FileAttachResult.Ok(FileRef(it)) }
+        val shared = fromPicker || path == "/sdcard" || path.startsWith("/sdcard/") || path.startsWith("/storage/")
+        if (!shared || permissions.status(Permission.STORAGE) == PermissionState.GRANTED) {
+            return FileAttachResult.Unreadable
+        }
+        if (!ensureStorageAccess()) return FileAttachResult.NoPermission
+        return probe()?.let { FileAttachResult.Ok(FileRef(it)) } ?: FileAttachResult.Unreadable
+    }
+
+    private fun writableWorkspace(path: String, requiredRoot: String?): String? {
+        return try {
+            val canonical = File(path).canonicalFile
+            if (!canonical.isDirectory || WorkspaceDirectory.absolutePath(canonical.path) != canonical.path) return null
+            if (requiredRoot != null) {
+                val root = File(requiredRoot).canonicalPath
+                if (canonical.path != root && !canonical.path.startsWith("$root/")) return null
+            }
+            val probe = File.createTempFile(".zafiro-write-probe-", null, canonical)
+            val written = try {
+                probe.outputStream().use { it.write(ByteArray(8)) }
+                probe.length() == 8L
+            } finally {
+                // Only remove this invocation's own probe, never files by prefix.
+                probe.delete()
+            }
+            canonical.path.takeIf { written && !probe.exists() }
+        } catch (_: IOException) {
+            null
+        } catch (_: SecurityException) {
+            null
+        }
     }
 
     /**

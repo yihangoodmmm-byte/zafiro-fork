@@ -478,7 +478,7 @@ private fun DetailActionButton(
 @Preview(name = "Detail Card Preview", showBackground = true)
 @Composable
 private fun PreviewDetailCard() {
-    BaseTheme(darkTheme = false, dynamicColor = false) {
+    BaseTheme(darkTheme = false) {
         Surface {
             Box(modifier = Modifier.padding(16.dp)) {
                 FloatingBallDetailCard(

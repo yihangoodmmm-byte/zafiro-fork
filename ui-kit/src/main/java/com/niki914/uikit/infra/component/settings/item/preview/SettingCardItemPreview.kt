@@ -199,7 +199,7 @@ private fun SettingCardItemPreviewGallery() {
 @Preview(name = "SettingCardItem Light Preview", showBackground = true, widthDp = 420, heightDp = 1800)
 @Composable
 private fun SettingCardItemLightPreview() {
-    BaseTheme(darkTheme = false, dynamicColor = false) {
+    BaseTheme(darkTheme = false) {
         Surface {
             SettingCardItemPreviewGallery()
         }
@@ -209,7 +209,7 @@ private fun SettingCardItemLightPreview() {
 @Preview(name = "SettingCardItem Dark Preview", showBackground = true, widthDp = 420, heightDp = 1800)
 @Composable
 private fun SettingCardItemDarkPreview() {
-    BaseTheme(darkTheme = true, dynamicColor = false) {
+    BaseTheme(darkTheme = true) {
         Surface {
             SettingCardItemPreviewGallery()
         }

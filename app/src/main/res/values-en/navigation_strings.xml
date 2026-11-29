@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ui_drawer_close">Close navigation</string>
+    <string name="ui_drawer_recent">Recent chats</string>
+    <string name="ui_drawer_recent_empty">No conversations yet</string>
+    <string name="ui_drawer_untitled">Untitled conversation</string>
+    <string name="ui_drawer_browser_pending">AI browser · New tabs</string>
+    <string name="ui_drawer_open">Open navigation</string>
+    <string name="ui_drawer_open_browser_pending">Open navigation, new browser tabs</string>
+</resources>

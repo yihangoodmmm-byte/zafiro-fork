@@ -156,7 +156,7 @@ private fun SettingsInfraPreviewContent() {
 @Preview(name = "Settings Infra Light", showBackground = true, widthDp = 420, heightDp = 1200)
 @Composable
 private fun SettingsInfraLightPreview() {
-    BaseTheme(darkTheme = false, dynamicColor = false) {
+    BaseTheme(darkTheme = false) {
         Surface {
             SettingsInfraPreviewContent()
         }
@@ -172,7 +172,7 @@ private fun SettingsInfraLightPreview() {
 )
 @Composable
 private fun SettingsInfraDarkPreview() {
-    BaseTheme(darkTheme = true, dynamicColor = false) {
+    BaseTheme(darkTheme = true) {
         Surface {
             SettingsInfraPreviewContent()
         }

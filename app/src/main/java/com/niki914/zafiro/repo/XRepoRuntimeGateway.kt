@@ -27,13 +27,7 @@ class XRepoRuntimeGateway(
 
     override suspend fun readLlmConfig(agentId: String, configId: String?): RuntimeLlmConfig {
         val doc = repo.llmConfigs.document()
-        val target = configId?.takeIf { it.isNotBlank() }?.let { id ->
-            doc.configs.firstOrNull { it.id == id } ?: run {
-                Logger.w(LOG_TAG, "Config id=$id not found, falling back to active config")
-                null
-            }
-        }
-        val active = target ?: doc.activeConfig()
+        val active = resolveModelSelection(doc.configs, configId, doc.activeId, SavedLlmConfig::id)
         val memories = repo.agents.memoriesFor(agentId)
 
         // 四级解析链（全查本地，零网络）：用户 > provider /models > OpenRouter > 兜底。

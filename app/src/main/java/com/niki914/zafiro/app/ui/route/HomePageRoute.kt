@@ -6,8 +6,6 @@ import com.niki914.zafiro.app.ui.nav.ConversationHistoryPage
 import com.niki914.zafiro.app.ui.nav.SettingsDetailPage
 import com.niki914.zafiro.app.ui.nav.SettingsHomePage
 import com.niki914.zafiro.app.ui.nav.ZafiroSettingsGroup
-import com.niki914.zafiro.app.ui.nav.ProjectWorkbenchPage
-import com.niki914.zafiro.app.ui.nav.ProjectRunsPage
 import com.niki914.zafiro.app.ui.nav.ZafiroPage
 
 @Composable
@@ -27,8 +25,6 @@ internal fun HomePageRoute(
         onOpenHistory = {
             onPushFromLeft(ConversationHistoryPage)
         },
-        onOpenProject = { onPush(ProjectWorkbenchPage) },
-        onOpenRuns = { onPush(ProjectRunsPage) },
         onOpenModelSettings = { onPush(SettingsDetailPage(ZafiroSettingsGroup.ModelConfig)) },
         onOpenSettings = {
             onPush(SettingsHomePage)

@@ -17,7 +17,7 @@ data class RuntimeControlUiState(
     val retryMaxAttempts: Int = 3,
     val keepScreenOn: Boolean = true,
     val repetitionSensitivity: RepetitionSensitivity = RepetitionSensitivity.DEFAULT,
-    val compactionThresholdPercent: Int = 70,
+    val compactionThresholdPercent: Int = 80,
     val activeDialog: RuntimeControlDialog? = null,
     val isLoading: Boolean = false,
 )

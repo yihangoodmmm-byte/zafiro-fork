@@ -108,8 +108,6 @@
     <string name="project_instructions">Project instructions</string>
     <string name="project_instructions_insert">Add instructions to chat</string>
     <string name="project_instructions_chat">Project instructions (%1$s):\n%2$s</string>
-    <string name="project_home_project">Project</string>
-    <string name="project_home_chat">Chat</string>
     <string name="project_terminal_older">Previous input</string>
     <string name="project_terminal_newer">Next input</string>
     <string name="project_local_preview">Local preview</string>

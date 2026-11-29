@@ -32,18 +32,4 @@ internal object RequestContextBudget {
         is ContentBlock.Thinking -> text(block.text)
         is ContentBlock.ToolCall -> 12 + text(block.name) + text(block.argumentsJson)
     }
-
-    fun pruneTools(messages: List<Message>, limit: Int, includeLatest: Boolean = false): List<Message> {
-        val protectedFrom = messages.indexOfLast { it is Message.Assistant &&
-            it.message.content.any { block -> block is ContentBlock.ToolCall } }
-        if (protectedFrom < 0) return messages
-        return messages.mapIndexed { index, message ->
-            val outcome = (message as? Message.ToolResult)?.outcome as? ToolCallOutcome.Success
-            if ((!includeLatest && index >= protectedFrom) || outcome == null || outcome.content.length <= limit) message
-            else (message as Message.ToolResult).copy(outcome = outcome.copy(
-                content = outcome.content.take(limit).dropLastWhile { it.isHighSurrogate() } +
-                    "\n[Older tool result shortened in context; full result remains in history.]",
-            ))
-        }
-    }
 }

@@ -10,6 +10,8 @@ import com.niki914.zafiro.platform.browser.BrowserTabState
 import com.niki914.zafiro.service.requireService
 import kotlinx.coroutines.launch
 
+internal const val MANUAL_BROWSER_OWNER = "manual-workbench"
+
 data class BrowserWorkbenchState(
     val tabs: List<BrowserTabState> = emptyList(),
     val selectedId: String? = null,
@@ -48,7 +50,7 @@ class BrowserWorkbenchViewModel : ComposeMVIViewModel<BrowserWorkbenchIntent, Br
             }
             is BrowserWorkbenchIntent.Address -> updateState { copy(address = intent.value) }
             BrowserWorkbenchIntent.Open -> {
-                val result = browser.execute("manual-workbench", BrowserRequest(BrowserCommand.OPEN, url = currentState.address))
+                val result = browser.execute(MANUAL_BROWSER_OWNER, BrowserRequest(BrowserCommand.OPEN, url = currentState.address))
                 if (result.ok) {
                     result.tab?.let { tab -> browser.setHumanControl(tab.id, true) }
                     updateState { copy(selectedId = result.tab?.id ?: selectedId, error = null) }

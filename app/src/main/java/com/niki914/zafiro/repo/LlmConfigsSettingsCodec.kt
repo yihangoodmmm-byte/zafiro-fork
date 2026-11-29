@@ -56,6 +56,18 @@ data class LlmConfigsDocument(
     }
 }
 
+internal fun <T> resolveModelSelection(
+    available: List<T>,
+    sessionSelection: String?,
+    defaultSelection: String?,
+    id: (T) -> String,
+): T? {
+    val selected = sessionSelection?.takeIf(String::isNotBlank)
+        ?: defaultSelection?.takeIf(String::isNotBlank)
+        ?: return null
+    return available.firstOrNull { id(it) == selected }
+}
+
 internal object LlmConfigsSettingsCodec {
     fun parse(json: String): LlmConfigsDocument {
         val root = parseObject(json)

@@ -57,7 +57,7 @@ private fun ConfirmationLiquidDialogPreviewContent() {
 )
 @Composable
 private fun ConfirmationLiquidDialogLightPreview() {
-    BaseTheme(darkTheme = false, dynamicColor = false) {
+    BaseTheme(darkTheme = false) {
         Surface {
             ConfirmationLiquidDialogPreviewContent()
         }
@@ -73,7 +73,7 @@ private fun ConfirmationLiquidDialogLightPreview() {
 )
 @Composable
 private fun ConfirmationLiquidDialogDarkPreview() {
-    BaseTheme(darkTheme = true, dynamicColor = false) {
+    BaseTheme(darkTheme = true) {
         Surface {
             ConfirmationLiquidDialogPreviewContent()
         }

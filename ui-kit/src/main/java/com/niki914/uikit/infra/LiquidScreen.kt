@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
@@ -37,18 +38,11 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
-import android.os.Build
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.graphicsLayer
 import com.kyant.backdrop.Backdrop
 import com.kyant.backdrop.backdrops.layerBackdrop
-import com.kyant.backdrop.backdrops.rememberCombinedBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
-import com.kyant.backdrop.drawPlainBackdrop
-import com.kyant.backdrop.effects.blur
-import com.kyant.backdrop.effects.runtimeShaderEffect
-import com.niki914.uikit.base.LocalAppDarkTheme
 import com.niki914.uikit.infra.nav.TitleBarScrollState
 
 val LocalScreenBackdrop: ProvidableCompositionLocal<Backdrop?> =
@@ -91,8 +85,7 @@ fun LiquidScreen(
 ) {
     val density = LocalDensity.current
     val contentBackdrop = rememberLayerBackdrop()
-    val chromeBackdrop = rememberLayerBackdrop()
-    val screenBackdrop = rememberCombinedBackdrop(contentBackdrop, chromeBackdrop)
+    val screenBackdrop = contentBackdrop
     val titleHorizontalPadding = with(density) { 12.dp * 2 + 48.sp.toDp() }
     val dialogHostState = remember { LiquidDialogHostState() }
     val topInset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
@@ -171,83 +164,17 @@ fun LiquidScreen(
                 }
             }
 
-        // Layer 2: action bar background
-        AnimatedVisibility(
-            visible = state.showBlurLayer,
-            modifier = Modifier
-                .zIndex(2f)
-                .align(Alignment.TopCenter),
-            enter = fadeIn(tween(320, easing = FastOutSlowInEasing)),
-            exit = fadeOut(tween(320, easing = FastOutSlowInEasing)),
-        ) {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                val isDarkTheme = LocalAppDarkTheme.current
-                val tintColor = MaterialTheme.colorScheme.surfaceContainerHigh
-                val blurRadius = LiquidGlassPresets.TopBar.blurRadius(isDarkTheme)
-                val baseTintIntensity = LiquidGlassPresets.TopBar.tintIntensity(isDarkTheme)
-                val topInsetPx = with(density) { topInset.toPx() }
-                val fadeStartY = with(density) { (topInset + buttonSlotHeight / 2).toPx() }
-
-                Box(
-                    Modifier
-                        .fillMaxWidth()
-                        .height(chromeHeight)
-                        .graphicsLayer { alpha = barAlpha }
-                        .drawPlainBackdrop(
-                            backdrop = contentBackdrop,
-                            shape = { RectangleShape },
-                            exportedBackdrop = chromeBackdrop,
-                            effects = {
-                                blur(blurRadius.toPx())
-                                runtimeShaderEffect(
-                                    "ActionBarProgressiveBlur_v3",
-                                    """
-                                    uniform shader content;
-                                    uniform float2 size;
-                                    layout(color) uniform half4 tint;
-                                    uniform float tintIntensity;
-                                    uniform float progress;
-                                    uniform float fadeStartY;
-                                    uniform float topInset;
-
-                                    half4 main(float2 coord) {
-                                        // 从 fadeStartY（标题中线）向下衰减至 size.y 归零完全透明
-                                        float blurAlpha = smoothstep(size.y, fadeStartY, coord.y) * progress;
-                                        float tintAlpha = smoothstep(size.y, fadeStartY, coord.y) * progress;
-
-                                        // 向上到达屏幕顶部（0 ~ topInset 状态栏区间）时，底色浓度平滑升至 1.0，呈现纯正的 surfaceContainerHigh 原生背景色
-                                        float topSolidFactor = smoothstep(topInset, 0.0, coord.y);
-                                        float currentTintIntensity = mix(tintIntensity, 1.0, topSolidFactor);
-
-                                        return mix(content.eval(coord) * blurAlpha, tint * tintAlpha, currentTintIntensity);
-                                    }
-                                    """.trimIndent(),
-                                    "content",
-                                ) {
-                                    setFloatUniform("size", size.width, size.height)
-                                    setColorUniform("tint", tintColor)
-                                    setFloatUniform("tintIntensity", baseTintIntensity)
-                                    setFloatUniform("progress", barAlpha)
-                                    setFloatUniform("fadeStartY", fadeStartY)
-                                    setFloatUniform("topInset", topInsetPx)
-                                }
-                            },
-                        ),
-                )
-            } else {
-                // Android 13 以下统一采用 surfaceContainerHigh 整体容器背景
-                Box(
-                    Modifier
-                        .fillMaxWidth()
-                        .height(chromeHeight)
-                        .layerBackdrop(chromeBackdrop)
-                        .background(
-                            MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = barAlpha),
-                        ),
+        if (state.showBlurLayer) {
+            Box(
+                Modifier.zIndex(2f).align(Alignment.TopCenter).fillMaxWidth().height(chromeHeight)
+                    .background(MaterialTheme.colorScheme.background),
+            ) {
+                HorizontalDivider(
+                    modifier = Modifier.align(Alignment.BottomCenter).graphicsLayer { alpha = barAlpha },
+                    color = MaterialTheme.colorScheme.outlineVariant,
                 )
             }
         }
-
 
         // Layer 3: action bar foreground
         Box(

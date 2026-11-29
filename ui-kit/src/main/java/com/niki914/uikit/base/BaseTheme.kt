@@ -7,77 +7,30 @@ import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
-import com.materialkolor.dynamicColorScheme
-import com.materialkolor.rememberDynamicColorScheme
 import com.niki914.uikit.base.theme.DarkColorScheme
 import com.niki914.uikit.base.theme.LightColorScheme
 import com.niki914.uikit.base.theme.Typography
 
-/**
- * 依据上下文、昼夜模式与种子色解析对应的 [androidx.compose.material3.ColorScheme]（供 Compose 外部使用，如常驻通知）。
- */
-fun resolveThemeColorScheme(
-    context: Context,
-    darkTheme: Boolean,
-    dynamicColor: Boolean = true,
-    seedColor: Color? = null,
-): ColorScheme {
-    return when {
-        seedColor != null -> dynamicColorScheme(
-            seedColor = seedColor,
-            isDark = darkTheme,
-            isAmoled = false
-        )
-
-        dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
-            if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-        }
-
-        darkTheme -> DarkColorScheme
-        else -> LightColorScheme
-    }
-}
+fun resolveThemeColorScheme(darkTheme: Boolean): ColorScheme =
+    if (darkTheme) DarkColorScheme else LightColorScheme
 
 /** 全局深色模式单一来源，由 BaseTheme 提供；所有深色判断必须读它而非 isSystemInDarkTheme。 */
 val LocalAppDarkTheme = staticCompositionLocalOf { false }
 
 @Composable
 fun BaseTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(), // 判断系统是否为深色模式
-    // 动态颜色仅在 Android 12+ (SDK 31+) 可用
-    dynamicColor: Boolean = true, // 启用动态颜色
-    /** 非空时从种子色生成 Material 色板，忽略 dynamicColor。 */
-    seedColor: Color? = null,
+    darkTheme: Boolean = isSystemInDarkTheme(),
     paintWindowBackground: Boolean = true,
     content: @Composable () -> Unit, // 实际要应用主题的 Composable 内容
 ) {
-    // 根据条件选择颜色方案
-    val colorScheme = when {
-        // 种子色优先：用户主动选定的主题颜色
-        seedColor != null ->
-            rememberDynamicColorScheme(seedColor = seedColor, isDark = darkTheme, isAmoled = false)
-
-        // 如果启用动态颜色且 Android 版本 >= S (Android 12)
-        dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
-            val context = LocalContext.current // 获取当前上下文
-            // 根据深色模式选择动态深色或浅色方案
-            if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-        }
-
-        darkTheme -> DarkColorScheme // 如果是深色模式但不支持动态颜色，使用预定义深色方案
-        else -> LightColorScheme // 否则，使用预定义浅色方案
-    }
+    val colorScheme = resolveThemeColorScheme(darkTheme)
 
     // 系统栏样式跟随应用主题（唯一来源，运行时切主题即时生效）。
     // enableEdgeToEdge 默认按【系统】昼夜决定纱罩与导航栏图标颜色；应用内主题与系统

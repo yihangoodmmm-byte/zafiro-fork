@@ -6,6 +6,7 @@ import android.content.Intent
 import android.speech.RecognizerIntent
 import android.widget.Toast
 import androidx.compose.material3.Text
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.TextButton
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -16,7 +17,6 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import com.niki914.uikit.infra.component.OptionSheet
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -136,16 +136,10 @@ internal fun HomePageContentBody(
     onWorkspaceSelected: (String) -> Unit = {},
     onClearWorkspace: () -> Unit = {},
     isCurrentPage: Boolean = true,
-    onOpenProject: () -> Unit = {},
-    onOpenRuns: () -> Unit = {},
     onToggleWorkflow: () -> Unit = {},
     onToggleReasoningGuide: () -> Unit = {},
     onOpenQuickSwitch: () -> Unit = {},
 ) {
-    // 底部避让总高：composer 底距 + 实测高度 + 统一视觉间距。列表贴底留白与箭头
-    // 位置同源；键盘关闭时（composerBottomPadding == composerGap）即为
-    // composerBottomPadding*2 + composerHeight，composer 顶上方留一个视觉间距
-    val bottomClearance = composerBottomPadding + composerHeight.value + composerGap
     val density = LocalDensity.current
     val chatBackdrop = rememberLayerBackdrop()
 
@@ -247,184 +241,176 @@ internal fun HomePageContentBody(
     Box(
         modifier = Modifier.fillMaxSize()
     ) {
-        LiquidOverscrollContainer(
-            overscrollController = overscrollController,
-            modifier = Modifier.fillMaxSize(),
-        ) {
-            LazyColumn(
-                state = listState,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .layerBackdrop(chatBackdrop)
-                    .background(MaterialTheme.colorScheme.background)
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                        onClick = onContentTap,
-                    ),
-                contentPadding = PaddingValues(
-                    start = 20.dp,
-                    top = liquidScreenTopPadding(68.dp),
-                    end = 20.dp,
-                    bottom = bottomClearance,
-                ),
-            ) {
-                itemsIndexed(
-                    items = uiState.turns,
-                    key = { _, turn -> turn.id },
-                ) { index, turn ->
-                    val position = userBubblePosition(uiState.turns, index)
-                    val tailIndex = userGroupTailIndex(uiState.turns, index)
-                    val tailTurn = uiState.turns[tailIndex]
-                    Column(modifier = Modifier.fillMaxWidth()) {
-                        when {
-                            index == 0 -> {}
-                            turn.isCompactedDivider -> {}
-                            position == UserBubblePosition.GroupMid || position == UserBubblePosition.GroupLast ->
-                                ContinuousUserBubbleSpacing()
+        Column(Modifier.fillMaxSize()) {
+            Box(Modifier.weight(1f).fillMaxWidth()) {
+                LiquidOverscrollContainer(
+                    overscrollController = overscrollController,
+                    modifier = Modifier.fillMaxSize(),
+                ) {
+                    LazyColumn(
+                        state = listState,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .layerBackdrop(chatBackdrop)
+                            .background(MaterialTheme.colorScheme.background)
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null,
+                                onClick = onContentTap,
+                            ),
+                        contentPadding = PaddingValues(
+                            start = 16.dp,
+                            top = liquidScreenTopPadding(12.dp),
+                            end = 16.dp,
+                            bottom = composerGap,
+                        ),
+                    ) {
+                        itemsIndexed(
+                            items = uiState.turns,
+                            key = { _, turn -> turn.id },
+                        ) { index, turn ->
+                            val position = userBubblePosition(uiState.turns, index)
+                            val tailIndex = userGroupTailIndex(uiState.turns, index)
+                            val tailTurn = uiState.turns[tailIndex]
+                            Column(modifier = Modifier.fillMaxWidth()) {
+                                when {
+                                    index == 0 -> {}
+                                    turn.isCompactedDivider -> {}
+                                    position == UserBubblePosition.GroupMid || position == UserBubblePosition.GroupLast ->
+                                        ContinuousUserBubbleSpacing()
 
-                            else ->
-                                TurnSeparatorSpacing()
-                        }
-                        val reply = remember(turn.blocks) {
-                            turn.blocks.filterIsInstance<HomeChatBlock.Text>().joinToString("\n\n") { it.text }
-                        }
-                        val canRead = isCurrentPage && reply.isNotBlank() &&
-                            !(uiState.isGenerating && index == uiState.turns.lastIndex)
-                        HomeChatTurnItem(
-                            turn = turn,
-                            userBubblePosition = position,
-                            isLastTurn = index == uiState.turns.lastIndex,
-                            actionsDisplay = actionsDisplay,
-                            userGroupTailTurnId = tailTurn.id,
-                            userGroupTappable = tailTurn.blocks.isNotEmpty() || tailIndex == uiState.turns.lastIndex,
-                            userGroupText = userGroupText(uiState.turns, index),
-                            onContentTap = onContentTap,
-                            onReGenerate = onReGenerate,
-                            onFork = onFork,
-                            onRewind = onRewind,
-                            isReadingAloud = readoutTurn == turn.id,
-                            onRestoreFailedInput = { onRestoreFailedInput(turn.id) },
-                            onReadAloud = if (!canRead) null else {
-                                {
-                                    if (readoutTurn == turn.id) {
-                                        readout.stop()
-                                        readoutTurn = null
-                                    } else {
-                                        readoutTurn = turn.id
-                                        readout.speak(reply) { readoutTurn = null }
-                                    }
+                                    else ->
+                                        TurnSeparatorSpacing()
                                 }
-                            },
-                            expandedActionTurnId = expandedActionTurnId,
-                            expandedActionSource = expandedActionSource,
-                            activeThinkingKey = activeThinkingKey,
-                            onToggleActionRow = onToggleActionRow,
-                            isGenerating = uiState.isGenerating,
-                            branchIndex = turnBranches[turn.id]?.current ?: 1,
-                            branchCount = turnBranches[turn.id]?.total ?: 1,
-                            onSwitchBranch = { delta -> onSwitchTurnBranch(turn.id, delta) },
-                            alwaysShowDetailed = alwaysShowDetailed,
-                            userToggledKeys = uiState.userToggledKeys,
-                            onToggleAction = onToggleActionKey,
-                            modifier = Modifier.fillMaxWidth(),
-                        )
+                                val reply = remember(turn.blocks) {
+                                    turn.blocks.filterIsInstance<HomeChatBlock.Text>().joinToString("\n\n") { it.text }
+                                }
+                                val canRead = isCurrentPage && reply.isNotBlank() &&
+                                    !(uiState.isGenerating && index == uiState.turns.lastIndex)
+                                HomeChatTurnItem(
+                                    turn = turn,
+                                    userBubblePosition = position,
+                                    isLastTurn = index == uiState.turns.lastIndex,
+                                    actionsDisplay = actionsDisplay,
+                                    userGroupTailTurnId = tailTurn.id,
+                                    userGroupTappable = tailTurn.blocks.isNotEmpty() || tailIndex == uiState.turns.lastIndex,
+                                    userGroupText = userGroupText(uiState.turns, index),
+                                    onContentTap = onContentTap,
+                                    onReGenerate = onReGenerate,
+                                    onFork = onFork,
+                                    onRewind = onRewind,
+                                    isReadingAloud = readoutTurn == turn.id,
+                                    onRestoreFailedInput = { onRestoreFailedInput(turn.id) },
+                                    onReadAloud = if (!canRead) null else {
+                                        {
+                                            if (readoutTurn == turn.id) {
+                                                readout.stop()
+                                                readoutTurn = null
+                                            } else {
+                                                readoutTurn = turn.id
+                                                readout.speak(reply) { readoutTurn = null }
+                                            }
+                                        }
+                                    },
+                                    expandedActionTurnId = expandedActionTurnId,
+                                    expandedActionSource = expandedActionSource,
+                                    activeThinkingKey = activeThinkingKey,
+                                    onToggleActionRow = onToggleActionRow,
+                                    isGenerating = uiState.isGenerating,
+                                    branchIndex = turnBranches[turn.id]?.current ?: 1,
+                                    branchCount = turnBranches[turn.id]?.total ?: 1,
+                                    onSwitchBranch = { delta -> onSwitchTurnBranch(turn.id, delta) },
+                                    alwaysShowDetailed = alwaysShowDetailed,
+                                    userToggledKeys = uiState.userToggledKeys,
+                                    onToggleAction = onToggleActionKey,
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
+                            }
+                        }
+                        item(key = "bottom_anchor") {
+                            Spacer(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(1.dp),
+                            )
+                        }
                     }
                 }
-                item(key = "bottom_anchor") {
-                    Spacer(
+
+                val scrollToBottomScope = rememberCoroutineScope()
+                ScrollToBottomButton(
+                    visible = !followBottom.value && !isAtBottom,
+                    bottomClearance = composerGap,
+                    backdrop = chatBackdrop,
+                    onClick = {
+                        followBottom.value = true
+                        scrollToBottomScope.launch {
+                            listState.animateScrollToItem(uiState.turns.size)
+                        }
+                    },
+                    modifier = Modifier.align(Alignment.BottomCenter),
+                )
+            }
+            Column(
+                Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface)
+                    .onSizeChanged { size -> composerHeight.value = with(density) { size.height.toDp() } }
+                    .padding(bottom = composerBottomPadding),
+            ) {
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                if (pendingImages.isNotEmpty() || pendingFiles.isNotEmpty()) {
+                    HomeChatAttachmentRow(
+                        images = pendingImages,
+                        files = pendingFiles,
+                        cardSize = 60.dp,
+                        cornerRadius = 12.dp,
+                        onRemoveImage = onRemoveImage,
+                        onRemoveFile = onRemoveFile,
+                        modifier = Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 8.dp),
+                    )
+                }
+                CompositionLocalProvider(
+                    LocalScreenBackdrop provides chatBackdrop,
+                ) {
+                    LiquidChatComposer(
+                        value = uiState.input,
+                        onValueChange = onInputChange,
+                        onSendClick = onSendClick,
+                        onStopClick = onStopClick,
+                        isGenerating = uiState.isGenerating,
+                        isStopping = uiState.isStopping,
+                        modelLabel = uiState.displayConfig?.let { config ->
+                            if (config.modelId.isBlank() || config.modelId == config.name) config.name
+                            else stringResource(R.string.chat_composer_config_model, config.name, config.modelId)
+                        },
+                        onModelClick = onModelClick,
+                        contextProgress = uiState.contextProgress,
+                        onContextClick = { openPanel(ComposerPanel.Context) },
+                        pendingImages = pendingImages,
+                        pendingFiles = pendingFiles,
+                        onAttachImageClick = { openPanel(ComposerPanel.Attachments) },
+                        workspacePath = uiState.turnOptions.workspacePath,
+                        isResolvingWorkspace = uiState.isResolvingWorkspace,
+                        onWorkspaceClick = { openPanel(ComposerPanel.Workspace) },
+                        taskOptionsActive = uiState.turnOptions.workflowEnabled || uiState.turnOptions.reasoningGuideEnabled ||
+                            uiState.turnOptions.reasoningEffort != null,
+                        onTaskOptionsClick = { openPanel(ComposerPanel.TaskOptions) },
+                        sendAvailable = !uiState.isLoadingConversation,
+                        reasoningEffortLabel = homeReasoningEffortLabel(uiState.turnOptions.reasoningEffort),
+                        reasoningEffortShortLabel = uiState.turnOptions.reasoningEffort?.let { homeReasoningEffortLabel(it) },
+                        onReasoningEffortClick = onOpenQuickSwitch,
+                        backdrop = chatBackdrop,
+                        inputModifier = Modifier
+                            .onFocusChanged { focusState ->
+                                onComposerFocusChanged(focusState.hasFocus)
+                            }
+                            .focusRequester(composerFocusRequester),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(1.dp),
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
                     )
                 }
             }
         }
-
-        Row(Modifier.align(Alignment.TopStart).padding(start = 16.dp, top = liquidScreenTopPadding(4.dp))) {
-            TextButton(onClick = onOpenProject) { Text(stringResource(R.string.project_home_project)) }
-            TextButton(onClick = {}, enabled = false) { Text(stringResource(R.string.project_home_chat)) }
-            TextButton(onClick = onOpenRuns) { Text(stringResource(R.string.project_runs)) }
-        }
-
-        if (pendingImages.isNotEmpty() || pendingFiles.isNotEmpty()) {
-            HomeChatAttachmentRow(
-                images = pendingImages,
-                files = pendingFiles,
-                cardSize = 60.dp,
-                cornerRadius = 18.dp,
-                onRemoveImage = onRemoveImage,
-                onRemoveFile = onRemoveFile,
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(start = 20.dp, end = 20.dp)
-                    .fillMaxWidth()
-                    .padding(bottom = composerBottomPadding + composerHeight.value + 8.dp),
-            )
-        }
-
-        CompositionLocalProvider(
-            LocalScreenBackdrop provides chatBackdrop,
-        ) {
-            LiquidChatComposer(
-                value = uiState.input,
-                onValueChange = onInputChange,
-                onSendClick = onSendClick,
-                onStopClick = onStopClick,
-                isGenerating = uiState.isGenerating,
-                isStopping = uiState.isStopping,
-                modelLabel = uiState.displayConfig?.let { config ->
-                    if (config.modelId.isBlank() || config.modelId == config.name) config.name
-                    else stringResource(R.string.chat_composer_config_model, config.name, config.modelId)
-                },
-                onModelClick = onModelClick,
-                contextProgress = uiState.contextProgress,
-                onContextClick = { openPanel(ComposerPanel.Context) },
-                pendingImages = pendingImages,
-                pendingFiles = pendingFiles,
-                onAttachImageClick = { openPanel(ComposerPanel.Attachments) },
-                workspacePath = uiState.turnOptions.workspacePath,
-                isResolvingWorkspace = uiState.isResolvingWorkspace,
-                onWorkspaceClick = { openPanel(ComposerPanel.Workspace) },
-                taskOptionsActive = uiState.turnOptions.workflowEnabled || uiState.turnOptions.reasoningGuideEnabled ||
-                    uiState.turnOptions.reasoningEffort != null,
-                onTaskOptionsClick = { openPanel(ComposerPanel.TaskOptions) },
-                sendAvailable = !uiState.isLoadingConversation,
-                reasoningEffortLabel = homeReasoningEffortLabel(uiState.turnOptions.reasoningEffort),
-                reasoningEffortShortLabel = uiState.turnOptions.reasoningEffort?.let { homeReasoningEffortLabel(it) },
-                onReasoningEffortClick = onOpenQuickSwitch,
-                backdrop = chatBackdrop,
-                inputModifier = Modifier
-                    .onFocusChanged { focusState ->
-                        onComposerFocusChanged(focusState.hasFocus)
-                    }
-                    .focusRequester(composerFocusRequester),
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(
-                        start = 20.dp,
-                        end = 20.dp,
-                        bottom = composerBottomPadding,
-                    )
-                    .onSizeChanged { size ->
-                        composerHeight.value = with(density) { size.height.toDp() }
-                    },
-            )
-        }
-
-        val scrollToBottomScope = rememberCoroutineScope()
-        ScrollToBottomButton(
-            visible = !followBottom.value && !isAtBottom,
-            bottomClearance = bottomClearance,
-            backdrop = chatBackdrop,
-            onClick = {
-                followBottom.value = true
-                scrollToBottomScope.launch {
-                    listState.animateScrollToItem(uiState.turns.size)
-                }
-            },
-            modifier = Modifier.align(Alignment.BottomCenter),
-        )
 
         if (uiState.isLoadingConversation) {
             Box(
@@ -553,6 +539,13 @@ internal fun HomePageContentBody(
                 val after = maintenance.afterTokens
                 if (before != null && after != null) Text(stringResource(R.string.chat_context_reduction, before, after))
                 Text(stringResource(R.string.chat_context_estimate_note))
+                usage?.sessionTotals?.takeIf { it.recordedResponses > 0 }?.let { totals ->
+                    Text(stringResource(R.string.chat_session_response_count, totals.responsesWithUsage, totals.recordedResponses))
+                    if (totals.responsesWithUsage > 0) {
+                        Text(stringResource(R.string.chat_session_token_totals, totals.promptTokens, totals.outputTokens))
+                        Text(stringResource(R.string.chat_session_cache_totals, totals.cacheReadTokens, totals.cacheWriteTokens))
+                    }
+                }
                 TextButton(
                     enabled = !uiState.isGenerating && !uiState.isStopping && !uiState.isLoadingConversation &&
                         maintenance.phase != ContextCompaction.Phase.Running,

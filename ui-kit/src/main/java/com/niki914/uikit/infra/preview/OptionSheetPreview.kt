@@ -63,7 +63,7 @@ private fun OptionRowsContent(checkedTitle: String?) {
 @Preview(name = "Option Rows Light", showBackground = true, widthDp = 420, heightDp = 420)
 @Composable
 private fun OptionRowsLightPreview() {
-    BaseTheme(darkTheme = false, dynamicColor = false) {
+    BaseTheme(darkTheme = false) {
         Surface { OptionRowsContent(checkedTitle = "Camera") }
     }
 }
@@ -77,7 +77,7 @@ private fun OptionRowsLightPreview() {
 )
 @Composable
 private fun OptionRowsDarkPreview() {
-    BaseTheme(darkTheme = true, dynamicColor = false) {
+    BaseTheme(darkTheme = true) {
         Surface { OptionRowsContent(checkedTitle = null) }
     }
 }
@@ -86,7 +86,7 @@ private fun OptionRowsDarkPreview() {
 @Preview(name = "Option Sheet", showBackground = true, widthDp = 420, heightDp = 720)
 @Composable
 private fun OptionSheetPreview() {
-    BaseTheme(darkTheme = false, dynamicColor = false) {
+    BaseTheme(darkTheme = false) {
         Box(Modifier.fillMaxWidth()) {
             OptionSheet(
                 visible = true,
