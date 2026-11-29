@@ -4,6 +4,7 @@ import com.niki914.logging.Logger
 import com.niki914.okia.Okia
 import com.niki914.okia.TurnOptions
 import com.niki914.okia.event.TurnEvent
+import com.niki914.okia.loop.LoopOptions
 import com.niki914.okia.loop.TurnResult
 import com.niki914.okia.message.AssistantMessage
 import com.niki914.okia.message.ContentBlock
@@ -73,7 +74,11 @@ internal class LlmStreamPipeline {
                 session.send(
                     text = query,
                     images = images,
-                    options = TurnOptions(systemPrompt = systemPrompt, thinkingLevel = thinkingLevel),
+                    options = TurnOptions(
+                        systemPrompt = systemPrompt,
+                        thinkingLevel = thinkingLevel,
+                        loopOptions = LoopOptions(outputContinuationLimit = 2),
+                    ),
                 ) { event ->
                     val mapped = LlmStreamEventMapper.map(event, startedAtMs)
                     if (event is TurnEvent.TurnCompleted) {

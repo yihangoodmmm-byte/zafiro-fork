@@ -140,9 +140,9 @@ class AnthropicMessagesProtocol(
                             put("type", "adaptive")
                             put("display", "summarized")
                         })
-                        put("output_config", buildJsonObject {
-                            put("effort", level.wireValue)
-                        })
+                        if (level != ThinkingLevel.ADAPTIVE) {
+                            put("output_config", buildJsonObject { put("effort", level.wireValue) })
+                        }
                     }
                 }
             }

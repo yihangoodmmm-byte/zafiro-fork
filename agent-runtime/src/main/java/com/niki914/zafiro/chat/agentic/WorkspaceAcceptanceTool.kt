@@ -85,6 +85,7 @@ internal class WorkspaceAcceptanceTool(private val workspace: String) : ToolExec
             description = "Independently check a workspace file. A mismatch is rechecked twice; no operation is replayed. Status passed applies only to the requested condition.",
             inputSchemaJson = """{"type":"object","properties":{"path":{"type":"string"},"condition":{"type":"string","enum":["nonempty","contains_text"]},"expected":{"type":"string"}},"required":["path","condition"]}""",
             kind = ToolKind.Local,
+            strictParameters = false,
         )
     }
 }

@@ -609,4 +609,10 @@
     <string name="ui_home_quick_switch_reasoning">Nivel de razonamiento</string>
     <string name="ui_home_quick_switch_model_busy">El modelo se puede cambiar al terminar el turno actual. Aún puedes ajustar el razonamiento del próximo turno.</string>
     <string name="ui_host_response_target_unavailable">La tarjeta de respuesta del asistente no está disponible y la respuesta se ha detenido. Vuelve a abrir el asistente de voz e inténtalo de nuevo.</string>
+    <string name="ui_home_reasoning_effort_off">Desactivado</string>
+    <string name="ui_home_reasoning_effort_minimal">Mínimo</string>
+    <string name="ui_home_reasoning_effort_xhigh">Muy alto</string>
+    <string name="ui_home_reasoning_effort_max">Máximo</string>
+    <string name="ui_home_reasoning_effort_adaptive">Adaptativo</string>
+    <string name="ui_home_quick_switch_manage_models">Gestionar modelos</string>
 </resources>

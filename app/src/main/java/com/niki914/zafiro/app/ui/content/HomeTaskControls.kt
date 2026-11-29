@@ -125,6 +125,11 @@ internal fun HomeTaskOptionsSheet(
 @Composable
 internal fun homeReasoningEffortLabel(effort: ChatReasoningEffort?): String = stringResource(when (effort) {
     null -> R.string.ui_home_reasoning_effort_follow
+    ChatReasoningEffort.Adaptive -> R.string.ui_home_reasoning_effort_adaptive
+    ChatReasoningEffort.Off -> R.string.ui_home_reasoning_effort_off
+    ChatReasoningEffort.Minimal -> R.string.ui_home_reasoning_effort_minimal
+    ChatReasoningEffort.ExtraHigh -> R.string.ui_home_reasoning_effort_xhigh
+    ChatReasoningEffort.Max -> R.string.ui_home_reasoning_effort_max
     ChatReasoningEffort.Low -> R.string.ui_home_reasoning_effort_low
     ChatReasoningEffort.Medium -> R.string.ui_home_reasoning_effort_medium
     ChatReasoningEffort.High -> R.string.ui_home_reasoning_effort_high

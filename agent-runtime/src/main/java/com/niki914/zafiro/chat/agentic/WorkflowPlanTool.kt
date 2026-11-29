@@ -19,32 +19,37 @@ internal class WorkflowPlanTool : ToolExecutor {
 
     override suspend fun execute(call: ToolCallContext): ToolCallOutcome {
         if (call.argumentsJson.length > WorkflowPlanReport.MAX_REPORT_CHARS) {
-            return ToolCallOutcome.Failure("Workflow input is too long.")
+            return reject("Workflow input is too long. Shorten the evidence and send a complete snapshot.")
         }
         val input = runCatching { Json.parseToJsonElement(call.argumentsJson) }
-            .getOrNull() as? JsonObject ?: return ToolCallOutcome.Failure("Expected a JSON object.")
+            .getOrNull() as? JsonObject ?: return reject("Expected a JSON object.")
         val action = (input["action"] as? JsonPrimitive)?.takeIf { it.isString }?.content
         return lock.withLock {
             when (action) {
                 "read" -> ToolCallOutcome.Success(report?.encode() ?: """{"source":"model_reported","state":"not_started"}""")
                 "update" -> update(input)
-                else -> ToolCallOutcome.Failure("Use action 'read' or 'update'.")
+                else -> reject("Use action 'read' or 'update'.")
             }
         }
     }
 
     private fun update(input: JsonObject): ToolCallOutcome {
         val next = WorkflowPlanReport.readUpdate(input)
-            ?: return ToolCallOutcome.Failure("Supply phase, goal, steps and checks for update.")
-        next.validationError()?.let { return ToolCallOutcome.Failure(it) }
+            ?: return reject("Supply phase, goal, steps and checks for update.")
+        next.validationError()?.let { return reject(it) }
         if (next != report && !canTransition(report?.phase, next.phase)) {
-            return ToolCallOutcome.Failure("Publish planning, executing, then verifying before completion. Use blocked if work cannot finish.")
+            val message = "Cannot transition from ${report?.phase ?: "not started"} to ${next.phase}. " +
+                "Read the current snapshot, then submit one phase update per response: planning, executing, verifying, completed. " +
+                "Use blocked if work cannot finish."
+            return reject(message)
         }
         val encoded = next.encode()
-        if (encoded.length > WorkflowPlanReport.MAX_REPORT_CHARS) return ToolCallOutcome.Failure("Workflow report is too long.")
+        if (encoded.length > WorkflowPlanReport.MAX_REPORT_CHARS) return reject("Workflow report is too long. Shorten the evidence.")
         report = next
         return ToolCallOutcome.Success(encoded)
     }
+
+    private fun reject(message: String) = ToolCallOutcome.Failure(message, content = message)
 
     private fun canTransition(previous: Phase?, next: Phase): Boolean = when (previous) {
         null -> next == Phase.Planning
@@ -80,6 +85,7 @@ internal class WorkflowPlanTool : ToolExecutor {
                 },"required":["action"]}
             """.trimIndent(),
             kind = ToolKind.Local,
+            strictParameters = false,
         )
     }
 }

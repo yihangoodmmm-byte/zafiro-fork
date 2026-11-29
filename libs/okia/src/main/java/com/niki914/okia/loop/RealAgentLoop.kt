@@ -103,10 +103,14 @@ internal class RealAgentLoop : AgentLoop {
         // 回合累积历史：初始 = 请求历史（含当前输入），每轮产出追加。
         // 下一轮 buildRequest 用它（工具结果已回喂）。
         val history = baseHistory.toMutableList()
+        var continuationsLeft = request.options.outputContinuationLimit
+        var continuationPrompt: Message.User? = null
 
         while (true) {
             // 段执行（含回合层段首重试）；Finished = 回合终态已内部处理
-            val assistant = when (val outcome = runSegment(request, onEvent, history)) {
+            val prompt = continuationPrompt
+            continuationPrompt = null
+            val assistant = when (val outcome = runSegment(request, onEvent, history, prompt)) {
                 is SegmentOutcome.Finished -> return outcome.result
                 is SegmentOutcome.Success -> outcome.assistant
             }
@@ -122,7 +126,7 @@ internal class RealAgentLoop : AgentLoop {
             // 缺配对会让历史协议非法（严格 Provider 直接报错），UI 侧对应块永远转圈。
             val toolCalls = assistant.content.filterIsInstance<ContentBlock.ToolCall>()
             if (assistant.stopReason == StopReason.Length && toolCalls.isNotEmpty()) {
-                failUnexecutedToolCalls(request, onEvent, assistant, toolCalls)
+                history += failUnexecutedToolCalls(request, onEvent, assistant, toolCalls)
             } else if (toolCalls.isNotEmpty()) {
                 when (val toolOutcome = executeTools(request, onEvent, assistant, toolCalls)) {
                     is ToolExecutionOutcome.Failure -> return toolOutcome.result
@@ -130,6 +134,18 @@ internal class RealAgentLoop : AgentLoop {
                         // ToolResult 同步进累积历史（树经 onCommit 已提交，loop 侧保持一致）
                         history += toolOutcome.messages
                     }
+                }
+                continue
+            }
+
+            if (assistant.stopReason == StopReason.Length && continuationsLeft > 0 &&
+                (toolCalls.isNotEmpty() || assistant.content.any { it is ContentBlock.Text && it.text.isNotBlank() })
+            ) {
+                continuationsLeft--
+                if (toolCalls.isEmpty()) {
+                    continuationPrompt = Message.User(listOf(ContentBlock.Text(
+                        "Continue your answer from where it was cut off. Do not repeat the earlier text.",
+                    )))
                 }
                 continue
             }
@@ -154,7 +170,7 @@ internal class RealAgentLoop : AgentLoop {
         onEvent: suspend (TurnEvent) -> Unit,
         assistant: AssistantMessage,
         toolCalls: List<ContentBlock.ToolCall>,
-    ) {
+    ): List<Message> {
         val plans = toolCalls.map { call ->
             val message = truncatedToolCallMessage(call.name)
             Plan(
@@ -166,7 +182,7 @@ internal class RealAgentLoop : AgentLoop {
                 outcome = ToolCallOutcome.Failure(message = message, content = message),
             )
         }
-        commitToolOutcomes(request, onEvent, assistant, plans, executedOutcomes = emptyMap())
+        return commitToolOutcomes(request, onEvent, assistant, plans, executedOutcomes = emptyMap())
     }
 
     // ── 段执行（一层模型往返；含回合层段首重试） ──────────────────────────
@@ -181,7 +197,8 @@ internal class RealAgentLoop : AgentLoop {
     private suspend fun runSegment(
         request: LoopRequest,
         onEvent: suspend (TurnEvent) -> Unit,
-        history: MutableList<Message>
+        history: MutableList<Message>,
+        continuationPrompt: Message.User?,
     ): SegmentOutcome {
         val turnPolicy = request.options.turnRetryPolicy
         val turnMax = turnPolicy?.maxAttempts ?: 0
@@ -206,7 +223,7 @@ internal class RealAgentLoop : AgentLoop {
                 val serializationHolder = SerializationHolder(
                     request.snapshot.copy(
                         tools = request.toolRegistry.snapshot().map { it.descriptor }),
-                    history,
+                    if (continuationPrompt == null) history else history + continuationPrompt,
                     recoveringContextOverflow = overflowAttempt,
                 )
                 hookStep(request, onEvent, "beforeSerialization") {
@@ -1195,4 +1212,4 @@ private const val MAX_ERROR_BODY_CHARS = 2000
 /** 输出被截断导致未执行的调用：回喂模型与工具面板共用同一条文案（英文，落树不本地化）。 */
 private fun truncatedToolCallMessage(name: String): String =
     "Tool call \"$name\" was not executed: the response hit the output limit, " +
-            "so its arguments may be truncated."
+            "so its arguments may be truncated. Use smaller complete arguments or split the work into smaller calls."

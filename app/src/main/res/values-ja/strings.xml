@@ -608,4 +608,10 @@
     <string name="ui_home_quick_switch_reasoning">推論レベル</string>
     <string name="ui_home_quick_switch_model_busy">モデルは現在のターンが終了した後に切り替えられます。次のターンの推論レベルは設定できます。</string>
     <string name="ui_host_response_target_unavailable">音声アシスタントの応答カードを取得できなかったため、回答を停止しました。音声アシスタントを開き直して再試行してください。</string>
+    <string name="ui_home_reasoning_effort_off">オフ</string>
+    <string name="ui_home_reasoning_effort_minimal">最小</string>
+    <string name="ui_home_reasoning_effort_xhigh">非常に高い</string>
+    <string name="ui_home_reasoning_effort_max">最大</string>
+    <string name="ui_home_reasoning_effort_adaptive">適応型</string>
+    <string name="ui_home_quick_switch_manage_models">モデルを管理</string>
 </resources>

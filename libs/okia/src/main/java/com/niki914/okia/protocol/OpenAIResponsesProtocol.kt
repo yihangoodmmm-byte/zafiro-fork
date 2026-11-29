@@ -3,6 +3,7 @@ package com.niki914.okia.protocol
 import com.niki914.okia.message.ContentBlock
 import com.niki914.okia.message.Message
 import com.niki914.okia.message.StopReason
+import com.niki914.okia.message.ThinkingLevel
 import com.niki914.okia.message.ToolCallOutcome
 import com.niki914.okia.message.Usage
 import com.niki914.okia.tooling.ToolDescriptor
@@ -177,7 +178,7 @@ class OpenAIResponsesProtocol(
             put("temperature", snapshot.temperature)
             // 思考强度：Responses API 的 reasoning 对象（对齐 pi openai-responses.ts：
             // effort + summary=auto）。OFF = "none"；null = 不发字段（Provider 默认行为）。
-            snapshot.thinkingLevel?.let {
+            snapshot.thinkingLevel?.takeUnless { it == ThinkingLevel.ADAPTIVE }?.let {
                 put("reasoning", buildJsonObject {
                     put("effort", it.wireValue)
                     put("summary", "auto")
@@ -370,6 +371,7 @@ class OpenAIResponsesProtocol(
             put("type", "function")
             put("name", tool.wireName)
             put("description", tool.description)
+            tool.strictParameters?.let { put("strict", it) }
             tool.inputSchemaJson?.let {
                 put("parameters", ToolSchemaSanitizer.sanitize(codec.parseToJsonElement(it)))
             }

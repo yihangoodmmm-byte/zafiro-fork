@@ -4,6 +4,7 @@ import com.niki914.okia.message.AssistantMessage
 import com.niki914.okia.message.ContentBlock
 import com.niki914.okia.message.Message
 import com.niki914.okia.message.StopReason
+import com.niki914.okia.message.ThinkingLevel
 import com.niki914.okia.message.ToolCallOutcome
 import com.niki914.okia.message.Usage
 import com.niki914.okia.tooling.ToolDescriptor
@@ -172,8 +173,17 @@ class OpenAIChatCompletionProtocol(
             put("temperature", snapshot.temperature)
             // 思考强度：非 null 时发送 reasoning_effort（恒等映射，wire 值即 level 值）。
             // OFF = 显式关闭（"none"，对齐 pi/Eta）；null = 不发字段（Provider 默认行为）。
-            snapshot.thinkingLevel?.let {
-                put("reasoning_effort", it.wireValue)
+            snapshot.thinkingLevel?.let { level ->
+                if (compat is DeepSeekCompat && snapshot.model.startsWith("deepseek-v4-")) {
+                    put("thinking", buildJsonObject {
+                        put("type", if (level == ThinkingLevel.OFF) "disabled" else "enabled")
+                    })
+                    if (level == ThinkingLevel.HIGH || level == ThinkingLevel.MAX) {
+                        put("reasoning_effort", level.wireValue)
+                    }
+                } else if (level != ThinkingLevel.ADAPTIVE) {
+                    put("reasoning_effort", level.wireValue)
+                }
             }
             if (snapshot.tools.isNotEmpty()) {
                 put("tools", buildJsonArray { snapshot.tools.forEach { add(convertTool(it)) } })

@@ -78,10 +78,13 @@ data class WorkflowPlanReport(
 
     internal fun normalized(): WorkflowPlanReport = copy(
         goal = goal.trim(),
-        summary = summary.trim(),
-        steps = steps.map { it.copy(title = it.title.trim(), evidence = it.evidence.trim()) },
-        checks = checks.map { it.copy(title = it.title.trim(), evidence = it.evidence.trim()) },
+        summary = summary.normalizedEvidence(),
+        steps = steps.map { it.copy(title = it.title.trim(), evidence = it.evidence.normalizedEvidence()) },
+        checks = checks.map { it.copy(title = it.title.trim(), evidence = it.evidence.normalizedEvidence()) },
     )
+
+    private fun String.normalizedEvidence(): String = lineSequence().map(String::trim)
+        .filter(String::isNotEmpty).joinToString(" ").replace('\t', ' ')
 
     internal fun encode(): String = json.encodeToString(serializer(), this)
 

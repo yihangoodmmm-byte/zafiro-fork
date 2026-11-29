@@ -47,7 +47,8 @@ data class ToolDescriptor(
     val description: String,
     val inputSchemaJson: String? = null,
     val kind: ToolKind,
-    val wireName: String = ToolWireName.forLocal(name)
+    val wireName: String = ToolWireName.forLocal(name),
+    val strictParameters: Boolean? = null,
 )
 
 /** 工具在哪里运行。 */

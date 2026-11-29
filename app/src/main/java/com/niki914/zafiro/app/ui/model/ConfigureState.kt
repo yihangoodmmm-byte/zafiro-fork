@@ -51,6 +51,7 @@ data class SavedConfigSummary(
     val providerGroupId: String = "",
     val declaredWindow: Long? = null,
     val declaredReply: Long? = null,
+    val protocol: LlmProtocol = LlmProtocol.Default,
 )
 
 internal fun summariesOf(document: LlmConfigsDocument): List<SavedConfigSummary> {
@@ -66,6 +67,7 @@ internal fun summariesOf(document: LlmConfigsDocument): List<SavedConfigSummary>
                 declaredWindow = TokenCountText.parse(config.contextWindowText)?.takeIf { it > 0 },
                 declaredReply = TokenCountText.parse(config.maxTokensText)?.takeIf { it > 0 },
                 modelId = config.model,
+                protocol = LlmProtocol.fromWire(config.protocol),
                 isActive = config.id == document.activeId,
                 isRole = config.isRole,
             )

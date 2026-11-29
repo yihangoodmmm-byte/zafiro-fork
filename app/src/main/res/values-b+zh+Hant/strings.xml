@@ -593,4 +593,10 @@
     <string name="ui_home_quick_switch_reasoning">推理檔位</string>
     <string name="ui_home_quick_switch_model_busy">目前回合結束後才能切換模型；仍可設定下一輪的推理檔位。</string>
     <string name="ui_host_response_target_unavailable">宿主回應卡片尚未就緒，本次回答已停止。請重新喚起語音助理後重試。</string>
+    <string name="ui_home_reasoning_effort_off">關閉</string>
+    <string name="ui_home_reasoning_effort_minimal">極低</string>
+    <string name="ui_home_reasoning_effort_xhigh">超高</string>
+    <string name="ui_home_reasoning_effort_max">最高</string>
+    <string name="ui_home_reasoning_effort_adaptive">自適應</string>
+    <string name="ui_home_quick_switch_manage_models">管理模型</string>
 </resources>

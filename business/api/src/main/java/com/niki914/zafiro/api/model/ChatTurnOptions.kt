@@ -14,7 +14,7 @@ data class ChatTurnOptions(
 
 /** Null keeps the active model profile's thinking configuration. */
 enum class ChatReasoningEffort(val wireValue: String) {
-    Low("low"), Medium("medium"), High("high");
+    Off("none"), Adaptive("adaptive"), Minimal("minimal"), Low("low"), Medium("medium"), High("high"), ExtraHigh("xhigh"), Max("max");
 
     companion object {
         fun fromWire(value: String): ChatReasoningEffort? = entries.firstOrNull { it.wireValue == value }

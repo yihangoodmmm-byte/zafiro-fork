@@ -9,6 +9,7 @@ package com.niki914.okia.message
  */
 enum class ThinkingLevel(val wireValue: String) {
     OFF("none"),
+    ADAPTIVE("adaptive"),
     MINIMAL("minimal"),
     LOW("low"),
     MEDIUM("medium"),

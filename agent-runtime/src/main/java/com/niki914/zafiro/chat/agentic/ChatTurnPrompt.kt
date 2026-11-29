@@ -23,6 +23,8 @@ internal object ChatTurnPrompt {
 
                     Use $planToolName for visible progress. Publish planning with pending steps and checks before changing anything.
                     Move to executing, then verifying; publish a full snapshot at each phase and when progress changes meaningfully.
+                    Send at most one plan update per response and wait for its result before the next phase.
+                    If an update is rejected, read the current snapshot and correct the update. Keep evidence brief.
                     Give observed evidence for each resolved check and finished step. Close with completed only if all checks passed.
                     If work cannot finish or an essential check is unavailable, close as blocked with the reason and handoff summary.
                     """.trimIndent().let { "\n" + it }

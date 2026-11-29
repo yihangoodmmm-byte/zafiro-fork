@@ -562,4 +562,10 @@
     <string name="ui_home_quick_switch_reasoning">Уровень рассуждений</string>
     <string name="ui_home_quick_switch_model_busy">Модель можно сменить после завершения текущего хода. Уровень рассуждений для следующего хода можно настроить сейчас.</string>
     <string name="ui_host_response_target_unavailable">Карточка ответа голосового помощника недоступна, поэтому ответ остановлен. Откройте голосового помощника заново и повторите попытку.</string>
+    <string name="ui_home_reasoning_effort_off">Выкл.</string>
+    <string name="ui_home_reasoning_effort_minimal">Минимальный</string>
+    <string name="ui_home_reasoning_effort_xhigh">Очень высокий</string>
+    <string name="ui_home_reasoning_effort_max">Максимальный</string>
+    <string name="ui_home_reasoning_effort_adaptive">Адаптивный</string>
+    <string name="ui_home_quick_switch_manage_models">Управление моделями</string>
 </resources>

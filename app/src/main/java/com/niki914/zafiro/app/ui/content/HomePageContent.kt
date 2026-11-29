@@ -293,6 +293,7 @@ fun HomePageContent(
         visible = uiState.isQuickSwitchVisible,
         onDismissRequest = { viewModel.sendIntent(HomeChatIntent.DismissQuickSwitch) },
         configs = uiState.savedConfigs,
+        onManageModels = onOpenModelSettings,
         activeConfigId = uiState.activeConfigId,
         canSwitchModel = uiState.canSwitchModel,
         reasoningEffort = uiState.turnOptions.reasoningEffort,
