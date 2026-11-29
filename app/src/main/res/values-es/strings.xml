@@ -589,3 +589,24 @@
     <string name="text_action_field_name_hint">Por ejemplo: Traducir</string>
     <string name="text_action_field_prompt">Prompt</string>
     <string name="text_action_field_prompt_hint">Qué debe hacer Zafiro con el texto seleccionado</string>
+    <string name="text_action_field_enabled">Habilitado</string>
+    <string name="text_action_field_screenshot">Adjuntar captura de pantalla</string>
+    <string name="text_action_field_screenshot_description">Capturar la pantalla y adjuntarla a la conversación</string>
+    <string name="text_action_field_background">Ejecutar en segundo plano</string>
+    <string name="text_action_field_background_description">Ejecutar en silencio y notificar al terminar, sin traer la app al primer plano</string>
+    <string name="text_action_delete_dialog_title">Eliminar acción</string>
+    <string name="text_action_delete_dialog_text">¿Eliminar la acción «%1$s»? Esta acción no se puede deshacer.</string>
+    <string name="text_action_error_name_required">El nombre es obligatorio.</string>
+    <string name="text_action_error_name_duplicate">Ya existe una acción con este nombre.</string>
+    <string name="text_action_error_prompt_required">El prompt es obligatorio.</string>
+    <string name="text_action_error_load_failed">Error al cargar las acciones.</string>
+    <string name="text_action_error_save_failed">Error al guardar la acción.</string>
+    <string name="text_action_error_delete_failed">Error al eliminar la acción.</string>
+    <string name="crash_startup_copied_toast">Traza de pila copiada. Envíala al desarrollador.</string>
+    <string name="ui_home_quick_switch">Cambio rápido</string>
+    <string name="ui_home_quick_switch_hint">Cambia aquí el modelo y el nivel de razonamiento. El nivel se aplica desde el próximo turno.</string>
+    <string name="ui_home_quick_switch_models">Modelos</string>
+    <string name="ui_home_quick_switch_reasoning">Nivel de razonamiento</string>
+    <string name="ui_home_quick_switch_model_busy">El modelo se puede cambiar al terminar el turno actual. Aún puedes ajustar el razonamiento del próximo turno.</string>
+    <string name="ui_host_response_target_unavailable">La tarjeta de respuesta del asistente no está disponible y la respuesta se ha detenido. Vuelve a abrir el asistente de voz e inténtalo de nuevo.</string>
+</resources>
