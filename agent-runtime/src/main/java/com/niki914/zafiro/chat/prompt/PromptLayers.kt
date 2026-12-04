@@ -1,5 +1,7 @@
 package com.niki914.zafiro.chat.prompt
 
+import com.niki914.zafiro.chat.agentic.LongTermMemoryContext
+
 /**
  * 一层提示词的可翻译文案。
  *
@@ -155,9 +157,6 @@ val PromptTextsZh: PromptTexts = PromptTexts(
 private const val BUILTIN_TOOLS_TAG = "builtin_tools"
 private const val CUSTOM_PY_TOOLS_TAG = "custom_py_tools"
 
-/** 记忆快照的分隔线，长度与 composer.ts:367 的 `"═".repeat(46)` 一致，改长度会破坏旧快照的可读性。 */
-private val MEMORY_SNAPSHOT_SEPARATOR: String = "═".repeat(46)
-
 /**
  * 工具名清单块：去空、去重、按字典序排。
  *
@@ -192,32 +191,37 @@ private fun renderToolContext(ctx: PromptComposeContext): String {
     return ctx.texts.toolContextTitle + "\n\n" + blocks.joinToString("\n\n")
 }
 
-private fun renderSkillContext(ctx: PromptComposeContext): String {
-    val entries = ctx.skills.mapNotNull { skill ->
-        val id = skill.id.trim()
-        if (id.isEmpty()) return@mapNotNull null
-        val name = if (skill.name.trim().isEmpty()) id else skill.name.trim()
-        val lines = mutableListOf(
-            "  <skill>",
-            "    <id>" + escapeXmlText(id) + "</id>",
-            "    <name>" + escapeXmlText(name) + "</name>",
-        )
-        if (skill.description.isNotEmpty()) {
-            lines += "    <description>" + escapeXmlText(skill.description) + "</description>"
-        }
-        if (skill.absoluteDir.isNotEmpty()) {
-            lines += "    <dir>" + escapeXmlText(skill.absoluteDir) + "</dir>"
-        }
-        lines += "  </skill>"
-        lines.joinToString("\n")
-    }.sorted()
+internal fun renderSkillContext(ctx: PromptComposeContext, byteBudget: Int = 8_192): String {
+    var remainingBytes = byteBudget.coerceIn(0, 8_192)
+    val entries = ctx.skills.asSequence()
+        .sortedBy { it.id.trim() }
+        .distinctBy { it.id.trim() }
+        .mapNotNull { skill ->
+            val id = skill.id.trim()
+            if (id.isEmpty()) return@mapNotNull null
+            val name = skill.name.trim().take(120).ifEmpty { id }
+            val description = skill.description.take(480).trimEnd()
+            val entry = buildString {
+                append("  <skill>\n")
+                append("    <id>").append(escapeXmlText(id)).append("</id>\n")
+                append("    <name>").append(escapeXmlText(name)).append("</name>\n")
+                if (description.isNotEmpty()) {
+                    append("    <description>").append(escapeXmlText(description)).append("</description>\n")
+                }
+                append("  </skill>\n")
+            }
+            val entryBytes = entry.encodeToByteArray().size
+            if (entryBytes > remainingBytes) return@mapNotNull null
+            remainingBytes -= entryBytes
+            entry
+        }.toList()
 
     if (entries.isEmpty()) return ""
     return buildString {
         append(ctx.texts.skillContextTitle).append("\n\n")
         append(ctx.texts.skillContextIntro).append("\n\n")
-        append("<available_skills>").append('\n')
-        append(entries.joinToString("\n")).append('\n')
+        append("<available_skills>\n")
+        entries.forEach { append(it) }
         append("</available_skills>")
     }
 }
@@ -233,15 +237,8 @@ private fun renderEnvironmentBlock(ctx: PromptComposeContext): String {
     }
 }
 
-private fun renderMemorySnapshot(ctx: PromptComposeContext): String {
-    if (ctx.memoryItems.isEmpty()) return ""
-    return buildString {
-        append(MEMORY_SNAPSHOT_SEPARATOR).append('\n')
-        append(ctx.texts.memorySnapshotLabel).append('\n')
-        append(MEMORY_SNAPSHOT_SEPARATOR).append('\n')
-        append(ctx.memoryItems.joinToString("\n§\n"))
-    }
-}
+private fun renderMemorySnapshot(ctx: PromptComposeContext): String =
+    LongTermMemoryContext.render(ctx.memoryItems, 65_536L).orEmpty()
 
 // ---------------------------------------------------------------------------
 // 14 层目录

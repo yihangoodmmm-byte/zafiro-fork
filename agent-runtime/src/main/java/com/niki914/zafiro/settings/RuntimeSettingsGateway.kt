@@ -19,6 +19,10 @@ interface RuntimeSettingsGateway {
 
     suspend fun loadSkill(id: String): RuntimeLoadedSkill? = null
 
+    suspend fun listProjectSkills(workspace: String): List<RuntimeSkillMetadata> = emptyList()
+
+    suspend fun loadProjectSkill(workspace: String, id: String): RuntimeLoadedSkill? = null
+
     suspend fun listMcpServers(): List<RuntimeMcpServer>
 
     suspend fun readMemoriesForVerification(): List<String>? = null

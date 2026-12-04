@@ -59,7 +59,7 @@ object ContextPruner {
             return PruneResult(messages = history, hasCompacted = false, prunedCount = 0)
         }
 
-        summaryPayload.coveredMessages?.takeIf { it <= summaryIdx }?.let { covered ->
+        summaryPayload.coveredMessages?.takeIf { it in 0..summaryIdx }?.let { covered ->
             val tail = history.subList(covered, summaryIdx).filterNot(::isCheckpoint)
             return PruneResult(listOf(history[summaryIdx]) + tail + history.drop(summaryIdx + 1), true, covered)
         }

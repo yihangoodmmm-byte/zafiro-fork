@@ -9,9 +9,13 @@ internal object ChatTurnPrompt {
         options: ChatTurnOptions,
         planToolName: String?,
         workspaceContext: String? = null,
+        projectMemory: String? = null,
+        projectSkills: String? = null,
     ): String {
         val additions = buildList {
             workspaceContext?.let { add(it) }
+            projectMemory?.let { add(it) }
+            projectSkills?.takeIf(String::isNotBlank)?.let { add(it) }
             if (options.workflowEnabled) {
                 add("""
                     ## Task workflow

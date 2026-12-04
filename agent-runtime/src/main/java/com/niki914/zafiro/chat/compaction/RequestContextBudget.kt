@@ -6,6 +6,22 @@ import com.niki914.okia.message.ToolCallOutcome
 import com.niki914.okia.tooling.ToolDescriptor
 
 internal object RequestContextBudget {
+    fun reserveReply(window: Long, maxTokens: Int): Int =
+        maxTokens.toLong().coerceIn(1L, (window / 4).coerceAtLeast(1L)).toInt()
+
+    data class Allocation(val inputTokens: Long, val replyTokens: Int, val outputTokens: Int, val fits: Boolean)
+
+    fun allocate(window: Long, maxTokens: Int, inputTokens: Long): Allocation {
+        val reply = reserveReply(window, maxTokens)
+        val remaining = window - inputTokens
+        return Allocation(
+            inputTokens = inputTokens,
+            replyTokens = reply,
+            outputTokens = remaining.coerceIn(1L, maxTokens.toLong().coerceAtLeast(1L)).toInt(),
+            fits = remaining >= reply,
+        )
+    }
+
     fun text(value: String?): Long = value?.let {
         (it.sumOf { char -> if (char.code < 128) 1L else 3L } + 2) / 3
     } ?: 0L

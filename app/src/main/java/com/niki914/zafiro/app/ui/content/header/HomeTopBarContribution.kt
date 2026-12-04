@@ -34,8 +34,6 @@ internal fun HomeTopBarContribution(
     ) {
         PageChromeContribution(
             titleContent = titleContent,
-            isTitleOccluded = isQuickSwitchVisible,
-            actionsVisible = !isQuickSwitchVisible,
             // 左侧改成抽屉入口：历史与设置都是低频动作，收进抽屉比各占一个按钮更省。
             // 没有抽屉控制器时（预览/测试环境）退回原来的历史入口。
             leftAction = TopBarActionSpec(

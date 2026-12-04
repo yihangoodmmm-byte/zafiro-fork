@@ -9,7 +9,6 @@ import com.niki914.zafiro.api.text.SummaryBlock
 import com.niki914.zafiro.api.util.runCatchingCancellable
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
-import kotlin.coroutines.coroutineContext
 
 /**
  * 会话上下文压缩调度器与摘要生成引擎。
@@ -38,7 +37,6 @@ class Compactor(
         const val DEFAULT_THRESHOLD_RATIO = 0.80f
 
         private const val RETAIN_RATIO = 0.16
-        private const val HEADROOM_TOKENS = 65_536
 
         /** 单条工具结果最大保留字符数（对齐 Pi 的 TOOL_RESULT_MAX_CHARS）。 */
         const val TOOL_RESULT_MAX_CHARS = 2000
@@ -54,7 +52,10 @@ class Compactor(
         ): Boolean {
             if (thresholdRatio <= 0f || contextWindow <= 0L || contextTokens <= 0L) return false
             val messageBudget = contextWindow - reservedCompletionTokens.coerceAtLeast(0)
-            val thresholdTokens = minOf((contextWindow * thresholdRatio.toString().toDouble()).toLong(), messageBudget - HEADROOM_TOKENS)
+            val thresholdTokens = minOf(
+                (contextWindow * thresholdRatio.toString().toDouble()).toLong(),
+                messageBudget,
+            )
             return thresholdTokens > (messageBudget * RETAIN_RATIO).toLong() && contextTokens >= thresholdTokens
         }
 
@@ -74,6 +75,8 @@ class Compactor(
                             .filterIsInstance<ContentBlock.Text>()
                             .joinToString("\n") { it.text }
                             .trim()
+                        val imageCount = msg.content.count { it is ContentBlock.Image }
+                        if (imageCount > 0) parts.add("[User attached $imageCount image(s); not included in summary input]")
                         if (text.isNotEmpty()) {
                             val stripped = SummaryBlock.strip(text)
                             if (stripped.payload != null) {
@@ -97,7 +100,7 @@ class Compactor(
                         val toolCalls = msg.message.content.filterIsInstance<ContentBlock.ToolCall>()
                         if (toolCalls.isNotEmpty()) {
                             val callsStr = toolCalls.joinToString("; ") { call ->
-                                "${call.name}(${call.argumentsJson})"
+                                "${call.name}(${truncateForSummary(call.argumentsJson, maxToolResultChars)})"
                             }
                             parts.add("[Assistant tool calls]: $callsStr")
                         }
@@ -113,6 +116,8 @@ class Compactor(
                             is ToolCallOutcome.Unknown -> outcome.content ?: outcome.message
                         }
                         val content = truncateForSummary(rawContent, maxToolResultChars)
+                        val imageCount = (msg.outcome as? ToolCallOutcome.Success)?.images?.size ?: 0
+                        if (imageCount > 0) parts.add("[Tool returned $imageCount image(s); not included in summary input]")
                         if (content.isNotBlank()) {
                             parts.add("[Tool result]: $content")
                         }
@@ -163,6 +168,40 @@ class Compactor(
         window: Long,
         replyTokens: Int,
         manual: Boolean = false,
+        requestOverhead: Long = 0L,
+        generate: suspend (String, String) -> String = summaryGenerator::generate,
+    ): Message.User? {
+        val working = history.toMutableList()
+        var latest: Message.User? = null
+        var summariesLeft = 32
+        val boundedGenerate: suspend (String, String) -> String = { system, prompt ->
+            if (summariesLeft <= 0) "" else {
+                summariesLeft--
+                generate(system, prompt)
+            }
+        }
+        repeat(8) {
+            val costBefore = ContextPruner.prune(working).messages.sumOf(RequestContextBudget::message) + requestOverhead
+            val candidate = preparePrefix(
+                working, window, replyTokens,
+                manual = manual || costBefore + replyTokens > window,
+                requestOverhead = requestOverhead, generate = boundedGenerate,
+            )
+                ?: return latest
+            working += candidate
+            latest = candidate
+            val cost = ContextPruner.prune(working).messages.sumOf(RequestContextBudget::message) + requestOverhead
+            if (!shouldCompact(cost, window, thresholdRatio, replyTokens)) return latest
+        }
+        return latest
+    }
+
+    private suspend fun preparePrefix(
+        history: List<Message>,
+        window: Long,
+        replyTokens: Int,
+        manual: Boolean = false,
+        requestOverhead: Long = 0L,
         generate: suspend (String, String) -> String = summaryGenerator::generate,
     ): Message.User? {
         val projected = ContextPruner.prune(history).messages
@@ -171,50 +210,79 @@ class Compactor(
         val raw = history.withIndex().filterNot { ContextPruner.isCheckpoint(it.value) }
         val firstVisible = raw.size - visible.size
         if (firstVisible < 0 || visible.size < 2) return null
-        val retainedTokens = if (manual) 0L else ((window - replyTokens).coerceAtLeast(0) * RETAIN_RATIO).toLong()
+        val retainedTokens = if (manual) 0L else ((window - replyTokens - requestOverhead).coerceAtLeast(0) * RETAIN_RATIO).toLong()
         var protectedFrom = visible.lastIndex
         var tailTokens = RequestContextBudget.message(visible[protectedFrom])
         while (protectedFrom > 0 && tailTokens < retainedTokens) {
             tailTokens += RequestContextBudget.message(visible[--protectedFrom])
         }
         val system = CompactorPrompts.SUMMARIZATION_SYSTEM_PROMPT
-        val inputBudget = (window - replyTokens.coerceAtLeast(0) - 512).coerceAtMost(64_000)
+        val inputBudget = (window - replyTokens.coerceAtLeast(0) - RequestContextBudget.text(system) - 32).coerceAtMost(64_000)
         if (inputBudget <= 0) return null
         var selected = 0
-        var estimated = RequestContextBudget.text(previous?.summary) + 512
+        val serialized = StringBuilder()
         val unresolved = mutableSetOf<String>()
         for (index in 0 until protectedFrom) {
             val message = visible[index]
-            if (message is Message.User && message.content.any { it is ContentBlock.Image } ||
-                message is Message.ToolResult && (message.outcome as? ToolCallOutcome.Success)?.images?.isNotEmpty() == true
-            ) break
             if (message is Message.Assistant) {
                 message.message.content.filterIsInstance<ContentBlock.ToolCall>().forEach { unresolved += it.id }
             }
             if (message is Message.ToolResult) unresolved -= message.callId
-            estimated += RequestContextBudget.text(serializeConversation(listOf(message))) + 8
-            if (estimated > inputBudget) break
+            if (serialized.isNotEmpty()) serialized.append("\n\n")
+            serialized.append(serializeConversation(listOf(message)))
+            val candidatePrompt = CompactorPrompts.buildSummarizationUserPrompt(serialized.toString(), previous?.summary)
+            if (RequestContextBudget.text(candidatePrompt) > inputBudget) break
             if (unresolved.isEmpty() && visible[index + 1] !is Message.ToolResult) selected = index + 1
+        }
+        if (selected == 0) {
+            unresolved.clear()
+            for (index in 0 until protectedFrom) {
+                val message = visible[index]
+                if (message is Message.Assistant) {
+                    message.message.content.filterIsInstance<ContentBlock.ToolCall>().forEach { unresolved += it.id }
+                }
+                if (message is Message.ToolResult) unresolved -= message.callId
+                if (unresolved.isEmpty() && visible[index + 1] !is Message.ToolResult) {
+                    selected = index + 1
+                    break
+                }
+            }
         }
         if (selected == 0) return null
         val old = serializeConversation(visible.take(selected))
         if (old.isBlank()) return null
-        val prompt = CompactorPrompts.buildSummarizationUserPrompt(old, previous?.summary)
-        if (RequestContextBudget.text(prompt) + RequestContextBudget.text(system) + 32 > inputBudget) return null
-        val summary = runCatchingCancellable { generate(system, prompt).trim() }.getOrElse {
-            Logger.w(LOG_TAG, "summary request failed", it)
-            return null
+        var summary = previous?.summary
+        var offset = 0
+        var chunks = 0
+        while (offset < old.length) {
+            if (++chunks > 32) return null
+            var low = 0
+            var high = old.length - offset
+            while (low < high) {
+                val middle = low + (high - low + 1) / 2
+                val prompt = CompactorPrompts.buildSummarizationUserPrompt(old.substring(offset, offset + middle), summary)
+                if (RequestContextBudget.text(prompt) <= inputBudget) low = middle else high = middle - 1
+            }
+            if (low == 0) return null
+            var end = offset + low
+            if (end < old.length && old[end - 1].isHighSurrogate() && old[end].isLowSurrogate()) end--
+            if (end == offset) return null
+            val prompt = CompactorPrompts.buildSummarizationUserPrompt(old.substring(offset, end), summary)
+            summary = runCatchingCancellable { generate(system, prompt).trim() }.getOrElse {
+                Logger.w(LOG_TAG, "summary request failed", it)
+                return null
+            }
+            if (summary.isNullOrBlank()) return null
+            offset = end
         }
-        if (summary.isBlank()) return null
+        val completedSummary = summary?.takeIf { it.isNotBlank() } ?: return null
         val covered = raw[firstVisible + selected - 1].index + 1
         val before = projected.sumOf(RequestContextBudget::message)
         fun checkpoint(after: Long? = null) = Message.User(listOf(ContentBlock.Text(SummaryBlock.block(
-            SummaryBlock.Payload(0, summary, covered, before, after),
+            SummaryBlock.Payload(0, completedSummary, covered, before, after),
         ))))
         val after = ContextPruner.prune(history + checkpoint()).messages.sumOf(RequestContextBudget::message)
         return checkpoint(after).takeIf { after + 32 < before }
     }
 
-    private fun textOf(user: Message.User): String =
-        user.content.filterIsInstance<ContentBlock.Text>().joinToString("\n") { it.text }
 }

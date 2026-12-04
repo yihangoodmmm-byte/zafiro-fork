@@ -30,8 +30,7 @@ class XRepoRuntimeGateway(
         val active = resolveModelSelection(doc.configs, configId, doc.activeId, SavedLlmConfig::id)
         val memories = repo.agents.memoriesFor(agentId)
 
-        // 四级解析链（全查本地，零网络）：用户 > provider /models > OpenRouter > 兜底。
-        // 逐级按需：用户填了就完全不碰两个缓存 store，缺哪层才读哪层。
+        // 仅使用本地缓存。输出上限可手动覆盖，上下文窗口不能超过已知模型容量。
         suspend fun providerFacts(): CloudModelFacts? {
             return repo.cloudFacts.providerFacts(active?.endpoint, active?.model)
         }
@@ -49,12 +48,13 @@ class XRepoRuntimeGateway(
             openRouterValue = { openRouterFacts()?.maxOutputTokens },
             fallback = DEFAULT_MAX_TOKENS.toLong(),
         )
-        val contextWindowLimit = resolveTokenCount(
-            userText = active?.contextWindowText,
-            providerValue = { providerFacts()?.windowTokens },
-            openRouterValue = { openRouterFacts()?.windowTokens },
-            fallback = DEFAULT_CONTEXT_WINDOW_TOKENS,
-        )
+        val modelWindow = providerFacts()?.windowTokens?.takeIf { it > 0L }?.let { it to SOURCE_PROVIDER }
+            ?: openRouterFacts()?.windowTokens?.takeIf { it > 0L }?.let { it to SOURCE_OPENROUTER }
+        val userWindow = active?.contextWindowText?.let(TokenCountText::parse)?.takeIf { it > 0L }
+        val contextWindowLimit = when {
+            userWindow != null && (modelWindow == null || userWindow < modelWindow.first) -> userWindow to SOURCE_USER
+            else -> modelWindow ?: (DEFAULT_CONTEXT_WINDOW_TOKENS to SOURCE_DEFAULT)
+        }
         val maxTokens = maxTokensLimit.first.coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
         // 取值来源必须打进日志：UI 不展示来源，而云端值常常与默认值接近（1M vs 1048576），
         // 只看数字无法判断哪一层赢。
@@ -81,7 +81,6 @@ class XRepoRuntimeGateway(
             retryMaxAttempts = repo.llmRetryMaxAttempts(),
             repetitionSensitivity = repo.repetitionSensitivity(),
             compactionThresholdPercent = repo.contextCompactionThresholdPercent(),
-            // 空串/旧格式的 0 = 未设置：用户 > 云端 > 默认
             maxTokens = maxTokens,
             contextWindowTokens = contextWindowLimit.first,
             contextWindowSource = contextWindowLimit.second,
@@ -112,6 +111,12 @@ class XRepoRuntimeGateway(
     override suspend fun loadSkill(id: String): RuntimeLoadedSkill? {
         return repo.skills.getDetail(id)
     }
+
+    override suspend fun listProjectSkills(workspace: String): List<RuntimeSkillMetadata> =
+        repo.skills.listProjectSkills(workspace)
+
+    override suspend fun loadProjectSkill(workspace: String, id: String): RuntimeLoadedSkill? =
+        repo.skills.loadProjectSkill(workspace, id)
 
     override suspend fun readMemoriesForVerification(): List<String> = repo.memory.list()
 

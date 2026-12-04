@@ -7,6 +7,8 @@ import com.niki914.zafiro.settings.model.RuntimeSkillMetadata
 import com.niki914.zafiro.settings.model.RuntimeSkillValidation
 import java.io.File
 import java.io.IOException
+import java.io.InputStream
+import java.io.ByteArrayOutputStream
 import java.nio.file.Files
 
 sealed class SkillImportResult {
@@ -36,8 +38,12 @@ class SkillFileRepository(
         }
     }
 
-    fun listEnabled(): List<RuntimeSkillMetadata> {
-        return listAll().filter { it.enabled }
+    fun listEnabled(limit: Int = Int.MAX_VALUE): List<RuntimeSkillMetadata> {
+        return resolver.scanSkillFiles().asSequence()
+            .mapNotNull { resolved -> tryOrNull { metadataFor(resolved) } }
+            .filter { it.enabled }
+            .take(limit)
+            .toList()
     }
 
     fun load(id: String): RuntimeLoadedSkill? = tryOrNull {
@@ -45,7 +51,11 @@ class SkillFileRepository(
         if (!resolved.skillFile.isFile) {
             return@tryOrNull null
         }
-        val content = resolved.skillFile.readText(Charsets.UTF_8)
+        if (resolved.skillFile.length() > 1_048_576) throw IOException("Skill exceeds size limit")
+        val content = resolved.skillFile.inputStream().use { input ->
+            val bytes = input.readBytesBounded(1_048_576)
+            bytes.toString(Charsets.UTF_8)
+        }
         val metadata = parser.parse(resolved.id, content)
         RuntimeLoadedSkill(
             id = resolved.id,
@@ -167,7 +177,11 @@ class SkillFileRepository(
     }
 
     private fun metadataFor(resolved: SkillPathResolution.Resolved): RuntimeSkillMetadata {
-        val content = resolved.skillFile.readText(Charsets.UTF_8)
+        if (resolved.skillFile.length() > 1_048_576) throw IOException("Skill exceeds size limit")
+        val content = resolved.skillFile.inputStream().use { input ->
+            val bytes = input.readBytesBounded(1_048_576)
+            bytes.toString(Charsets.UTF_8)
+        }
         val metadata = parser.parse(resolved.id, content)
         return RuntimeSkillMetadata(
             id = resolved.id,
@@ -210,6 +224,18 @@ class SkillFileRepository(
 
     private fun isUnderRoot(file: File, root: File): Boolean {
         return file.path.startsWith(root.path + File.separator)
+    }
+
+    private fun InputStream.readBytesBounded(limit: Int): ByteArray {
+        val output = ByteArrayOutputStream()
+        val buffer = ByteArray(8_192)
+        while (true) {
+            val count = read(buffer, 0, minOf(buffer.size, limit + 1 - output.size()))
+            if (count <= 0) break
+            output.write(buffer, 0, count)
+            if (output.size() > limit) throw IOException("Skill exceeds size limit")
+        }
+        return output.toByteArray()
     }
 
     private companion object {

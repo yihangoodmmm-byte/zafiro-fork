@@ -182,7 +182,21 @@ internal object ConversationReducer {
                 )
 
             is LlmStreamEvent.Retrying ->
-                state.withTurn(turnIndex, turn.replaceRetrying(turnIndex, event))
+                state.withTurn(
+                    turnIndex,
+                    turn.discardRetryText(event.discardedTextChars).let { retained ->
+                        retained.copy(
+                            blocks = retained.blocks.map { block ->
+                                when {
+                                    block is TurnBlock.Thinking && !block.isComplete -> block.copy(isComplete = true)
+                                    block is TurnBlock.Tool && block.outcome == null ->
+                                        block.copy(outcome = ToolOutcome.Failed(message = FAILED_REASON_INTERRUPTED))
+                                    else -> block
+                                }
+                            },
+                        )
+                    }.replaceRetrying(turnIndex, event),
+                ).copy(pendingToolIds = emptyList())
 
             LlmStreamEvent.Completed -> state
         }
@@ -340,6 +354,19 @@ internal object ConversationReducer {
             outcome = outcome,
         ),
     )
+
+    private fun ConversationTurn.discardRetryText(characters: Int): ConversationTurn {
+        if (characters <= 0) return this
+        var remaining = characters
+        val retained = blocks.asReversed().map { block ->
+            if (block !is TurnBlock.Text || remaining == 0) block else {
+                val removed = minOf(remaining, block.text.length)
+                remaining -= removed
+                block.copy(text = block.text.dropLast(removed))
+            }
+        }.asReversed()
+        return copy(blocks = retained)
+    }
 
     private fun ConversationTurn.replaceRetrying(
         turnIndex: Int,

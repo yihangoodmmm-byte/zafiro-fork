@@ -10,6 +10,7 @@ import com.niki914.zafiro.api.model.Attachment
 import com.niki914.zafiro.api.model.FileRef
 import com.niki914.zafiro.api.text.FilesBlock
 import com.niki914.zafiro.app.R
+import com.niki914.zafiro.chat.agentic.TeamTaskStore
 import com.niki914.zafiro.app.conversation.ConversationRepo.getConversation
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -384,6 +385,8 @@ object ConversationRepo {
     suspend fun deleteConversation(id: String) {
         val row = dao().getConversation(id)
         val rootId = row?.rootId?.takeIf { it.isNotBlank() } ?: id
+        val branchIds = dao().listBranchGroupIds(rootId).ifEmpty { listOf(id) }
+        branchIds.forEach { TeamTaskStore.deleteSession(it) }
         dao().deleteBranchGroup(rootId)
     }
 

@@ -113,6 +113,7 @@ internal fun HomePageContentBody(
     onCompactContext: () -> Unit = {},
     onStopClick: () -> Unit,
     onModelClick: () -> Unit = {},
+    modelSelector: (@Composable () -> Unit)? = null,
     onRestoreFailedInput: (Long) -> Unit = {},
     pendingImages: List<HomeChatImage>,
     pendingFiles: List<HomeChatFile>,
@@ -383,6 +384,7 @@ internal fun HomePageContentBody(
                             else stringResource(R.string.chat_composer_config_model, config.name, config.modelId)
                         },
                         onModelClick = onModelClick,
+                        modelSelector = modelSelector,
                         contextProgress = uiState.contextProgress,
                         onContextClick = { openPanel(ComposerPanel.Context) },
                         pendingImages = pendingImages,

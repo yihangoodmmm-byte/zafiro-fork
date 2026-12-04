@@ -5,6 +5,8 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.Text
+import androidx.compose.ui.res.stringResource
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -262,17 +264,6 @@ fun HomePageContent(
         }
     }
 
-    val titleContent: @Composable () -> Unit = remember(dismissInputFocus) {
-        {
-            HomeQuickSwitchChip(
-                uiStateProvider = { latestUiState },
-                onClick = {
-                    dismissInputFocus()
-                    latestViewModel.sendIntent(HomeChatIntent.OpenQuickSwitch)
-                },
-            )
-        }
-    }
 
     HomeTopBarContribution(
         isQuickSwitchVisible = uiState.isQuickSwitchVisible,
@@ -284,26 +275,10 @@ fun HomePageContent(
             latestViewModel.sendIntent(HomeChatIntent.NewConversation)
         },
         onOpenSettings = latestOnOpenSettings,
-        titleContent = titleContent,
+        titleContent = { Text(stringResource(R.string.app_name)) },
     )
 
     val composerFocusRequester = remember { FocusRequester() }
-
-    HomeQuickSwitchSheet(
-        visible = uiState.isQuickSwitchVisible,
-        onDismissRequest = { viewModel.sendIntent(HomeChatIntent.DismissQuickSwitch) },
-        configs = uiState.savedConfigs,
-        onManageModels = onOpenModelSettings,
-        activeConfigId = uiState.activeConfigId,
-        canSwitchModel = uiState.canSwitchModel,
-        reasoningEffort = uiState.turnOptions.reasoningEffort,
-        onSelectConfig = { configId ->
-            viewModel.sendIntent(HomeChatIntent.SelectConfig(configId))
-        },
-        onSelectReasoningEffort = { effort ->
-            viewModel.sendIntent(HomeChatIntent.SelectReasoningEffort(effort))
-        },
-    )
 
     val hasActiveDialog = LocalHasActiveDialog.current
     // 冷启动键盘焦点：仅进程内首次进入 Home、无草稿输入、不在加载中且当前无弹窗时抢焦点。
@@ -358,6 +333,20 @@ fun HomePageContent(
         onCompactContext = { viewModel.sendIntent(HomeChatIntent.CompactContext) },
         onStopClick = {
             viewModel.sendIntent(HomeChatIntent.StopGenerating)
+        },
+        modelSelector = {
+            HomeQuickSwitchIsland(
+                uiStateProvider = { uiState },
+                onClick = {
+                    dismissInputFocus()
+                    if (uiState.savedConfigs.isEmpty()) onOpenModelSettings()
+                    else viewModel.sendIntent(HomeChatIntent.OpenQuickSwitch)
+                },
+                onDismissRequest = { viewModel.sendIntent(HomeChatIntent.DismissQuickSwitch) },
+                onManageModels = onOpenModelSettings,
+                onSelectConfig = { viewModel.sendIntent(HomeChatIntent.SelectConfig(it)) },
+                onSelectReasoningEffort = { viewModel.sendIntent(HomeChatIntent.SelectReasoningEffort(it)) },
+            )
         },
         onModelClick = {
             dismissInputFocus()

@@ -3,6 +3,8 @@ package com.niki914.zafiro.chat.agentic.buildin.impl
 import com.niki914.zafiro.chat.agentic.buildin.BuiltinToolRequest
 import com.niki914.zafiro.chat.agentic.buildin.TextResultBuiltinTool
 import com.niki914.zafiro.chat.agentic.buildin.TextToolResult
+import com.niki914.zafiro.chat.agentic.AgentTenantContext
+import kotlin.coroutines.coroutineContext
 import com.niki914.zafiro.settings.RuntimeEnvironment
 import com.niki914.zafiro.util.ToolOutputTruncator
 import com.niki914.zafiro.api.util.runCatchingCancellable
@@ -45,7 +47,11 @@ class LoadSkillBuiltin : TextResultBuiltinTool() {
         }
 
         return runCatchingCancellable {
-            val skill = RuntimeEnvironment.awaitSettingsGateway().loadSkill(skillId)
+            val gateway = RuntimeEnvironment.awaitSettingsGateway()
+            val workspace = coroutineContext[AgentTenantContext]?.workspacePath
+            val skill = (if (skillId.startsWith("project-0/") || skillId.startsWith("project-1/")) {
+                workspace?.let { gateway.loadProjectSkill(it, skillId) }
+            } else gateway.loadSkill(skillId))
                 ?: return TextToolResult.failure(
                     code = "SKILL_NOT_FOUND",
                     message = "Skill '$skillId' was not found. " +

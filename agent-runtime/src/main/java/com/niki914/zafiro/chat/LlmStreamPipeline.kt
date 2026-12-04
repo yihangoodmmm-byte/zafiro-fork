@@ -56,6 +56,7 @@ internal class LlmStreamPipeline {
         var streamErrorReported = false
         var streamTerminated = false
         var firstFrameLogged = false
+        val eventMapper = LlmStreamEventMapper.newSession()
 
         suspend fun emit(event: LlmStreamEvent) {
             if (event is LlmStreamEvent.Error) streamErrorReported = true
@@ -80,7 +81,7 @@ internal class LlmStreamPipeline {
                         loopOptions = LoopOptions(outputContinuationLimit = 2),
                     ),
                 ) { event ->
-                    val mapped = LlmStreamEventMapper.map(event, startedAtMs)
+                    val mapped = eventMapper.map(event, startedAtMs)
                     if (event is TurnEvent.TurnCompleted) {
                         logCacheAccounting(event.message)
                     }

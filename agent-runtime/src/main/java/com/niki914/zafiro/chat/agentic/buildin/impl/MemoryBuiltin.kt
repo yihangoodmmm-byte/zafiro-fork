@@ -23,7 +23,8 @@ class MemoryBuiltin : BuiltinTool(), RawJsonBuiltinTool {
 
     override val description: String =
         "Save durable facts to persistent memory that is injected into every future turn. " +
-                "Keep entries compact and high-signal.\n\n" +
+                "Keep entries compact and high-signal. This store is global across projects; never put project-specific facts, " +
+                "task progress or conversation summaries here. Project-specific durable facts belong in the bound workspace MEMORY.md.\n\n" +
                 "Actions: add (save a new fact), replace (update an existing entry), remove (delete " +
                 "an entry). Use old_text — a short unique substring of the target entry — to identify " +
                 "it for replace and remove."

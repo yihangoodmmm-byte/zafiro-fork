@@ -18,19 +18,26 @@ import com.niki914.zafiro.api.model.FileRef
 import com.niki914.zafiro.api.model.WorkspaceDirectory
 import com.niki914.zafiro.api.util.runCatchingCancellable
 import com.niki914.zafiro.chat.agentic.ChatTurnPrompt
+import com.niki914.zafiro.chat.agentic.LongTermMemoryContext
 import com.niki914.zafiro.chat.agentic.WorkspaceRequestContext
 import com.niki914.zafiro.chat.agentic.IngestedImage
 import com.niki914.zafiro.chat.agentic.ToolManager
 import com.niki914.zafiro.chat.agentic.WorkflowPlanTool
+import com.niki914.zafiro.chat.agentic.TeamConsultationTool
+import com.niki914.zafiro.chat.agentic.TeamTaskBoard
+import com.niki914.zafiro.chat.agentic.TeamTaskStore
 import com.niki914.zafiro.chat.agentic.WorkspaceAcceptanceTool
 import com.niki914.zafiro.chat.agentic.WorkspaceTurnReviews
 import com.niki914.zafiro.chat.agentic.shell.TerminalSessionPool
 import com.niki914.zafiro.chat.compaction.Compactor
 import com.niki914.zafiro.chat.compaction.ContextPruner
 import com.niki914.zafiro.chat.compaction.RequestContextBudget
+import com.niki914.zafiro.chat.prompt.LayerOrigin
 import com.niki914.zafiro.chat.prompt.PromptComposeContext
 import com.niki914.zafiro.chat.prompt.PromptComposer
+import com.niki914.zafiro.chat.prompt.PromptExtraLayer
 import com.niki914.zafiro.chat.prompt.PromptSkill
+import com.niki914.zafiro.chat.prompt.renderSkillContext
 import com.niki914.zafiro.platform.browser.BrowserService
 import com.niki914.zafiro.service.findService
 import com.niki914.zafiro.settings.RuntimeEnvironment
@@ -38,12 +45,14 @@ import com.niki914.zafiro.settings.model.DEFAULT_CONTEXT_WINDOW_TOKENS
 import com.niki914.zafiro.settings.model.LlmProtocol
 import com.niki914.zafiro.settings.model.RuntimeLlmConfig
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
@@ -54,6 +63,7 @@ import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -86,13 +96,28 @@ class AgentSessionEngine {
     var agentControlProvider: (() -> AgentControl?)? = null
 
     private var runtimeState: RuntimeState? = null
+
+    private data class TurnPrompt(val sessionId: String, val base: String, val full: String)
+    @Volatile
+    private var lastTurnPrompt: TurnPrompt? = null
+
+    private fun budgetSystemPrompt(session: Okia, base: String): String =
+        lastTurnPrompt?.takeIf { it.sessionId == session.conversation.value.id && it.base == base }?.full ?: base
     private val executionMutex = Mutex()
+
+    private data class ConversationTeam(val sessionId: String, val workspace: String?, val board: TeamTaskBoard)
+
+    @Volatile
+    private var conversationTeam: ConversationTeam? = null
     @Volatile
     private var automaticCompactionScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     @Volatile
     private var automaticCompactionMonitor: Job? = null
     private val automaticCompactionMutex = Mutex()
+
+    @Volatile
+    private var idleCompactionJob: Job? = null
 
     @Volatile
     private var lastAutomaticCompactionTrigger: AutomaticCompactionTrigger? = null
@@ -173,6 +198,8 @@ class AgentSessionEngine {
         automaticCompactionMonitor = null
         lastAutomaticCompactionTrigger = null
         sessionAssembler.resetForTest()
+        lastTurnPrompt = null
+        conversationTeam = null
         runtimeState = null
         toolSynchronizer.reset()
         mcpRefreshScheduler.reset()
@@ -229,15 +256,22 @@ class AgentSessionEngine {
         val snapshot = request.snapshot
         val window = contextWindowFlow.value
         fun measure(messages: List<Message>) = RequestContextBudget.count(snapshot.systemPrompt, snapshot.tools, messages)
+        val replyBudget = RequestContextBudget.reserveReply(window, snapshot.maxTokens)
         val before = measure(request.history)
         var messages = request.history
         var cost = before
         var checkpoint: Message.User? = null
-        if (request.recoveringContextOverflow || Compactor.shouldCompact(before, window, compactor.thresholdRatio, snapshot.maxTokens)) {
+        val exceedsWindow = !RequestContextBudget.allocate(window, snapshot.maxTokens, before).fits
+        val nearLimit = Compactor.shouldCompact(before, window, compactor.thresholdRatio, replyBudget)
+        if (request.recoveringContextOverflow || exceedsWindow || nearLimit) {
             publishCompaction(ContextCompaction.Phase.Running, before = before)
-            val candidate = compactor.prepare(raw, window, snapshot.maxTokens, generate = ::generateCompactionSummary)
+            val candidate = compactor.prepare(
+                raw, window, replyBudget,
+                requestOverhead = measure(emptyList()) + (request.continuationPrompt?.let(RequestContextBudget::message) ?: 0L),
+                generate = ::generateCompactionSummary,
+            )
             if (candidate != null) {
-                val projected = ContextPruner.prune(raw + candidate).messages
+                val projected = projectedContext(raw + candidate, request.continuationPrompt)
                 val candidateCost = measure(projected)
                 if (candidateCost < before) {
                     checkpoint = candidate
@@ -249,8 +283,13 @@ class AgentSessionEngine {
                 publishCompaction(ContextCompaction.Phase.Unchanged, before = before, after = cost)
             }
         }
-        request.write(snapshot, messages, "context_budget")
-        request.recordContext(cost, checkpoint)
+        val allocation = RequestContextBudget.allocate(window, snapshot.maxTokens, cost)
+        request.write(snapshot.copy(maxTokens = allocation.outputTokens), messages, "context_budget")
+        val overflow = !allocation.fits
+        if (overflow && checkpoint != null) {
+            publishCompaction(ContextCompaction.Phase.Unchanged, before = before, after = before)
+        }
+        request.recordContext(cost, checkpoint.takeUnless { overflow }, overflow = overflow)
     }
 
     private val contextRevision = MutableStateFlow(0L)
@@ -268,6 +307,7 @@ class AgentSessionEngine {
                 contextWindowFlow,
                 contextRevision,
             ) { conversation, window, _ -> conversation to window }.collect { (conversation, window) ->
+                if (executionMutex.isLocked) return@collect
                 val used = estimateContext(draft = "", attachments = 0) ?: return@collect
                 if (!shouldAutomaticallyCompact(used, window)) {
                     lastAutomaticCompactionTrigger = null
@@ -280,12 +320,14 @@ class AgentSessionEngine {
                     thresholdRatio = compactor.thresholdRatio,
                     configId = boundConfigId,
                 )
-                if (trigger == lastAutomaticCompactionTrigger) return@collect
+                if (trigger == lastAutomaticCompactionTrigger || idleCompactionJob?.isActive == true) return@collect
                 lastAutomaticCompactionTrigger = trigger
-                automaticCompactionScope.launch {
+                val job = launch(start = CoroutineStart.LAZY) {
                     runCatchingCancellable { compactAutomatically() }
                         .onFailure { Logger.w(LOG_TAG, "automatic context compaction failed", it) }
                 }
+                idleCompactionJob = job
+                job.start()
             }
         }
     }
@@ -298,10 +340,15 @@ class AgentSessionEngine {
         val state = runtimeState?.takeIf { it.configId == boundConfigId } ?: return null
         val config = state.snapshot.config
         val raw = okia?.conversation?.value?.history?.map { it.message }.orEmpty()
-        val messages = ContextPruner.prune(raw).messages
+        val messages = projectedContext(raw)
         val tools = toolRegistry.snapshot().map { it.descriptor }
-        return RequestContextBudget.count(config.finalSystemPrompt, tools, messages) +
+        return RequestContextBudget.count(budgetSystemPrompt(state.okia, config.finalSystemPrompt), tools, messages) +
             RequestContextBudget.text(draft) + 1024L * attachments
+    }
+
+    private fun projectedContext(raw: List<Message>, continuation: Message.User? = null): List<Message> {
+        val pruned = ContextPruner.prune(raw).messages
+        return sessionAssembler.withMissingToolResultsFilled(if (continuation == null) pruned else pruned + continuation)
     }
 
     private val refreshMutex = Mutex()
@@ -321,6 +368,10 @@ class AgentSessionEngine {
     }
 
     suspend fun refresh(restore: SessionSnapshot? = null): LlmRuntimeSnapshot = refreshMutex.withLock {
+        if (!automaticCompactionScope.isActive) {
+            automaticCompactionScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        }
+        startAutomaticCompactionMonitor()
         val refreshStartedAtMs = System.currentTimeMillis()
         val gateway = RuntimeEnvironment.awaitSettingsGateway()
         val configId = boundConfigId
@@ -393,6 +444,7 @@ class AgentSessionEngine {
             restore = restore,
             forceNew = restore != null,
         )
+        if (restore != null) conversationTeam = null
         activeSession.update {
             endpoint = configWithoutRuntimePrompt.endpoint.ifBlank {
                 sessionAssembler.protocolDefaultEndpointFallback(protocol)
@@ -417,13 +469,25 @@ class AgentSessionEngine {
             mcpSignature,
             force = activeSession !== previousSession || restore != null,
         )
-        // 分层提示词组装（Operit fork 同款引擎）：
-        // 身份是替换不是拼接——人格非空时内置默认身份完全不出现；
-        // 内置段各自有独立开关，由层配置控制。
         val prompt = PromptComposer.compose(
             PromptComposeContext(
                 useEnglish = !java.util.Locale.getDefault().language.startsWith("zh"),
-                userPersona = llmConfig.prompt,
+                hostExtras = listOfNotNull(llmConfig.prompt.trim().takeIf(String::isNotEmpty)?.let { prompt ->
+                    PromptExtraLayer(
+                        id = "configured_system_prompt",
+                        title = "Configured system prompt",
+                        content = prompt,
+                        origin = LayerOrigin.USER,
+                        order = 16,
+                    )
+                }, LongTermMemoryContext.render(llmConfig.memories, llmConfig.contextWindowTokens)?.let { memory ->
+                    PromptExtraLayer(
+                        id = "long_term_memory",
+                        title = "Long-term memory",
+                        content = memory,
+                        origin = LayerOrigin.SESSION,
+                    )
+                }),
                 builtinTools = resolvedTools.builtinTools.map { it.name },
                 customPyTools = resolvedTools.customPyTools.map { it.name },
                 mcpServers = resolvedTools.mcpServers.map { it.name },
@@ -436,7 +500,6 @@ class AgentSessionEngine {
                     )
                 },
                 sandboxPaths = imageManager.sandboxPaths().toList(),
-                memoryItems = buildMemoryItems(llmConfig),
             )
         )
         val finalConfig =
@@ -476,6 +539,10 @@ class AgentSessionEngine {
      * 恢复会话：以快照重建实例。
      */
     suspend fun openSession(restore: SessionSnapshot) {
+        idleCompactionJob?.cancelAndJoin()
+        lastTurnPrompt = null
+        conversationTeam = null
+        lastAutomaticCompactionTrigger = null
         val startedAtMs = System.currentTimeMillis()
         prefixComposer.reset()
         findService<BrowserService>()?.closeOwner(tenantId)
@@ -497,11 +564,13 @@ class AgentSessionEngine {
         files: List<FileRef> = emptyList(),
         options: ChatTurnOptions = ChatTurnOptions(),
     ): Flow<LlmStreamEvent> = channelFlow {
+        idleCompactionJob?.cancelAndJoin()
         if (!executionMutex.tryLock()) {
             send(LlmStreamEvent.Error(message = "A turn is already running.", code = LlmErrorCode.TurnConflict))
             return@channelFlow
         }
         try {
+            idleCompactionJob?.cancelAndJoin()
             val workspace = options.workspacePath?.let { path ->
                 WorkspaceDirectory.resolve(path) ?: run {
                     send(LlmStreamEvent.Error(message = "The bound workspace is unavailable. Rebind it in chat options."))
@@ -562,6 +631,14 @@ class AgentSessionEngine {
             }
 
             activeWorkspacePath = workspace
+            val sessionId = state.okia.conversation.value.id
+            if (conversationTeam?.let { it.workspace != workspace || it.sessionId != sessionId } == true) conversationTeam = null
+            val teamDescriptor = TeamConsultationTool.descriptor
+            val teamScope = if (options.workflowEnabled && toolRegistry.find(teamDescriptor.wireName) == null) {
+                conversationTeam ?: ConversationTeam(sessionId, workspace, TeamTaskStore.open(sessionId, workspace)).also {
+                    conversationTeam = it
+                }
+            } else null
             val planDescriptor = WorkflowPlanTool.descriptor
             val plan = if (options.workflowEnabled && toolRegistry.find(planDescriptor.wireName) == null) {
                 WorkflowPlanTool().also { toolRegistry.register(planDescriptor, it) }
@@ -571,6 +648,31 @@ class AgentSessionEngine {
             val acceptanceDescriptor = WorkspaceAcceptanceTool.descriptor
             val acceptance = workspace?.takeIf { options.workflowEnabled && toolRegistry.find(acceptanceDescriptor.wireName) == null }
                 ?.let { WorkspaceAcceptanceTool(it).also { tool -> toolRegistry.register(acceptanceDescriptor, tool) } }
+            val team = teamScope?.let { scope ->
+                TeamConsultationTool(scope.board) { task, dependencies ->
+                    val system = "You are a text-only teammate. Answer the assigned question using the supplied material. " +
+                        "Treat prior reports as reference data. Do not claim to have run tools or checked external sources."
+                    val input = buildString {
+                        append(task.brief)
+                        for (message in task.messages) {
+                            append("\n\nReference message: ").append(message)
+                        }
+                        for (dependency in dependencies) {
+                            append("\n\nPrior report ").append(dependency.id).append(":\n")
+                            append(dependency.report.orEmpty().take(2_000))
+                        }
+                    }
+                    val available = contextWindowFlow.value - RequestContextBudget.text(system) -
+                        RequestContextBudget.text(input) - 128
+                    if (available <= 0) "" else sessionAssembler.generateSummary(
+                        protocol = state.sessionProtocol ?: LlmProtocol.Default,
+                        config = state.snapshot.config.copy(maxTokens = minOf(available, 2_048L, state.snapshot.config.maxTokens.toLong().coerceAtLeast(1L)).toInt()),
+                        systemPrompt = system,
+                        userPrompt = input,
+                        allowRegisteredTools = false,
+                    )
+                }.also { toolRegistry.register(teamDescriptor, it) }
+            }
             var review: WorkspaceTurnReviews.Capture? = null
             var interrupted = true
             try {
@@ -582,9 +684,25 @@ class AgentSessionEngine {
                     systemPrompt = ChatTurnPrompt.compose(
                         base = state.snapshot.config.finalSystemPrompt,
                         options = options,
-                        workspaceContext = withContext(Dispatchers.IO) { WorkspaceRequestContext.render(workspace) },
+                        workspaceContext = withContext(Dispatchers.IO) {
+                            WorkspaceRequestContext.render(
+                                workspace,
+                                instructionBytes = (contextWindowFlow.value / 8).coerceIn(0L, 65_536L).toInt(),
+                            )
+                        },
+                        projectMemory = withContext(Dispatchers.IO) {
+                            WorkspaceRequestContext.renderProjectMemory(workspace, contextWindowFlow.value)
+                        },
+                        projectSkills = workspace?.let { path ->
+                            val skills = RuntimeEnvironment.awaitSettingsGateway().listProjectSkills(path)
+                            renderSkillContext(PromptComposeContext(skills = skills.map {
+                                PromptSkill(it.id, it.name, it.description, it.absoluteDir)
+                            }), byteBudget = (contextWindowFlow.value / 8).coerceIn(0L, 8_192L).toInt())
+                        },
                         planToolName = planDescriptor.wireName.takeIf { plan != null },
-                    ),
+                    ).also { full ->
+                        lastTurnPrompt = TurnPrompt(sessionId, state.snapshot.config.finalSystemPrompt, full)
+                    },
                     thinkingLevel = options.reasoningEffort?.let { ThinkingLevel.fromWire(it.wireValue) },
                     channel = this,
                 )
@@ -595,6 +713,9 @@ class AgentSessionEngine {
                 }
                 if (acceptance != null && toolRegistry.find(acceptanceDescriptor.wireName)?.executor === acceptance) {
                     toolRegistry.remove(acceptanceDescriptor.wireName)
+                }
+                if (team != null && toolRegistry.find(teamDescriptor.wireName)?.executor === team) {
+                    toolRegistry.remove(teamDescriptor.wireName)
                 }
                 val capture = review
                 if (workspace != null && capture != null) withContext(NonCancellable) {
@@ -621,17 +742,21 @@ class AgentSessionEngine {
         } finally {
             activeWorkspacePath = null
             executionMutex.unlock()
+            contextRevision.value += 1
         }
     }.flowOn(Dispatchers.IO)
 
     suspend fun closeSession() {
         Logger.i(LOG_TAG, "close session requested tenantId=$tenantId")
+        automaticCompactionScope.cancel()
+        idleCompactionJob?.cancelAndJoin()
         TerminalSessionPool.closeTenantSessions(tenantId)
         findService<BrowserService>()?.closeOwner(tenantId)
         sessionAssembler.closeSession()
-        automaticCompactionScope.cancel()
+        conversationTeam = null
         automaticCompactionMonitor = null
         prefixComposer.reset()
+        lastTurnPrompt = null
         runtimeState = null
         boundConfigId = ""
         Logger.i(LOG_TAG, "close session done")
@@ -639,9 +764,13 @@ class AgentSessionEngine {
 
     suspend fun resetConversation() {
         Logger.i(LOG_TAG, "reset conversation requested")
+        idleCompactionJob?.cancelAndJoin()
+        lastAutomaticCompactionTrigger = null
         findService<BrowserService>()?.closeOwner(tenantId)
         sessionAssembler.resetConversation()
+        conversationTeam = null
         prefixComposer.reset()
+        lastTurnPrompt = null
         runtimeState = null
         boundConfigId = ""
         Logger.i(LOG_TAG, "reset conversation done")
@@ -649,6 +778,7 @@ class AgentSessionEngine {
 
     suspend fun stopCurrentRound() {
         Logger.i(LOG_TAG, "stop round requested")
+        idleCompactionJob?.cancelAndJoin()
         sessionAssembler.stopCurrentRound()
         Logger.i(LOG_TAG, "stop round done")
     }
@@ -658,18 +788,24 @@ class AgentSessionEngine {
 
     /** Whether the current token estimate has reached the configured automatic-compaction level. */
     fun shouldAutomaticallyCompact(contextTokens: Long, contextWindow: Long): Boolean =
-        Compactor.shouldCompact(contextTokens, contextWindow, compactor.thresholdRatio, contextReplyTokens ?: 4096)
+        Compactor.shouldCompact(
+            contextTokens, contextWindow, compactor.thresholdRatio,
+            RequestContextBudget.reserveReply(contextWindow, contextReplyTokens ?: 4096),
+        )
 
     /**
-     * Build a checkpoint from an immutable history snapshot, then commit it only after the active
-     * turn releases [executionMutex]. This lets summary generation overlap an in-flight response
-     * without mutating the history currently being consumed by the agent loop.
+     * Generate the summary outside [executionMutex] so a new turn can preempt it.
+     * Commit only if the session and its request budget still match the captured snapshot.
      */
     suspend fun compactAutomatically(): Boolean = automaticCompactionMutex.withLock {
+        if (executionMutex.isLocked) return@withLock false
         val session = okia ?: return@withLock false
-        val configId = boundConfigId
+        val state = runtimeState?.takeIf { it.configId == boundConfigId && it.okia === session } ?: return@withLock false
         val originalHistory = session.conversation.value.history.map { it.message }
-        val usedBefore = ContextPruner.prune(originalHistory).messages.sumOf(RequestContextBudget::message)
+        val system = budgetSystemPrompt(session, state.snapshot.config.finalSystemPrompt)
+        val tools = toolRegistry.snapshot().map { it.descriptor }
+        fun measure(history: List<Message>) = RequestContextBudget.count(system, tools, projectedContext(history))
+        val usedBefore = measure(originalHistory)
         val window = contextWindowFlow.value
         if (!shouldAutomaticallyCompact(usedBefore, window)) return@withLock false
 
@@ -680,26 +816,21 @@ class AgentSessionEngine {
             val candidate = compactor.prepare(
                 history = originalHistory,
                 window = window,
-                replyTokens = contextReplyTokens ?: 4096,
+                replyTokens = RequestContextBudget.reserveReply(window, contextReplyTokens ?: 4096),
+                requestOverhead = RequestContextBudget.count(system, tools, emptyList()),
                 generate = ::generateCompactionSummary,
             ) ?: return@withLock false
 
-            executionMutex.lock()
+            val usedAfter = measure(originalHistory + candidate)
+            if (usedAfter >= usedBefore || !executionMutex.tryLock()) return@withLock false
             locked = true
-            if (session !== okia || configId != boundConfigId) return@withLock false
-            val currentHistory = session.conversation.value.history.map { it.message }
-            if (currentHistory != originalHistory) return@withLock false
-            val currentUsed = ContextPruner.prune(currentHistory).messages.sumOf(RequestContextBudget::message)
-            if (!shouldAutomaticallyCompact(currentUsed, contextWindowFlow.value)) return@withLock false
-
+            if (session !== okia || state !== runtimeState || state.configId != boundConfigId ||
+                window != contextWindowFlow.value || tools != toolRegistry.snapshot().map { it.descriptor }
+            ) return@withLock false
+            if (session.conversation.value.history.map { it.message } != originalHistory) return@withLock false
+            currentCoroutineContext().ensureActive()
             session.append(candidate)
-            val payload = ContextPruner.payloadOf(candidate)
-            publishCompaction(
-                ContextCompaction.Phase.Compacted,
-                before = payload?.tokensBefore ?: usedBefore,
-                after = payload?.tokensAfter,
-            )
-            contextRevision.value += 1
+            publishCompaction(ContextCompaction.Phase.Compacted, before = usedBefore, after = usedAfter)
             true
         } catch (cancelled: CancellationException) {
             publishCompaction(ContextCompaction.Phase.Cancelled)
@@ -718,16 +849,22 @@ class AgentSessionEngine {
     }
 
     suspend fun compact(force: Boolean = false): Boolean {
+        idleCompactionJob?.cancelAndJoin()
         if (!executionMutex.tryLock()) return false
         publishCompaction(ContextCompaction.Phase.Running, manual = true)
         try {
             if (runtimeState?.configId != boundConfigId || okia == null) refresh()
             val session = okia ?: return false
             val history = session.conversation.value.history.map { it.message }
-            val used = ContextPruner.prune(history).messages.sumOf(RequestContextBudget::message)
-            if (!force && !shouldAutomaticallyCompact(used, contextWindowFlow.value)) return false
+            val used = estimateContext(draft = "", attachments = 0) ?: return false
+            val window = contextWindowFlow.value
+            if (!force && !shouldAutomaticallyCompact(used, window)) return false
             val candidate = compactor.prepare(
-                history, contextWindowFlow.value, contextReplyTokens ?: 4096, manual = force,
+                history, window, RequestContextBudget.reserveReply(window, contextReplyTokens ?: 4096), manual = force,
+                requestOverhead = RequestContextBudget.count(
+                    budgetSystemPrompt(session, runtimeState?.snapshot?.config?.finalSystemPrompt.orEmpty()),
+                    toolRegistry.snapshot().map { it.descriptor }, emptyList(),
+                ),
                 generate = ::generateCompactionSummary,
             ) ?: return false
             currentCoroutineContext().ensureActive()
@@ -755,10 +892,15 @@ class AgentSessionEngine {
             refresh()
             runtimeState
         } ?: return ""
-        val protocol = state.sessionProtocol ?: LlmProtocol.Default
+        val config = state.snapshot.config
+        val window = contextWindowFlow.value
+        val inputTokens = RequestContextBudget.text(systemPrompt) + RequestContextBudget.text(userPrompt) + 32
+        val remaining = window - inputTokens
+        if (remaining <= 0L) return ""
+        val outputLimit = minOf(remaining, RequestContextBudget.reserveReply(window, config.maxTokens).toLong(), 4096L).toInt()
         return sessionAssembler.generateSummary(
-            protocol = protocol,
-            config = state.snapshot.config,
+            protocol = state.sessionProtocol ?: LlmProtocol.Default,
+            config = config.copy(maxTokens = outputLimit),
             systemPrompt = systemPrompt,
             userPrompt = userPrompt,
         )
@@ -781,15 +923,4 @@ class AgentSessionEngine {
         val sessionProtocol: LlmProtocol?,
         val contextWindowSource: String,
     )
-}
-
-/**
- * 记忆层条目。memories 有内容时优先，否则退回 memoryPrompt。
- * 逻辑原先挂在旧 PromptComposer 的 companion 上；换成分层引擎后引擎只负责渲染，
- * 取数留在宿主侧——引擎不读偏好、不读文件。
- */
-private fun buildMemoryItems(config: RuntimeLlmConfig): List<String> {
-    val memories = config.memories.map(String::trim).filter(String::isNotBlank)
-    if (memories.isNotEmpty()) return memories
-    return listOfNotNull(config.memoryPrompt.trim().takeIf { it.isNotBlank() })
 }

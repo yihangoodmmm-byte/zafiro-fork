@@ -14,17 +14,18 @@ import com.niki914.okia.protocol.RequestSnapshot
 class SerializationHolder(
     initialSnapshot: RequestSnapshot,
     initialHistory: List<Message>,
-    val recoveringContextOverflow: Boolean = false
+    val recoveringContextOverflow: Boolean = false,
+    val continuationPrompt: Message.User? = null
 ) {
 
-    val originalHistory: List<Message> = initialHistory
+    val originalHistory: List<Message> = initialHistory.toList()
 
     // 当前请求输入快照（write 后为改写值）；private set 保持只读暴露
     var snapshot: RequestSnapshot = initialSnapshot
         private set
 
     // 当前历史（write 后为改写值）
-    var history: List<Message> = initialHistory
+    var history: List<Message> = if (continuationPrompt == null) originalHistory else originalHistory + continuationPrompt
         private set
 
     // 最后写入者签名（write 记录）；未写入为 null
@@ -37,7 +38,11 @@ class SerializationHolder(
     var contextCost: Long? = null
         private set
 
-    fun recordContext(cost: Long, checkpoint: Message? = null) {
+    var contextOverflow: Boolean = false
+        private set
+
+    fun recordContext(cost: Long, checkpoint: Message? = null, overflow: Boolean = false) {
+        contextOverflow = overflow
         contextCost = cost
         contextCheckpoint = checkpoint
     }

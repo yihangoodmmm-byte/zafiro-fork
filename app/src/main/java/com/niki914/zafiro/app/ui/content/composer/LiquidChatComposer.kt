@@ -1,5 +1,6 @@
 package com.niki914.zafiro.app.ui.content.composer
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.PaddingValues
@@ -74,6 +75,7 @@ fun LiquidChatComposer(
     modelLabel: String? = null,
     onModelClick: () -> Unit = {},
     inputModifier: Modifier = Modifier,
+    modelSelector: (@Composable () -> Unit)? = null,
 ) {
     val colors = MaterialTheme.colorScheme
     val workspaceTitle = stringResource(R.string.ui_home_workspace_title)
@@ -104,7 +106,9 @@ fun LiquidChatComposer(
     }
     Column(modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            TextButton(
+            if (modelSelector != null) {
+                Box(Modifier.weight(1f)) { modelSelector() }
+            } else TextButton(
                 onClick = onModelClick,
                 enabled = !isGenerating && sendAvailable,
                 modifier = Modifier.weight(1f),

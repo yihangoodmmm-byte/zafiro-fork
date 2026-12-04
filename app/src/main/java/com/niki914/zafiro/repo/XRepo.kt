@@ -108,6 +108,19 @@ object XRepo {
         return appContext ?: context
     }
 
+    internal suspend fun ensureLongTermMemory() {
+        val context = context()
+        writeMutex.withLock { migrateLongTermMemoryLocked(context) }
+    }
+
+    private suspend fun migrateLongTermMemoryLocked(context: Context) {
+        if (store.readJson(context, StoreDescriptorRegistry.LONG_TERM_MEMORY_ID) != "{}") return
+        val legacy = store.readJson(context, StoreDescriptorRegistry.AGENT_MAIN_MEMORY_ID)
+        writeJsonLocked(context, StoreDescriptorRegistry.LONG_TERM_MEMORY_ID,
+            MemorySettingsCodec.encodeMemories(MemorySettingsCodec.parseMemories(legacy), System.currentTimeMillis()))
+        writeJsonLocked(context, StoreDescriptorRegistry.AGENT_MAIN_MEMORY_ID, "{}")
+    }
+
     internal suspend fun readJson(storeId: String): String {
         val startedAtMs = System.currentTimeMillis()
         val json = store.readJson(context(), storeId)
@@ -195,14 +208,13 @@ object XRepo {
                     )
                 ),
             )
-            writeJsonLocked(
-                context,
-                StoreDescriptorRegistry.AGENT_MAIN_MEMORY_ID,
-                MemorySettingsCodec.encodeMemories(
-                    LocalSettingsDefaults.defaultMemories(context),
-                    System.currentTimeMillis()
-                ),
-            )
+            if (store.readJson(context, StoreDescriptorRegistry.LONG_TERM_MEMORY_ID) == "{}") {
+                val legacy = store.readJson(context, StoreDescriptorRegistry.AGENT_MAIN_MEMORY_ID)
+                val entries = MemorySettingsCodec.parseMemories(legacy)
+                writeJsonLocked(context, StoreDescriptorRegistry.LONG_TERM_MEMORY_ID,
+                    MemorySettingsCodec.encodeMemories(entries.ifEmpty { LocalSettingsDefaults.defaultMemories(context) }, System.currentTimeMillis()))
+                writeJsonLocked(context, StoreDescriptorRegistry.AGENT_MAIN_MEMORY_ID, "{}")
+            }
             writeJsonLocked(
                 context,
                 StoreDescriptorRegistry.AGENT_REGISTRY_ID,
@@ -965,17 +977,20 @@ class MemoryApi internal constructor(
     private val repo: XRepo,
 ) {
     suspend fun list(): List<String> {
-        return MemorySettingsCodec.parseMemories(repo.readJson(StoreDescriptorRegistry.AGENT_MAIN_MEMORY_ID))
+        repo.ensureLongTermMemory()
+        return MemorySettingsCodec.parseMemories(repo.readJson(StoreDescriptorRegistry.LONG_TERM_MEMORY_ID))
     }
 
     suspend fun replaceAll(memories: List<String>) {
+        repo.ensureLongTermMemory()
         writeMemories(normalizeMemories(memories))
     }
 
     suspend fun add(value: String) {
+        repo.ensureLongTermMemory()
         val normalizedValue = value.trim()
         if (normalizedValue.isBlank()) return
-        repo.updateJsonOrFalse(StoreDescriptorRegistry.AGENT_MAIN_MEMORY_ID) { json ->
+        repo.updateJsonOrFalse(StoreDescriptorRegistry.LONG_TERM_MEMORY_ID) { json ->
             val current = MemorySettingsCodec.parseMemories(json)
             if (normalizedValue in current) return@updateJsonOrFalse null
             MemorySettingsCodec.encodeMemories(
@@ -986,8 +1001,9 @@ class MemoryApi internal constructor(
     }
 
     suspend fun update(index: Int, value: String) {
+        repo.ensureLongTermMemory()
         val normalizedValue = value.trim()
-        repo.updateJsonOrFalse(StoreDescriptorRegistry.AGENT_MAIN_MEMORY_ID) { json ->
+        repo.updateJsonOrFalse(StoreDescriptorRegistry.LONG_TERM_MEMORY_ID) { json ->
             val current = MemorySettingsCodec.parseMemories(json)
             if (index !in current.indices) return@updateJsonOrFalse null
             val updated = if (normalizedValue.isBlank()) {
@@ -1000,7 +1016,8 @@ class MemoryApi internal constructor(
     }
 
     suspend fun delete(index: Int) {
-        repo.updateJsonOrFalse(StoreDescriptorRegistry.AGENT_MAIN_MEMORY_ID) { json ->
+        repo.ensureLongTermMemory()
+        repo.updateJsonOrFalse(StoreDescriptorRegistry.LONG_TERM_MEMORY_ID) { json ->
             val current = MemorySettingsCodec.parseMemories(json)
             if (index !in current.indices) return@updateJsonOrFalse null
             MemorySettingsCodec.encodeMemories(
@@ -1011,8 +1028,9 @@ class MemoryApi internal constructor(
     }
 
     suspend fun removeByText(oldText: String): MemoryMutationResult {
+        repo.ensureLongTermMemory()
         var result: MemoryMutationResult = MemoryMutationResult.NotFound
-        repo.updateJsonOrFalse(StoreDescriptorRegistry.AGENT_MAIN_MEMORY_ID) { json ->
+        repo.updateJsonOrFalse(StoreDescriptorRegistry.LONG_TERM_MEMORY_ID) { json ->
             val current = MemorySettingsCodec.parseMemories(json)
             val matches = findMatches(current, oldText)
             when {
@@ -1039,10 +1057,11 @@ class MemoryApi internal constructor(
     }
 
     suspend fun replaceByText(oldText: String, newContent: String): MemoryMutationResult {
+        repo.ensureLongTermMemory()
         val normalizedContent = newContent.trim()
         if (normalizedContent.isBlank()) return MemoryMutationResult.NotFound
         var result: MemoryMutationResult = MemoryMutationResult.NotFound
-        repo.updateJsonOrFalse(StoreDescriptorRegistry.AGENT_MAIN_MEMORY_ID) { json ->
+        repo.updateJsonOrFalse(StoreDescriptorRegistry.LONG_TERM_MEMORY_ID) { json ->
             val current = MemorySettingsCodec.parseMemories(json)
             val matches = findMatches(current, oldText)
             when {
@@ -1088,7 +1107,7 @@ class MemoryApi internal constructor(
 
     private suspend fun writeMemories(memories: List<String>) {
         repo.writeJson(
-            StoreDescriptorRegistry.AGENT_MAIN_MEMORY_ID,
+            StoreDescriptorRegistry.LONG_TERM_MEMORY_ID,
             MemorySettingsCodec.encodeMemories(memories, System.currentTimeMillis()),
         )
     }

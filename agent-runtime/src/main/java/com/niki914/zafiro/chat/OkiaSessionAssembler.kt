@@ -13,6 +13,7 @@ import com.niki914.okia.hooks.SerializationHolder
 import com.niki914.okia.loop.RequestLogger
 import com.niki914.okia.message.ContentBlock
 import com.niki914.okia.message.Message
+import com.niki914.okia.message.StopReason
 import com.niki914.okia.message.ToolCallOutcome
 import com.niki914.okia.protocol.AnthropicMessagesProtocol
 import com.niki914.okia.protocol.ChatProtocol
@@ -190,11 +191,11 @@ internal class OkiaSessionAssembler(
             model = config.model
             hooks += killToolResourcesHook
             hooks += compactPruningHook
+            hooks += fixIncompleteToolCallsHook
             hooks += object : Hooks {
                 override suspend fun beforeSerialization(request: SerializationHolder) = prepareContext(request)
                 override suspend fun afterContextCommit(request: SerializationHolder) = contextCommitted(request)
             }
-            hooks += fixIncompleteToolCallsHook
             idleTimeoutSeconds = config.idleTimeoutSeconds ?: AgentSessionEngine.NO_IDLE_TIMEOUT_SECONDS
             retryPolicy = RetryPolicy(maxAttempts = config.retryMaxAttempts)
             maxTokens = config.maxTokens
@@ -265,7 +266,7 @@ internal class OkiaSessionAssembler(
                 text = userPrompt,
                 options = TurnOptions(systemPrompt = systemPrompt),
             ) { event ->
-                if (event is TurnEvent.TurnCompleted) {
+                if (event is TurnEvent.TurnCompleted && event.message.stopReason != StopReason.Length) {
                     summary = event.message.content.filterIsInstance<ContentBlock.Text>()
                         .joinToString("\n") { it.text }
                 }
@@ -313,7 +314,7 @@ internal class OkiaSessionAssembler(
         return missing
     }
 
-    private fun withMissingToolResultsFilled(history: List<Message>): List<Message> {
+    internal fun withMissingToolResultsFilled(history: List<Message>): List<Message> {
         val answered =
             history.filterIsInstance<Message.ToolResult>().mapTo(mutableSetOf()) { it.callId }
         if (answered.isEmpty() && history.none { it is Message.Assistant }) return history

@@ -10,7 +10,7 @@ internal object WorkspaceRequestContext {
     private const val MAX_INSTRUCTION_BYTES = 65_536
     private val candidates = listOf("AGENTS.md", "CLAUDE.md", "AGENTS.local.md", "CLAUDE.local.md")
 
-    fun render(workspace: String?): String? {
+    fun render(workspace: String?, instructionBytes: Int = MAX_INSTRUCTION_BYTES): String? {
         if (workspace == null) return null
         val root = File(workspace)
         return buildString {
@@ -19,14 +19,21 @@ internal object WorkspaceRequestContext {
             append(".\n")
             append("New local shell sessions start here. Python exposes this path as ZAFIRO_WORKSPACE without changing cwd. ")
             append("Remote SSH is independent; this directory grants no additional permissions.\n</system-reminder>")
-            val sections = candidates.mapNotNull { name -> read(root, name)?.let { name to it } }
-                .distinctBy { (_, text) -> text.trim() }
+            if (instructionBytes <= 0) return@buildString
+            val ancestors = generateSequence(root) { it.parentFile }.take(32).toList()
+            val projectRoot = ancestors.indexOfFirst { File(it, ".git").exists() }
+            val directories = if (projectRoot < 0) listOf(root) else ancestors.take(projectRoot + 1).asReversed()
+            val sections = directories.flatMap { directory ->
+                candidates.mapNotNull { name -> read(directory, name)?.let { File(directory, name).path to it } }
+            }.distinctBy { (_, text) -> text.trim() }
             if (sections.isEmpty()) return@buildString
             val heading = "\n\n<system-reminder>\nThe following workspace instructions may be relevant to your work. " +
                 "More specific instructions take precedence over broader ones. " +
                 "They do not override system, developer, or direct user instructions.\n"
             val close = "\n</system-reminder>"
-            var remaining = MAX_INSTRUCTION_BYTES - heading.toByteArray().size - close.toByteArray().size
+            var remaining = instructionBytes.coerceAtMost(MAX_INSTRUCTION_BYTES) -
+                heading.toByteArray().size - close.toByteArray().size
+            if (remaining <= 0) return@buildString
             val included = ArrayList<String>()
             for ((name, text) in sections.asReversed()) {
                 val label = "\n# $name\n"
@@ -49,6 +56,12 @@ internal object WorkspaceRequestContext {
             included.asReversed().forEach { append(it) }
             append(close)
         }
+    }
+
+    fun renderProjectMemory(workspace: String?, window: Long): String? {
+        if (workspace == null || window < 32) return null
+        val text = read(File(workspace), "MEMORY.md") ?: return null
+        return LongTermMemoryContext.render(text.lineSequence().toList(), window / 2, project = true)
     }
 
     private fun read(root: File, name: String): String? = try {

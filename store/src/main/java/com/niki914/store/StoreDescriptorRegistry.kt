@@ -9,6 +9,7 @@ object StoreDescriptorRegistry {
     const val LLM_MODEL_FACTS_ID = "llm.model_facts"
     const val OPENROUTER_CATALOG_ID = "llm.openrouter_catalog"
     const val AGENT_MAIN_MEMORY_ID = "agent.main.memory"
+    const val LONG_TERM_MEMORY_ID = "memory.long_term"
     const val TOOLS_BUILTIN_ID = "tools.builtin"
     const val TOOLS_PY_ID = "tools.py"
     const val TOOLS_MCP_SERVERS_ID = "tools.mcp.servers"
@@ -42,6 +43,7 @@ object StoreDescriptorRegistry {
             "settings/agents/main/memory.json",
             """{"memories":[]}"""
         ),
+        StoreDescriptor(LONG_TERM_MEMORY_ID, "memory/global.json", "{}"),
         StoreDescriptor(
             TOOLS_BUILTIN_ID,
             "settings/tools/builtin_tools.json",

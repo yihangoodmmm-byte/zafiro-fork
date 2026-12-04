@@ -142,11 +142,14 @@ internal class RealAgentLoop : AgentLoop {
                 (toolCalls.isNotEmpty() || assistant.content.any { it is ContentBlock.Text && it.text.isNotBlank() })
             ) {
                 continuationsLeft--
-                if (toolCalls.isEmpty()) {
-                    continuationPrompt = Message.User(listOf(ContentBlock.Text(
-                        "Continue your answer from where it was cut off. Do not repeat the earlier text.",
-                    )))
-                }
+                continuationPrompt = Message.User(listOf(ContentBlock.Text(
+                    if (toolCalls.isEmpty()) {
+                        "Continue your answer from where it was cut off. Do not repeat the earlier text."
+                    } else {
+                        "The previous tool calls were interrupted and did not run. Continue from where you stopped. " +
+                            "Do not repeat earlier text. Reissue any tool call you still need with complete arguments."
+                    },
+                )))
                 continue
             }
 
@@ -223,12 +226,21 @@ internal class RealAgentLoop : AgentLoop {
                 val serializationHolder = SerializationHolder(
                     request.snapshot.copy(
                         tools = request.toolRegistry.snapshot().map { it.descriptor }),
-                    if (continuationPrompt == null) history else history + continuationPrompt,
+                    history,
                     recoveringContextOverflow = overflowAttempt,
+                    continuationPrompt = continuationPrompt,
                 )
                 hookStep(request, onEvent, "beforeSerialization") {
                     it.beforeSerialization(serializationHolder)
                 }?.let { return SegmentOutcome.Finished(it) }
+                if (serializationHolder.contextOverflow) {
+                    return SegmentOutcome.Finished(
+                        fail(request, onEvent, state, LLMError(
+                            LLMErrorCode.ContextOverflow,
+                            "The request does not fit in the configured context window.",
+                        ))
+                    )
+                }
                 // 历史快照：toList() 防御——history 是 loop 内部累积的可变列表，
                 // 本轮之后会追加产出（commit），协议层/测试 fake 不得看到事后修改
                 val built = request.protocolMapper.buildRequest(
@@ -333,7 +345,8 @@ internal class RealAgentLoop : AgentLoop {
                             val delay = turnPolicy!!.delayMs(turnAttempt)
                             onEvent(
                                 TurnEvent.RetryScheduled(
-                                    turnAttempt, turnMax, delay, "stream ${e.error.code.name}"
+                                    turnAttempt, turnMax, delay, "stream ${e.error.code.name}",
+                                    discardedTextChars = state.partialContent().filterIsInstance<ContentBlock.Text>().sumOf { it.text.length },
                                 )
                             )
                             delay(delay)
@@ -689,6 +702,7 @@ internal class RealAgentLoop : AgentLoop {
                 when (event.stopReason) {
                     null, StopReason.Stop, StopReason.Length, StopReason.ToolUse -> {
                         flushBlocks(state, onEvent)
+                        if (event.stopReason == StopReason.Length) closeTruncatedToolCalls(state)
                         throw StreamCompleted(buildFinalAssistant(state))
                     }
 
@@ -715,6 +729,23 @@ internal class RealAgentLoop : AgentLoop {
                 )
             )
         }
+    }
+
+    private fun closeTruncatedToolCalls(state: StreamState) {
+        val recorded = mutableSetOf<String>()
+        for ((index, block) in state.blocks.withIndex()) {
+            if (block is ContentBlock.ToolCall) {
+                // Truncated JSON is not replayable on protocols that require an argument object.
+                state.blocks[index] = block.copy(argumentsJson = "{}")
+                recorded += block.id
+            }
+        }
+        for (pending in state.pendingToolCalls) {
+            if (pending.id.isNotBlank() && pending.name.isNotBlank() && recorded.add(pending.id)) {
+                state.blocks += ContentBlock.ToolCall(pending.id, pending.name, "{}")
+            }
+        }
+        state.pendingToolCalls.clear()
     }
 
     // ── 工具执行段落（Phase 1 准备 → Phase 2 并发执行 → Phase 3 保序提交） ──

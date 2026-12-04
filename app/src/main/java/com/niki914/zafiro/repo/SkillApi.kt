@@ -25,6 +25,29 @@ class SkillApi internal constructor(
         return repository().load(id)
     }
 
+    suspend fun listProjectSkills(workspace: String): List<RuntimeSkillMetadata> = withContext(Dispatchers.IO) {
+        projectRepositories(workspace).flatMap { (prefix, repository) ->
+            repository.listEnabled(limit = 64).map { it.copy(id = prefix + it.id) }
+        }.distinctBy { it.absolutePath }.take(64)
+    }
+
+    suspend fun loadProjectSkill(workspace: String, id: String): RuntimeLoadedSkill? = withContext(Dispatchers.IO) {
+        val entry = listProjectSkills(workspace).firstOrNull { it.id == id } ?: return@withContext null
+        val source = projectRepositories(workspace).firstOrNull { id.startsWith(it.first) } ?: return@withContext null
+        source.second.load(id.removePrefix(source.first))?.takeIf { it.enabled && it.absolutePath == entry.absolutePath }
+            ?.copy(id = id)
+    }
+
+    private fun projectRepositories(workspace: String): List<Pair<String, SkillFileRepository>> {
+        val root = File(workspace).canonicalFile
+        return listOf(".agents/skills", ".claude/skills").mapIndexedNotNull { index, path ->
+            val directory = File(root, path)
+            val canonical = directory.canonicalFile
+            if (!directory.isDirectory || !canonical.path.startsWith(root.path + File.separator)) null
+            else "project-$index/" to SkillFileRepository(canonical)
+        }
+    }
+
     suspend fun saveContent(id: String, content: String): RuntimeSkillValidation? {
         return repository().saveContent(id, content)
     }
