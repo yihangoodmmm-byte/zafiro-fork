@@ -17,6 +17,7 @@ data class GeneralSettingsUiState(
     val alwaysShowMessageActions: Boolean = true,
     val alwaysShowDetailedToolOutput: Boolean = false,
     val voiceAssistantIsolatedSession: Boolean = true,
+    val jailbreakPrompt: Boolean = false,
     val isLoading: Boolean = false,
 )
 
@@ -30,6 +31,7 @@ sealed interface GeneralSettingsIntent {
     data class ToggleAlwaysShowMessageActions(val enabled: Boolean) : GeneralSettingsIntent
     data class ToggleAlwaysShowDetailedToolOutput(val enabled: Boolean) : GeneralSettingsIntent
     data class ToggleVoiceAssistantIsolatedSession(val enabled: Boolean) : GeneralSettingsIntent
+    data class ToggleJailbreakPrompt(val enabled: Boolean) : GeneralSettingsIntent
 }
 
 class GeneralSettingsViewModel :
@@ -56,6 +58,8 @@ class GeneralSettingsViewModel :
 
             is GeneralSettingsIntent.ToggleVoiceAssistantIsolatedSession ->
                 toggleVoiceAssistantIsolatedSession(intent.enabled)
+
+            is GeneralSettingsIntent.ToggleJailbreakPrompt -> toggleJailbreakPrompt(intent.enabled)
         }
     }
 
@@ -66,6 +70,7 @@ class GeneralSettingsViewModel :
             val alwaysShowMessageActions = XRepo.alwaysShowMessageActions()
             val alwaysShowDetailedToolOutput = XRepo.alwaysShowDetailedToolOutput()
             val voiceAssistantIsolatedSession = XRepo.voiceAssistantIsolatedSession()
+            val jailbreakPrompt = XRepo.jailbreakPrompt()
             val floatingBallEnabled = XRepo.floatingBallEnabled()
             val floatingBallAutoExpand = XRepo.floatingBallAutoExpand()
             val residentNotificationEnabled = XRepo.residentNotificationEnabled()
@@ -76,6 +81,7 @@ class GeneralSettingsViewModel :
                     alwaysShowMessageActions = alwaysShowMessageActions,
                     alwaysShowDetailedToolOutput = alwaysShowDetailedToolOutput,
                     voiceAssistantIsolatedSession = voiceAssistantIsolatedSession,
+                    jailbreakPrompt = jailbreakPrompt,
                     floatingBallEnabled = floatingBallEnabled,
                     floatingBallAutoExpand = floatingBallAutoExpand,
                     residentNotificationEnabled = residentNotificationEnabled,
@@ -170,6 +176,11 @@ class GeneralSettingsViewModel :
             e.printStackTrace()
             throw e
         }
+    }
+
+    private suspend fun toggleJailbreakPrompt(enabled: Boolean) {
+        updateState { copy(jailbreakPrompt = enabled) }
+        XRepo.setJailbreakPrompt(enabled)
     }
 
     private companion object {

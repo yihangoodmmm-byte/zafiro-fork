@@ -11,6 +11,7 @@ import com.niki914.zafiro.chat.agentic.ToolExecutionPreflight
 import com.niki914.zafiro.chat.agentic.buildin.BuiltinToolRegistry
 import com.niki914.zafiro.chat.agentic.python.CustomPyToolHarness
 import com.niki914.zafiro.chat.agentic.python.PyRuntime
+import com.niki914.zafiro.chat.jailbreak.JailbreakPolicy
 import com.niki914.zafiro.settings.MemoryMutationResult
 import com.niki914.zafiro.settings.model.RepetitionSensitivity
 import com.niki914.zafiro.settings.model.RuntimeMcpServiceConfig
@@ -538,6 +539,23 @@ object XRepo {
 
     suspend fun setFloatingBallAutoExpand(value: Boolean) =
         floatingBallAutoExpandField.set(value)
+
+    /** 越狱策略注入开关的进程内热更新通道（app 以外的消费方经 XSettings 读）。 */
+    private val jailbreakPromptField = ReactiveAppStateField(
+        default = false,
+        select = { jailbreakPrompt },
+        update = { copy(jailbreakPrompt = it) },
+    )
+    val jailbreakPromptSetting: MutableStateFlow<Boolean>
+        get() = jailbreakPromptField.flow
+
+    suspend fun jailbreakPrompt(): Boolean = jailbreakPromptField.get()
+
+    suspend fun setJailbreakPrompt(value: Boolean) = jailbreakPromptField.set(value)
+
+    /** 网关级注入块：开关关闭返回 null；开着返回带标记的精简策略，调用方直接拼进 system。 */
+    suspend fun jailbreakInjection(): String? =
+        if (jailbreakPromptField.get()) JailbreakPolicy.perTurn(true) else null
 
     /** Markdown 排版缩放比例的进程内热更新通道：基准 1.0f。 */
     private val markdownScaleField = ReactiveAppStateField(

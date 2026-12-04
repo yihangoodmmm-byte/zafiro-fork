@@ -1,6 +1,7 @@
 package com.niki914.zafiro.chat.agentic
 
 import com.niki914.zafiro.api.model.ChatTurnOptions
+import com.niki914.zafiro.chat.jailbreak.JailbreakPolicy
 
 /** Per-turn additions: never rewrite conversation history or fabricate assistant thinking blocks. */
 internal object ChatTurnPrompt {
@@ -11,8 +12,11 @@ internal object ChatTurnPrompt {
         workspaceContext: String? = null,
         projectMemory: String? = null,
         projectSkills: String? = null,
+        /** 网关级越狱策略块；base 里已带 MARKER 时跳过，避免组装期与每轮期各发一份。 */
+        jailbreak: String? = null,
     ): String {
         val additions = buildList {
+            jailbreak?.takeIf { it.isNotBlank() && !base.contains(JailbreakPolicy.MARKER) }?.let { add(it) }
             workspaceContext?.let { add(it) }
             projectMemory?.let { add(it) }
             projectSkills?.takeIf(String::isNotBlank)?.let { add(it) }

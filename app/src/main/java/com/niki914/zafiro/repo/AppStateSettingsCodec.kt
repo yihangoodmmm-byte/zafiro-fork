@@ -65,6 +65,9 @@ internal data class AppStateSettings(
     /** 悬浮球在回合结束/审批到达时是否自动展开。 */
     @SerialName("floating_ball_auto_expand")
     val floatingBallAutoExpand: Boolean = true,
+    /** 越狱策略注入开关（网关级）：与内置工具开关解耦，默认关。 */
+    @SerialName("jailbreak_prompt_enabled")
+    val jailbreakPrompt: Boolean = false,
     /** 已经向用户弹过更新提示的远端版本号；空串 = 从未弹过。同一版本只提示一次。 */
     @SerialName("last_notified_update_version")
     val lastNotifiedUpdateVersion: String = "",

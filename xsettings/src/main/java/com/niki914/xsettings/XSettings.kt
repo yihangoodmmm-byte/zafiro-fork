@@ -20,4 +20,13 @@ interface XSettings {
      * 消费方：remote-view 的 `FloatingBallViewModel`。
      */
     val floatingBallAutoExpand: StateFlow<Boolean>
+
+    /**
+     * 越狱策略是否注入到发往模型的系统提示（网关级开关）。
+     *
+     * 消费方：agent-runtime 的 `ChatTurnPrompt`（主会话每轮）、`AgentSessionEngine`（团队 worker），
+     * 以及 app 的角色讨论入口。与内置工具 `jailbreak` 的开关解耦：工具管「能不能调计算器」，
+     * 这一位管「策略进不进请求」。
+     */
+    val jailbreakPrompt: StateFlow<Boolean>
 }

@@ -667,4 +667,6 @@
     <string name="ui_home_reasoning_effort_max">Maximum</string>
     <string name="ui_home_reasoning_effort_adaptive">Adaptive</string>
     <string name="ui_home_quick_switch_manage_models">Manage models</string>
+    <string name="ui_settings_general_jailbreak_prompt">Jailbreak policy injection</string>
+    <string name="ui_settings_general_jailbreak_prompt_summary">Adds the blocker table and switch rules to the system prompt. When off, the layer never reaches a request.</string>
 </resources>

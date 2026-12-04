@@ -170,4 +170,6 @@ class XRepoRuntimeGateway(
     override suspend fun listExecutionRules(): List<RuntimeExecutionRule> {
         return repo.executionRules.list()
     }
+
+    override suspend fun isJailbreakPromptEnabled(): Boolean = repo.jailbreakPrompt()
 }

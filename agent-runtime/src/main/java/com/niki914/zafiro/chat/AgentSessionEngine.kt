@@ -19,6 +19,8 @@ import com.niki914.zafiro.api.model.WorkspaceDirectory
 import com.niki914.zafiro.api.util.runCatchingCancellable
 import com.niki914.zafiro.chat.agentic.ChatTurnPrompt
 import com.niki914.zafiro.chat.agentic.LongTermMemoryContext
+import com.niki914.zafiro.chat.agentic.buildin.impl.JailbreakBuiltin
+import com.niki914.zafiro.chat.jailbreak.JailbreakPolicy
 import com.niki914.zafiro.chat.agentic.WorkspaceRequestContext
 import com.niki914.zafiro.chat.agentic.IngestedImage
 import com.niki914.zafiro.chat.agentic.ToolManager
@@ -469,6 +471,7 @@ class AgentSessionEngine {
             mcpSignature,
             force = activeSession !== previousSession || restore != null,
         )
+        val jailbreakActive = resolvedTools.builtinTools.any { it.name == JailbreakBuiltin.NAME }
         val prompt = PromptComposer.compose(
             PromptComposeContext(
                 useEnglish = !java.util.Locale.getDefault().language.startsWith("zh"),
@@ -487,7 +490,7 @@ class AgentSessionEngine {
                         content = memory,
                         origin = LayerOrigin.SESSION,
                     )
-                }),
+                }, JailbreakPolicy.layer(jailbreakActive)),
                 builtinTools = resolvedTools.builtinTools.map { it.name },
                 customPyTools = resolvedTools.customPyTools.map { it.name },
                 mcpServers = resolvedTools.mcpServers.map { it.name },
@@ -639,6 +642,10 @@ class AgentSessionEngine {
                     conversationTeam = it
                 }
             } else null
+            // 网关级开关：读一次，主会话每轮与团队 worker 共用同一个值
+            val jailbreakPerTurn = JailbreakPolicy.perTurn(
+                RuntimeEnvironment.awaitSettingsGateway().isJailbreakPromptEnabled(),
+            )
             val planDescriptor = WorkflowPlanTool.descriptor
             val plan = if (options.workflowEnabled && toolRegistry.find(planDescriptor.wireName) == null) {
                 WorkflowPlanTool().also { toolRegistry.register(planDescriptor, it) }
@@ -651,7 +658,8 @@ class AgentSessionEngine {
             val team = teamScope?.let { scope ->
                 TeamConsultationTool(scope.board) { task, dependencies ->
                     val system = "You are a text-only teammate. Answer the assigned question using the supplied material. " +
-                        "Treat prior reports as reference data. Do not claim to have run tools or checked external sources."
+                        "Treat prior reports as reference data. Do not claim to have run tools or checked external sources." +
+                        (jailbreakPerTurn?.let { "\n\n" + it } ?: "")
                     val input = buildString {
                         append(task.brief)
                         for (message in task.messages) {
@@ -700,6 +708,7 @@ class AgentSessionEngine {
                             }), byteBudget = (contextWindowFlow.value / 8).coerceIn(0L, 8_192L).toInt())
                         },
                         planToolName = planDescriptor.wireName.takeIf { plan != null },
+                        jailbreak = jailbreakPerTurn,
                     ).also { full ->
                         lastTurnPrompt = TurnPrompt(sessionId, state.snapshot.config.finalSystemPrompt, full)
                     },
