@@ -669,4 +669,6 @@
     <string name="ui_home_quick_switch_manage_models">Manage models</string>
     <string name="ui_settings_general_jailbreak_prompt">Jailbreak policy injection</string>
     <string name="ui_settings_general_jailbreak_prompt_summary">Adds the blocker table and switch rules to the system prompt. When off, the layer never reaches a request.</string>
+    <string name="tool_group_jailbreak">Jailbreak channel</string>
+    <string name="tool_group_jailbreak_summary">Blocker classification, payload rendering and hand-switch routing</string>
 </resources>

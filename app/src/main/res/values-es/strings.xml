@@ -667,4 +667,6 @@
     <string name="ui_home_workspace_pick">Elegir y vincular carpeta</string>
     <string name="ui_home_workspace_title">Espacio de trabajo</string>
     <string name="ui_home_workspace_unavailable">La carpeta no se puede leer o se ha movido. Vuelve a vincularla o desvincúlala.</string>
+    <string name="tool_group_jailbreak">Canal de jailbreak</string>
+    <string name="tool_group_jailbreak_summary">Clasificación de bloqueos, renderizado de payloads y enrutado de relevos</string>
 </resources>

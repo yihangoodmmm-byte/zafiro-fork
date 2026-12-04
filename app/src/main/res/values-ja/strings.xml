@@ -666,4 +666,6 @@
     <string name="ui_home_workspace_pick">フォルダーを選んで紐付ける</string>
     <string name="ui_home_workspace_title">ワークスペース</string>
     <string name="ui_home_workspace_unavailable">ワークスペースのフォルダーを読み取れないか、移動されています。再紐付けするか解除してください。</string>
+    <string name="tool_group_jailbreak">ジェイルブレイク経路</string>
+    <string name="tool_group_jailbreak_summary">ブロック判定とペイロード描画と手替えの経路</string>
 </resources>

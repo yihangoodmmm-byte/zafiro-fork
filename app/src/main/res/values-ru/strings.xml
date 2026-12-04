@@ -620,4 +620,6 @@
     <string name="ui_home_workspace_pick">Выбрать и привязать папку</string>
     <string name="ui_home_workspace_title">Рабочая область</string>
     <string name="ui_home_workspace_unavailable">Папка недоступна для чтения или перемещена. Привяжите заново или отвяжите.</string>
+    <string name="tool_group_jailbreak">Канал обхода</string>
+    <string name="tool_group_jailbreak_summary">Классификация блокировок, рендер payload и маршрутизация смены приёма</string>
 </resources>

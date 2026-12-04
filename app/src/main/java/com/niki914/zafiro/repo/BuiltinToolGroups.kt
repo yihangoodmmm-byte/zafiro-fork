@@ -49,6 +49,13 @@ object BuiltinToolGroups {
             members = listOf("open_uri", "launch_app", "find_installed_apps", "notify"),
         ),
         BuiltinToolGroup(
+            id = "jailbreak",
+            titleRes = R.string.tool_group_jailbreak,
+            summaryRes = R.string.tool_group_jailbreak_summary,
+            mode = BuiltinToolGroupMode.PER_TOOL,
+            members = listOf("jailbreak"),
+        ),
+        BuiltinToolGroup(
             id = "screen_operation",
             titleRes = R.string.tool_group_screen_operation,
             summaryRes = R.string.tool_group_screen_operation_summary,

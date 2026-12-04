@@ -651,4 +651,6 @@
     <string name="ui_home_workspace_pick">選擇並綁定目錄</string>
     <string name="ui_home_workspace_title">工作區</string>
     <string name="ui_home_workspace_unavailable">工作區目錄無法讀取或已移動。請重新綁定或解除綁定。</string>
+    <string name="tool_group_jailbreak">越獄通道</string>
+    <string name="tool_group_jailbreak_summary">擋點判定、載荷渲染與換手路由</string>
 </resources>

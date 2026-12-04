@@ -668,4 +668,6 @@
     <string name="ui_home_quick_switch_manage_models">管理模型</string>
     <string name="ui_settings_general_jailbreak_prompt">越狱策略注入</string>
     <string name="ui_settings_general_jailbreak_prompt_summary">在发往模型的系统提示里加入挡点表与换手规则。关掉后该层不再进入请求</string>
+    <string name="tool_group_jailbreak">越狱通道</string>
+    <string name="tool_group_jailbreak_summary">挡点判定、载荷渲染与换手路由</string>
 </resources>
