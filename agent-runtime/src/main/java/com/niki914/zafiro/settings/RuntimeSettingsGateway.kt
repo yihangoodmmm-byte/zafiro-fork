@@ -58,4 +58,10 @@ interface RuntimeSettingsGateway {
     ): RuntimeToolValidation?
 
     suspend fun listExecutionRules(): List<RuntimeExecutionRule>
+
+    /**
+     * 越狱策略是否注入系统提示。默认关：实现方不接这一位时，通道整体按关闭处理，
+     * 不会因为某个宿主没实现而意外把策略送进请求。
+     */
+    suspend fun isJailbreakPromptEnabled(): Boolean = false
 }

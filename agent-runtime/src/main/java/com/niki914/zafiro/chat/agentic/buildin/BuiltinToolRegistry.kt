@@ -2,6 +2,7 @@ package com.niki914.zafiro.chat.agentic.buildin
 
 import com.niki914.zafiro.chat.agentic.buildin.impl.BrowserBuiltin
 import com.niki914.zafiro.chat.agentic.buildin.impl.ExecutePythonBuiltin
+import com.niki914.zafiro.chat.agentic.buildin.impl.JailbreakBuiltin
 import com.niki914.zafiro.chat.agentic.buildin.impl.FindInstalledAppsBuiltin
 import com.niki914.zafiro.chat.agentic.buildin.impl.LaunchAppBuiltin
 import com.niki914.zafiro.chat.agentic.buildin.impl.LoadSkillBuiltin
@@ -39,6 +40,7 @@ class BuiltinToolRegistry(
                 NotifyBuiltin(),
                 OpenUriBuiltin(),
                 LoadSkillBuiltin(),
+                JailbreakBuiltin(),
                 ShellBuiltin(),
                 SshBuiltin(),
                 FindInstalledAppsBuiltin(),

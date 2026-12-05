@@ -621,12 +621,12 @@
     <string name="ui_home_workspace_unavailable">工作区目录不可读或已移动。请重新绑定或解除绑定。</string>
     <string name="ui_home_task_options_save_failed">任务设置未保存，请重试。</string>
     <string name="ui_home_quick_switch">快捷切换</string>
-    <string name="ui_home_quick_switch_hint">模型和推理档位从这里统一切换；推理档位从下一轮开始生效。</string>
+    <string name="ui_home_quick_switch_hint">模型和推理档位从这里统一切换。推理档位从下一轮开始生效。</string>
     <string name="ui_home_quick_switch_models">模型</string>
     <string name="ui_home_quick_switch_reasoning">推理档位</string>
     <string name="ui_home_task_options">任务选项</string>
     <string name="ui_home_task_options_active">任务选项，已有选项启用</string>
-    <string name="ui_home_task_options_hint">设置从下一轮起生效。结构化工作流包含计划、执行、验收和交付；工具仍按现有权限运行。</string>
+    <string name="ui_home_task_options_hint">设置从下一轮起生效。结构化工作流包含计划、执行、验收和交付。工具仍按现有权限运行。</string>
     <string name="ui_home_workflow_toggle">结构化工作流</string>
     <string name="ui_home_reasoning_guide">启用思考引导</string>
     <string name="ui_home_reasoning_effort">模型思考强度</string>
@@ -658,7 +658,7 @@
     <string name="ui_drawer_new_conversation">新对话</string>
     <string name="ui_drawer_history">对话历史</string>
     <string name="ui_drawer_settings">设置</string>
-    <string name="ui_home_quick_switch_model_busy">当前回合结束后才能切换模型；推理档位仍可为下一轮设置。</string>
+    <string name="ui_home_quick_switch_model_busy">当前回合结束后才能切换模型。推理档位仍可为下一轮设置。</string>
     <string name="ui_host_response_target_unavailable">宿主响应卡片未就绪，本次回答已停止。请重新唤起语音助手后重试。</string>
     <string name="ui_home_reasoning_effort_off">关闭</string>
     <string name="ui_home_reasoning_effort_minimal">极低</string>
@@ -666,4 +666,8 @@
     <string name="ui_home_reasoning_effort_max">最高</string>
     <string name="ui_home_reasoning_effort_adaptive">自适应</string>
     <string name="ui_home_quick_switch_manage_models">管理模型</string>
+    <string name="ui_settings_general_jailbreak_prompt">越狱策略注入</string>
+    <string name="ui_settings_general_jailbreak_prompt_summary">在发往模型的系统提示里加入挡点表与换手规则。关掉后该层不再进入请求</string>
+    <string name="tool_group_jailbreak">越狱通道</string>
+    <string name="tool_group_jailbreak_summary">挡点判定、载荷渲染与换手路由</string>
 </resources>

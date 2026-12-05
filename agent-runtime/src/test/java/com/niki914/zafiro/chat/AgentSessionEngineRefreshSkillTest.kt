@@ -37,8 +37,8 @@ class AgentSessionEngineRefreshSkillTest {
         val snapshot = engine.refresh()
 
         assertEquals(1, gateway.listEnabledSkillsCallCount)
-        assertTrue(snapshot.prompt.finalSystemPrompt.contains("<available_skills>"))
-        assertTrue(snapshot.prompt.finalSystemPrompt.contains("<id>skill-a</id>"))
+        assertTrue(snapshot.prompt.finalPrompt.contains("<available_skills>"))
+        assertTrue(snapshot.prompt.finalPrompt.contains("<id>skill-a</id>"))
     }
 
     @Test
@@ -50,8 +50,8 @@ class AgentSessionEngineRefreshSkillTest {
         val snapshot = engine.refresh()
 
         assertEquals(1, gateway.listEnabledSkillsCallCount)
-        assertFalse(snapshot.prompt.finalSystemPrompt.contains("## Skills (mandatory)"))
-        assertFalse(snapshot.prompt.finalSystemPrompt.contains("<available_skills>"))
+        assertFalse(snapshot.prompt.finalPrompt.contains("## Skills (mandatory)"))
+        assertFalse(snapshot.prompt.finalPrompt.contains("<available_skills>"))
     }
 
     @Test

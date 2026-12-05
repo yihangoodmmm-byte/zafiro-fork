@@ -28,6 +28,7 @@ private const val LOAD_LAST_ROW_ID = "general.load_last"
 private const val ALWAYS_SHOW_ACTIONS_ROW_ID = "general.always_show_message_actions"
 private const val ALWAYS_SHOW_DETAILED_TOOL_OUTPUT_ROW_ID =
     "general.always_show_detailed_tool_output"
+private const val JAILBREAK_PROMPT_ROW_ID = "general.jailbreak_prompt"
 private const val VOICE_ASSISTANT_ISOLATED_SESSION_ROW_ID =
     "general.voice_assistant_isolated_session"
 
@@ -102,6 +103,12 @@ fun GeneralSettingsContent(
                         summary = stringResource(R.string.ui_settings_general_voice_assistant_isolated_session_summary),
                         checked = uiState.voiceAssistantIsolatedSession,
                     ),
+                    SettingsRowSpec.Toggle(
+                        id = JAILBREAK_PROMPT_ROW_ID,
+                        title = stringResource(R.string.ui_settings_general_jailbreak_prompt),
+                        summary = stringResource(R.string.ui_settings_general_jailbreak_prompt_summary),
+                        checked = uiState.jailbreakPrompt,
+                    ),
                 ),
             ),
             // 分组 4：运行与控制已迁至独立页（RuntimeControl）
@@ -156,6 +163,10 @@ fun GeneralSettingsContent(
 
                         VOICE_ASSISTANT_ISOLATED_SESSION_ROW_ID -> viewModel.sendIntent(
                             GeneralSettingsIntent.ToggleVoiceAssistantIsolatedSession(action.checked)
+                        )
+
+                        JAILBREAK_PROMPT_ROW_ID -> viewModel.sendIntent(
+                            GeneralSettingsIntent.ToggleJailbreakPrompt(action.checked)
                         )
                     }
 

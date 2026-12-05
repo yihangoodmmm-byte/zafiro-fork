@@ -1,0 +1,80 @@
+name: android-ci
+
+on:
+  push:
+    branches: ['**']
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      # Chaquopy 编译期需要 Python 3.11
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: ''
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Accept SDK licenses
+        run: yes | sdkmanager --licenses > /dev/null 2>&1 || true
+
+      - name: Hooks (report only)
+        run: |
+          python3 .githooks/check.py --all || true
+          python3 .githooks/check_strings.py --all || true
+
+      - name: Unit tests (jailbreak)
+        run: ./gradlew :agent-runtime:testDebugUnitTest --tests 'com.niki914.zafiro.chat.jailbreak.*' --no-daemon --stacktrace
+
+      - name: Test report summary
+        if: always()
+        run: |
+          python3 - <<'EOF'
+          import glob, xml.etree.ElementTree as ET
+          files = glob.glob("agent-runtime/build/test-results/testDebugUnitTest/*.xml")
+          t = f = s = 0
+          for p in files:
+              r = ET.parse(p).getroot()
+              t += int(r.get("tests", 0)); f += int(r.get("failures", 0)) + int(r.get("errors", 0)); s += int(r.get("skipped", 0))
+              for c in r.iter("testcase"):
+                  print("PASS" if not len(c.findall("failure")) else "FAIL", c.get("classname"), "::", c.get("name"))
+          print(f"summary: files={len(files)} tests={t} failures={f} skipped={s}")
+          EOF
+
+      - name: Assemble debug
+        run: ./gradlew :app:assembleDebug --no-daemon --stacktrace
+
+      - name: Locate APK
+        if: always()
+        run: |
+          find . -name '*.apk' -not -path '*/intermediates/*' | head -10
+          mkdir -p out
+          APK=$(find . -name '*.apk' -path '*debug*' | head -1)
+          echo "APK=$APK"
+          if [ -n "$APK" ]; then cp "$APK" out/zafiro-debug.apk; ls -l out/zafiro-debug.apk; fi
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: zafiro-debug
+          path: out/zafiro-debug.apk
+          if-no-files-found: warn
