@@ -14,7 +14,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
-import com.niki914.uikit.infra.LocalScreenBackdrop
+import com.niki914.uikit.base.theme.LocalAppearancePrefs
 import com.niki914.uikit.infra.shape.G2CardShape
 
 /**
@@ -24,6 +24,11 @@ import com.niki914.uikit.infra.shape.G2CardShape
  *
  * 卡片本身 clip 成圆角，方便子项（如 `SettingNavigationItem`）在按压渐变时
  * 不会溢出圆角边界。
+ *
+ * 玻璃质感只用不透明度实现，不走 backdrop：
+ * 卡片自身就在 `LiquidScreen` 的 contentBackdrop 图层里，若再 drawBackdrop 同一个图层，
+ * RenderNode 会自引用嵌套，RenderThread 递归 prepareTreeImpl 直接爆栈（SIGSEGV，
+ * "stack pointer is not in a rw map"）。顶栏模糊层在 content 图层之外，不受影响。
  */
 @Composable
 fun SettingsGroupCard(
@@ -32,8 +37,11 @@ fun SettingsGroupCard(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val titleColor = MaterialTheme.colorScheme.onSurfaceVariant
-    val cardColor = MaterialTheme.colorScheme.surface
+    val prefs = LocalAppearancePrefs.current
     val cardShape = G2CardShape(8.dp)
+    val cardColor = MaterialTheme.colorScheme.surface.let { base ->
+        if (prefs.liquidGlassEnabled) base.copy(alpha = prefs.liquidGlassOpacity) else base
+    }
 
     Column(modifier = modifier.fillMaxWidth()) {
         if (!title.isNullOrBlank()) {
@@ -49,11 +57,7 @@ fun SettingsGroupCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(cardShape)
-                .liquidGlass(
-                    backdrop = LocalScreenBackdrop.current,
-                    shape = cardShape,
-                    fallback = cardColor,
-                )
+                .background(cardColor, cardShape)
                 .border(1.dp, MaterialTheme.colorScheme.outlineVariant, cardShape),
             content = content,
         )
