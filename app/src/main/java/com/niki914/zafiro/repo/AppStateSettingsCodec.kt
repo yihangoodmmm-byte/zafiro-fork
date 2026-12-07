@@ -85,6 +85,30 @@ internal data class AppStateSettings(
     val chatReasoningGuideEnabled: Boolean = false,
     @SerialName("chat_reasoning_effort")
     val chatReasoningEffort: String = "",
+    /** 毛玻璃液态效果总开关。 */
+    @SerialName("liquid_glass_enabled")
+    val liquidGlassEnabled: Boolean = true,
+    /** 毛玻璃模糊半径（dp），0..48。 */
+    @SerialName("liquid_glass_blur_dp")
+    val liquidGlassBlurDp: Float = 24f,
+    /** 毛玻璃底色不透明度，0.2..0.95。 */
+    @SerialName("liquid_glass_opacity")
+    val liquidGlassOpacity: Float = 0.72f,
+    /** 大字报排版（放大标题与行距、加大行高）。 */
+    @SerialName("poster_typography_enabled")
+    val posterTypographyEnabled: Boolean = false,
+    /** 助手输出用聊天消息样式（false = 回退终端块样式）。 */
+    @SerialName("chat_message_style_enabled")
+    val chatMessageStyleEnabled: Boolean = true,
+    /** 对方（助手）显示昵称；空串 = 用默认名。 */
+    @SerialName("agent_display_name")
+    val agentDisplayName: String = "",
+    /** 对方头像 emoji；空串 = 回退首字母。 */
+    @SerialName("agent_avatar_emoji")
+    val agentAvatarEmoji: String = "",
+    /** 对方头像图片绝对路径；空串 = 无图片。 */
+    @SerialName("agent_avatar_path")
+    val agentAvatarPath: String = "",
 )
 
 /** 一条置顶记录：置顶时刻用于与最后交互时间取 max 排序（越晚置顶/越晚交互越靠前）。 */
@@ -115,6 +139,8 @@ internal object AppStateSettingsCodec {
                 }
                 fixed.copy(
                     markdownScale = fixed.markdownScale.coerceIn(0.6f, 1.4f),
+                    liquidGlassBlurDp = fixed.liquidGlassBlurDp.coerceIn(0f, 48f),
+                    liquidGlassOpacity = fixed.liquidGlassOpacity.coerceIn(0.2f, 0.95f),
                     repetitionSensitivity = RepetitionSensitivity.fromWire(
                         fixed.repetitionSensitivity
                     ).wireValue,

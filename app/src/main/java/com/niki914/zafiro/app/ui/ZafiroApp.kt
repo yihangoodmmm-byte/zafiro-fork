@@ -56,6 +56,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModelProvider
 import com.niki914.uikit.base.BaseTheme
+import com.niki914.uikit.base.theme.AppearancePrefs
 import com.niki914.uikit.infra.LiquidMenuItem
 import com.niki914.uikit.infra.LiquidPopover
 import com.niki914.uikit.infra.LiquidScreen
@@ -72,6 +73,9 @@ import com.niki914.zafiro.app.R
 import com.niki914.zafiro.app.crash.CrashRecorder
 import com.niki914.zafiro.app.crash.CrashReport
 import com.niki914.zafiro.app.crash.CrashReportDialog
+import com.niki914.zafiro.app.ui.chat.composable.bubble.AgentProfile
+import com.niki914.zafiro.app.ui.chat.composable.bubble.LocalAgentProfile
+import com.niki914.zafiro.app.ui.chat.composable.bubble.LocalChatMessageStyle
 import com.niki914.zafiro.app.ui.chat.composable.text.LocalMarkdownScale
 import com.niki914.zafiro.app.ui.model.AppLaunchDecision
 import com.niki914.zafiro.app.ui.model.MANUAL_BROWSER_OWNER
@@ -126,6 +130,25 @@ private fun ZafiroNavigationShell(
     val systemDarkTheme = isSystemInDarkTheme()
     val themePrefs = ThemeController.prefs
     val markdownScale by XRepo.markdownScaleSetting.collectAsState()
+    val liquidGlassEnabled by XRepo.liquidGlassEnabledSetting.collectAsState()
+    val liquidGlassBlurDp by XRepo.liquidGlassBlurDpSetting.collectAsState()
+    val liquidGlassOpacity by XRepo.liquidGlassOpacitySetting.collectAsState()
+    val posterTypography by XRepo.posterTypographyEnabledSetting.collectAsState()
+    val chatMessageStyle by XRepo.chatMessageStyleEnabledSetting.collectAsState()
+    val agentDisplayName by XRepo.agentDisplayNameSetting.collectAsState()
+    val agentAvatarEmoji by XRepo.agentAvatarEmojiSetting.collectAsState()
+    val agentAvatarPath by XRepo.agentAvatarPathSetting.collectAsState()
+    val appearancePrefs = AppearancePrefs(
+        liquidGlassEnabled = liquidGlassEnabled,
+        liquidGlassBlur = liquidGlassBlurDp.dp,
+        liquidGlassOpacity = liquidGlassOpacity,
+        posterTypography = posterTypography,
+    )
+    val agentProfile = AgentProfile(
+        displayName = agentDisplayName,
+        avatarEmoji = agentAvatarEmoji,
+        avatarPath = agentAvatarPath,
+    )
     val isDarkTheme = themePrefs.resolveDarkTheme(systemDarkTheme)
     val actionIconTint = if (isDarkTheme) Color.White else Color.Black
     val rootBackToHomeWindowMillis = 2_000L
@@ -392,10 +415,13 @@ private fun ZafiroNavigationShell(
     Box(modifier = Modifier.fillMaxSize()) {
         BaseTheme(
             darkTheme = isDarkTheme,
+            appearance = appearancePrefs,
         ) {
             CompositionLocalProvider(
                 LocalMarkdownScale provides markdownScale,
                 LocalDrawerController provides drawerController,
+                LocalAgentProfile provides agentProfile,
+                LocalChatMessageStyle provides chatMessageStyle,
             ) {
                 Box(Modifier.fillMaxSize().padding(start = if (showSidebar) sidebarWidth else 0.dp)) {
                     LiquidScreen(

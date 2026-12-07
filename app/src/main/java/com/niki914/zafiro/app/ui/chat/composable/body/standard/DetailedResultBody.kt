@@ -2,6 +2,7 @@ package com.niki914.zafiro.app.ui.chat.composable.body.standard
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -12,6 +13,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
+import com.niki914.zafiro.app.ui.chat.composable.bubble.AgentMessageBubble
+import com.niki914.zafiro.app.ui.chat.composable.bubble.LocalChatMessageStyle
 import com.niki914.zafiro.app.ui.chat.helper.CopyBtnGap
 import com.niki914.zafiro.app.ui.chat.helper.MiniCopyButton
 import com.niki914.zafiro.app.ui.chat.helper.OutputBtnInset
@@ -32,6 +35,29 @@ internal fun DetailedResultBody(
     modifier: Modifier = Modifier,
     containerColor: Color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
 ) {
+    val messageStyle = LocalChatMessageStyle.current
+    if (messageStyle) {
+        // 聊天消息样式：整条结果进对方气泡，比例字体，不再是等宽终端面板。
+        AgentMessageBubble(modifier = modifier.fillMaxWidth()) {
+            Row(verticalAlignment = Alignment.Top) {
+                ToolResultText(
+                    text = ui.text,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = if (ui.isError) {
+                        MaterialTheme.colorScheme.error
+                    } else {
+                        MaterialTheme.colorScheme.onSurface
+                    },
+                    modifier = Modifier.weight(1f),
+                )
+                if (ui.showCopyButton) {
+                    MiniCopyButton(text = ui.text)
+                }
+            }
+        }
+        return
+    }
+
     Box(
         modifier = modifier
             .fillMaxWidth()

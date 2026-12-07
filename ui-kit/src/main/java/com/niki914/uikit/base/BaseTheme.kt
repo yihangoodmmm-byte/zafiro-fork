@@ -14,9 +14,11 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
+import com.niki914.uikit.base.theme.AppearancePrefs
 import com.niki914.uikit.base.theme.DarkColorScheme
 import com.niki914.uikit.base.theme.LightColorScheme
-import com.niki914.uikit.base.theme.Typography
+import com.niki914.uikit.base.theme.LocalAppearancePrefs
+import com.niki914.uikit.base.theme.buildTypography
 
 fun resolveThemeColorScheme(darkTheme: Boolean): ColorScheme =
     if (darkTheme) DarkColorScheme else LightColorScheme
@@ -28,6 +30,8 @@ val LocalAppDarkTheme = staticCompositionLocalOf { false }
 fun BaseTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     paintWindowBackground: Boolean = true,
+    /** 外观偏好：玻璃质感与排版密度；配色不受它影响。 */
+    appearance: AppearancePrefs = AppearancePrefs(),
     content: @Composable () -> Unit, // 实际要应用主题的 Composable 内容
 ) {
     val colorScheme = resolveThemeColorScheme(darkTheme)
@@ -61,11 +65,14 @@ fun BaseTheme(
         }
     }
 
-    CompositionLocalProvider(LocalAppDarkTheme provides darkTheme) {
+    CompositionLocalProvider(
+        LocalAppDarkTheme provides darkTheme,
+        LocalAppearancePrefs provides appearance,
+    ) {
         // 应用 MaterialTheme
         MaterialTheme(
             colorScheme = colorScheme, // 使用选择的颜色方案
-            typography = Typography, // 你的字体排版定义（通常在 Type.kt 中）
+            typography = buildTypography(appearance.posterTypography),
             content = content // 渲染传入的内容
         )
     }

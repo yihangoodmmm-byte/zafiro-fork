@@ -33,6 +33,7 @@ import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.niki914.uikit.base.theme.LocalAppearancePrefs
 import kotlinx.coroutines.delay
 
 @Composable
@@ -127,14 +128,22 @@ fun SettingsItemSurface(
             }
     } else Modifier
 
+    val poster = LocalAppearancePrefs.current.posterTypography
+    val resolvedMinHeight = if (poster) minHeight + 12.dp else minHeight
+    val resolvedPadding = if (poster) {
+        PaddingValues(horizontal = 20.dp, vertical = 24.dp)
+    } else {
+        contentPadding
+    }
+
     Row(
         modifier = modifier
             .fillMaxWidth()
             .clip(shape)
             .background(animatedBackgroundColor, shape)
-            .heightIn(min = minHeight)
+            .heightIn(min = resolvedMinHeight)
             .then(interactiveModifier)
-            .padding(contentPadding),
+            .padding(resolvedPadding),
         verticalAlignment = Alignment.CenterVertically,
         content = content,
     )

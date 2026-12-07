@@ -51,6 +51,7 @@ internal fun ToolResultText(
     color: Color,
     /** active 思考块流式更新时自动滚到底跟随；用户手动拖动后暂停，滚回底部后恢复。 */
     autoScrollToEnd: Boolean = false,
+    modifier: Modifier = Modifier,
 ) {
     var overflow by remember { mutableStateOf(false) }
     val scrollState = rememberScrollState()
@@ -68,7 +69,7 @@ internal fun ToolResultText(
     }
 
     Box(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .heightIn(max = ResultScrollMaxHeight)
             .let {

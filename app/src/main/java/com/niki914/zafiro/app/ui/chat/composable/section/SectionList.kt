@@ -8,6 +8,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import com.niki914.zafiro.app.ui.chat.composable.action.StandaloneActionCard
+import com.niki914.zafiro.app.ui.chat.composable.bubble.AgentMessageBubble
+import com.niki914.zafiro.app.ui.chat.composable.bubble.LocalChatMessageStyle
 import com.niki914.zafiro.app.ui.chat.composable.spacing.AssistantSectionSpacing
 import com.niki914.zafiro.app.ui.chat.composable.text.AssistantOutputText
 import com.niki914.zafiro.app.ui.chat.model.TurnSection
@@ -27,6 +29,7 @@ internal fun SectionList(
     onContentTap: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
+    val messageStyle = LocalChatMessageStyle.current
     Column(
         modifier = modifier.fillMaxWidth(),
     ) {
@@ -36,16 +39,20 @@ internal fun SectionList(
             }
             when (section) {
                 is TurnSection.Text -> {
-                    AssistantOutputText(
-                        text = section.text,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable(
-                                interactionSource = remember { MutableInteractionSource() },
-                                indication = null,
-                                onClick = onContentTap,
-                            ),
-                    )
+                    val textModifier = Modifier
+                        .fillMaxWidth()
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                            onClick = onContentTap,
+                        )
+                    if (messageStyle) {
+                        AgentMessageBubble(modifier = textModifier) {
+                            AssistantOutputText(text = section.text)
+                        }
+                    } else {
+                        AssistantOutputText(text = section.text, modifier = textModifier)
+                    }
                 }
 
                 is TurnSection.Thinking -> {

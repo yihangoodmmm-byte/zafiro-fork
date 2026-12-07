@@ -3,6 +3,7 @@ package com.niki914.zafiro.app.ui.chat.composable.body.custom
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -26,6 +27,8 @@ import com.niki914.uikit.infra.shape.G2FieldShape
 import com.niki914.zafiro.app.R
 import com.niki914.zafiro.app.ui.chat.helper.CopyBtnGap
 import com.niki914.zafiro.app.ui.chat.helper.CopyBtnSize
+import com.niki914.zafiro.app.ui.chat.composable.bubble.AgentMessageBubble
+import com.niki914.zafiro.app.ui.chat.composable.bubble.LocalChatMessageStyle
 import com.niki914.zafiro.app.ui.chat.helper.MiniCopyButton
 import com.niki914.zafiro.app.ui.chat.helper.OutputBtnInset
 import com.niki914.zafiro.app.ui.chat.model.ActionBodyUi
@@ -38,6 +41,10 @@ internal fun CodeToolBody(
     ui: ActionBodyUi.Custom.Command,
     modifier: Modifier = Modifier,
 ) {
+    if (LocalChatMessageStyle.current) {
+        MessageCommandBody(ui = ui, modifier = modifier)
+        return
+    }
     val outerCorner = 16.dp
     val innerCorner = 2.dp
     val background = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
@@ -139,6 +146,58 @@ internal fun CodeToolBody(
                             .align(Alignment.TopEnd)
                             .padding(top = CopyBtnGap, end = CopyBtnGap),
                     )
+                }
+            }
+        }
+    }
+}
+
+/**
+ * 聊天消息样式的命令输出：整块渲染成一条对方气泡，命令与输出都用比例字体，
+ * 不再是终端面板（无等宽字体、无上下分栏底板）。
+ */
+@Composable
+private fun MessageCommandBody(
+    ui: ActionBodyUi.Custom.Command,
+    modifier: Modifier = Modifier,
+) {
+    val hasOutput = ui.output.isNotBlank()
+    val runningPlaceholder = stringResource(R.string.ui_tool_status_running) + "..."
+    val displayText = if (hasOutput) ui.output else if (ui.isRunning) runningPlaceholder else ""
+
+    AgentMessageBubble(modifier = modifier.fillMaxWidth()) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = ui.command,
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+            MiniCopyButton(text = ui.copyText ?: ui.command)
+        }
+
+        if (displayText.isNotEmpty()) {
+            Spacer(modifier = Modifier.height(6.dp))
+            Row(verticalAlignment = Alignment.Top) {
+                SelectionContainer(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = displayText,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = when {
+                            ui.isError -> MaterialTheme.colorScheme.error
+                            !hasOutput && ui.isRunning ->
+                                MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
+
+                            else -> MaterialTheme.colorScheme.onSurface
+                        },
+                        maxLines = 8,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                if (hasOutput) {
+                    MiniCopyButton(text = ui.output)
                 }
             }
         }

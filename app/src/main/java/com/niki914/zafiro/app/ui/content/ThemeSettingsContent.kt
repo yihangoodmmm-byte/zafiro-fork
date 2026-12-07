@@ -3,6 +3,7 @@ package com.niki914.zafiro.app.ui.content
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.FormatSize
+import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -33,6 +34,7 @@ import com.niki914.zafiro.app.ui.model.ThemeMode
 import com.niki914.zafiro.app.ui.model.ThemeSettingsEffect
 import com.niki914.zafiro.app.ui.model.ThemeSettingsIntent
 import com.niki914.zafiro.app.ui.model.ThemeSettingsViewModel
+import com.niki914.zafiro.app.ui.nav.AgentProfilePage
 import com.niki914.zafiro.app.ui.nav.MarkdownScalePage
 import com.niki914.zafiro.app.ui.nav.ZafiroPage
 import com.niki914.zafiro.repo.XRepo
@@ -46,6 +48,12 @@ import kotlin.math.roundToInt
  */
 private const val LANGUAGE_ROW_ID = "theme.language"
 private const val MARKDOWN_SCALE_ROW_ID = "theme.markdown_scale"
+private const val LIQUID_GLASS_ROW_ID = "theme.liquid_glass"
+private const val LIQUID_BLUR_ROW_ID = "theme.liquid_glass_blur"
+private const val LIQUID_OPACITY_ROW_ID = "theme.liquid_glass_opacity"
+private const val POSTER_ROW_ID = "theme.poster_typography"
+private const val MESSAGE_STYLE_ROW_ID = "theme.chat_message_style"
+private const val AGENT_PROFILE_ROW_ID = "theme.agent_profile"
 
 private const val LANGUAGE_TAG_ZH_CN = "zh-CN"
 private const val LANGUAGE_TAG_ZH_TW = "zh-TW"
@@ -88,6 +96,11 @@ fun ThemeSettingsContent(
     val prefs = ThemeController.prefs
     val currentScale by XRepo.markdownScaleSetting.collectAsState()
     val currentScalePercent = (currentScale * 100).roundToInt()
+    val liquidGlassEnabled by XRepo.liquidGlassEnabledSetting.collectAsState()
+    val liquidGlassBlurDp by XRepo.liquidGlassBlurDpSetting.collectAsState()
+    val liquidGlassOpacity by XRepo.liquidGlassOpacitySetting.collectAsState()
+    val posterTypography by XRepo.posterTypographyEnabledSetting.collectAsState()
+    val chatMessageStyle by XRepo.chatMessageStyleEnabledSetting.collectAsState()
 
     LaunchedEffect(Unit) {
         viewModel.sendIntent(ThemeSettingsIntent.Load)
@@ -141,6 +154,54 @@ fun ThemeSettingsContent(
                     ),
                 ),
             ),
+            SettingsSectionSpec(
+                title = stringResource(R.string.ui_settings_appearance_effects),
+                layout = SettingsSectionLayout.GroupedCard,
+                rows = listOf(
+                    SettingsRowSpec.Toggle(
+                        id = LIQUID_GLASS_ROW_ID,
+                        title = stringResource(R.string.ui_settings_liquid_glass_title),
+                        summary = stringResource(R.string.ui_settings_liquid_glass_summary),
+                        checked = liquidGlassEnabled,
+                    ),
+                    SettingsRowSpec.Slider(
+                        id = LIQUID_BLUR_ROW_ID,
+                        title = stringResource(R.string.ui_settings_liquid_glass_blur_title),
+                        value = liquidGlassBlurDp,
+                        valueRange = 0f..48f,
+                        steps = 11,
+                        valueLabel = "${liquidGlassBlurDp.roundToInt()}dp",
+                        enabled = liquidGlassEnabled,
+                    ),
+                    SettingsRowSpec.Slider(
+                        id = LIQUID_OPACITY_ROW_ID,
+                        title = stringResource(R.string.ui_settings_liquid_glass_opacity_title),
+                        value = liquidGlassOpacity,
+                        valueRange = 0.2f..0.95f,
+                        steps = 14,
+                        valueLabel = "${(liquidGlassOpacity * 100).roundToInt()}%",
+                        enabled = liquidGlassEnabled,
+                    ),
+                    SettingsRowSpec.Toggle(
+                        id = POSTER_ROW_ID,
+                        title = stringResource(R.string.ui_settings_poster_typography_title),
+                        summary = stringResource(R.string.ui_settings_poster_typography_summary),
+                        checked = posterTypography,
+                    ),
+                    SettingsRowSpec.Toggle(
+                        id = MESSAGE_STYLE_ROW_ID,
+                        title = stringResource(R.string.ui_settings_chat_message_style_title),
+                        summary = stringResource(R.string.ui_settings_chat_message_style_summary),
+                        checked = chatMessageStyle,
+                    ),
+                    SettingsRowSpec.Navigation(
+                        id = AGENT_PROFILE_ROW_ID,
+                        title = stringResource(R.string.ui_agent_profile_title),
+                        summary = stringResource(R.string.ui_agent_profile_summary),
+                        leadingIcon = SettingsRowLeadingIcon.Vector(Icons.Rounded.Person),
+                    ),
+                ),
+            ),
         ),
     )
 
@@ -161,11 +222,29 @@ fun ThemeSettingsContent(
             }
         },
         onAction = { action ->
-            if (action is SettingsRowAction.Navigate) {
-                when (action.id) {
+            when (action) {
+                is SettingsRowAction.Navigate -> when (action.id) {
                     LANGUAGE_ROW_ID -> viewModel.sendIntent(ThemeSettingsIntent.OpenLanguageDialog)
                     MARKDOWN_SCALE_ROW_ID -> onPush(MarkdownScalePage)
+                    AGENT_PROFILE_ROW_ID -> onPush(AgentProfilePage)
                 }
+
+                is SettingsRowAction.ToggleChanged -> scope.launch {
+                    when (action.id) {
+                        LIQUID_GLASS_ROW_ID -> XRepo.setLiquidGlassEnabled(action.checked)
+                        POSTER_ROW_ID -> XRepo.setPosterTypographyEnabled(action.checked)
+                        MESSAGE_STYLE_ROW_ID -> XRepo.setChatMessageStyleEnabled(action.checked)
+                    }
+                }
+
+                is SettingsRowAction.SliderCommit -> scope.launch {
+                    when (action.id) {
+                        LIQUID_BLUR_ROW_ID -> XRepo.setLiquidGlassBlurDp(action.value)
+                        LIQUID_OPACITY_ROW_ID -> XRepo.setLiquidGlassOpacity(action.value)
+                    }
+                }
+
+                else -> Unit
             }
         },
     )

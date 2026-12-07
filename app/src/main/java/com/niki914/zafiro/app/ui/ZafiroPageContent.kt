@@ -23,6 +23,7 @@ import com.niki914.uikit.infra.nav.parentPageViewModel
 import com.niki914.zafiro.app.ui.model.home.HomeChatViewModel
 import com.niki914.zafiro.app.ui.model.home.HomeChatIntent
 import com.niki914.zafiro.app.ui.content.BrowserWorkbenchContent
+import com.niki914.zafiro.app.ui.nav.AgentProfilePage
 import com.niki914.zafiro.app.ui.nav.MarkdownScalePage
 import com.niki914.zafiro.app.ui.nav.McpServerDetailPage
 import com.niki914.zafiro.app.ui.nav.OnboardingPreferencesPage
@@ -45,6 +46,7 @@ import com.niki914.zafiro.app.ui.route.ConversationHistoryPageRoute
 import com.niki914.zafiro.app.ui.route.DonePageRoute
 import com.niki914.zafiro.app.ui.route.ExecutionRuleDetailRoute
 import com.niki914.zafiro.app.ui.route.HomePageRoute
+import com.niki914.zafiro.app.ui.route.AgentProfilePageRoute
 import com.niki914.zafiro.app.ui.route.MarkdownScalePageRoute
 import com.niki914.zafiro.app.ui.route.McpServerDetailRoute
 import com.niki914.zafiro.app.ui.route.OnboardingPreferencesRoute
@@ -218,5 +220,7 @@ fun ZafiroPageContent(
         )
 
         MarkdownScalePage -> MarkdownScalePageRoute()
+
+        AgentProfilePage -> AgentProfilePageRoute()
     }
 }

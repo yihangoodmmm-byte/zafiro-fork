@@ -23,8 +23,10 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -45,6 +47,7 @@ import androidx.compose.ui.unit.sp
 import com.kyant.backdrop.Backdrop
 import com.kyant.backdrop.backdrops.LayerBackdrop
 import com.niki914.uikit.base.LocalAppDarkTheme
+import com.niki914.uikit.base.theme.LocalAppearancePrefs
 
 /**
  * 顶栏前景组件：基于插槽解耦与三大正交因子（滚动、遮挡、覆盖）驱动。
@@ -81,6 +84,26 @@ fun LiquidTopBar(
     val isDarkTheme = LocalAppDarkTheme.current
     val buttonDuration = 280
     val titleDuration = 320
+
+    // 标题排版两档：常规档保持 20sp/SemiBold（与改动前逐像素一致）；
+    // 大字报档放大到 28sp/Bold 并收紧字距，槽高不变（按钮仍是 72dp 命中区）。
+    val titleStyle = if (LocalAppearancePrefs.current.posterTypography) {
+        TextStyle(
+            fontSize = 28.sp,
+            lineHeight = 34.sp,
+            fontWeight = FontWeight.Bold,
+            letterSpacing = (-0.4).sp,
+            textAlign = TextAlign.Center,
+            color = if (isDarkTheme) Color.White else Color.Black,
+        )
+    } else {
+        TextStyle(
+            fontSize = 20.sp,
+            fontWeight = FontWeight.SemiBold,
+            textAlign = TextAlign.Center,
+            color = if (isDarkTheme) Color.White else Color.Black,
+        )
+    }
 
     // 遮挡因子动画：当外部浮层（如右上角 Popover）展开时淡出，收起时淡入
     val occludedAlpha by animateFloatAsState(
@@ -161,21 +184,22 @@ fun LiquidTopBar(
                     .graphicsLayer { alpha = effectiveTitleAlpha },
                 contentAlignment = Alignment.Center,
             ) {
-                when (targetTitle) {
-                    is LiquidScreenTitle.Text -> Text(
-                        text = targetTitle.value,
-                        modifier = Modifier.fillMaxWidth(),
-                        style = TextStyle(
-                            fontSize = 20.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = if (isDarkTheme) Color.White else Color.Black,
-                        ),
-                        textAlign = TextAlign.Center,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+                // 自定义标题槽（LiquidScreenTitle.Content）里的裸 Text 走 LocalTextStyle，
+                // 统一继承顶栏标题样式，避免各页自己写死字号。
+                CompositionLocalProvider(LocalTextStyle provides titleStyle) {
+                    when (targetTitle) {
+                        is LiquidScreenTitle.Text -> Text(
+                            text = targetTitle.value,
+                            modifier = Modifier.fillMaxWidth(),
+                            style = titleStyle,
+                            textAlign = TextAlign.Center,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
+                        )
 
-                    is LiquidScreenTitle.Content -> targetTitle.content()
+                        is LiquidScreenTitle.Content -> targetTitle.content()
+                    }
                 }
             }
         }

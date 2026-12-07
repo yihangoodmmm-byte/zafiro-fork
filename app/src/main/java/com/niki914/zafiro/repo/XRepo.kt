@@ -552,6 +552,114 @@ object XRepo {
 
     suspend fun setMarkdownScale(value: Float) = markdownScaleField.set(value)
 
+    /** 毛玻璃液态效果总开关的进程内热更新通道。 */
+    private val liquidGlassEnabledField = ReactiveAppStateField(
+        default = true,
+        select = { liquidGlassEnabled },
+        update = { copy(liquidGlassEnabled = it) },
+    )
+    val liquidGlassEnabledSetting: MutableStateFlow<Boolean>
+        get() = liquidGlassEnabledField.flow
+
+    suspend fun liquidGlassEnabled(): Boolean = liquidGlassEnabledField.get()
+
+    suspend fun setLiquidGlassEnabled(value: Boolean) = liquidGlassEnabledField.set(value)
+
+    /** 毛玻璃模糊半径（dp，0..48）的进程内热更新通道。 */
+    private val liquidGlassBlurDpField = ReactiveAppStateField(
+        default = 24f,
+        select = { liquidGlassBlurDp },
+        update = { copy(liquidGlassBlurDp = it) },
+    )
+    val liquidGlassBlurDpSetting: MutableStateFlow<Float>
+        get() = liquidGlassBlurDpField.flow
+
+    suspend fun liquidGlassBlurDp(): Float = liquidGlassBlurDpField.get()
+
+    suspend fun setLiquidGlassBlurDp(value: Float) =
+        liquidGlassBlurDpField.set(value.coerceIn(0f, 48f))
+
+    /** 毛玻璃底色不透明度（0.2..0.95）的进程内热更新通道。 */
+    private val liquidGlassOpacityField = ReactiveAppStateField(
+        default = 0.72f,
+        select = { liquidGlassOpacity },
+        update = { copy(liquidGlassOpacity = it) },
+    )
+    val liquidGlassOpacitySetting: MutableStateFlow<Float>
+        get() = liquidGlassOpacityField.flow
+
+    suspend fun liquidGlassOpacity(): Float = liquidGlassOpacityField.get()
+
+    suspend fun setLiquidGlassOpacity(value: Float) =
+        liquidGlassOpacityField.set(value.coerceIn(0.2f, 0.95f))
+
+    /** 大字报排版开关的进程内热更新通道。 */
+    private val posterTypographyEnabledField = ReactiveAppStateField(
+        default = false,
+        select = { posterTypographyEnabled },
+        update = { copy(posterTypographyEnabled = it) },
+    )
+    val posterTypographyEnabledSetting: MutableStateFlow<Boolean>
+        get() = posterTypographyEnabledField.flow
+
+    suspend fun posterTypographyEnabled(): Boolean = posterTypographyEnabledField.get()
+
+    suspend fun setPosterTypographyEnabled(value: Boolean) =
+        posterTypographyEnabledField.set(value)
+
+    /** 聊天消息样式开关的进程内热更新通道。 */
+    private val chatMessageStyleEnabledField = ReactiveAppStateField(
+        default = true,
+        select = { chatMessageStyleEnabled },
+        update = { copy(chatMessageStyleEnabled = it) },
+    )
+    val chatMessageStyleEnabledSetting: MutableStateFlow<Boolean>
+        get() = chatMessageStyleEnabledField.flow
+
+    suspend fun chatMessageStyleEnabled(): Boolean = chatMessageStyleEnabledField.get()
+
+    suspend fun setChatMessageStyleEnabled(value: Boolean) =
+        chatMessageStyleEnabledField.set(value)
+
+    /** 对方（助手）显示昵称；空串 = 默认名。 */
+    private val agentDisplayNameField = ReactiveAppStateField(
+        default = "",
+        select = { agentDisplayName },
+        update = { copy(agentDisplayName = it) },
+    )
+    val agentDisplayNameSetting: MutableStateFlow<String>
+        get() = agentDisplayNameField.flow
+
+    suspend fun agentDisplayName(): String = agentDisplayNameField.get()
+
+    suspend fun setAgentDisplayName(value: String) = agentDisplayNameField.set(value.trim())
+
+    /** 对方头像 emoji；空串 = 回退首字母。 */
+    private val agentAvatarEmojiField = ReactiveAppStateField(
+        default = "",
+        select = { agentAvatarEmoji },
+        update = { copy(agentAvatarEmoji = it) },
+    )
+    val agentAvatarEmojiSetting: MutableStateFlow<String>
+        get() = agentAvatarEmojiField.flow
+
+    suspend fun agentAvatarEmoji(): String = agentAvatarEmojiField.get()
+
+    suspend fun setAgentAvatarEmoji(value: String) = agentAvatarEmojiField.set(value.trim())
+
+    /** 对方头像图片绝对路径；空串 = 无图片。 */
+    private val agentAvatarPathField = ReactiveAppStateField(
+        default = "",
+        select = { agentAvatarPath },
+        update = { copy(agentAvatarPath = it) },
+    )
+    val agentAvatarPathSetting: MutableStateFlow<String>
+        get() = agentAvatarPathField.flow
+
+    suspend fun agentAvatarPath(): String = agentAvatarPathField.get()
+
+    suspend fun setAgentAvatarPath(value: String) = agentAvatarPathField.set(value.trim())
+
     /**
      * 回填型设置 flow 的统一冷启动回填：flow 初值是猜的默认值，必须有人调一次
      * 读盘才能对齐真值。MainActivity.onCreate 同步调用。

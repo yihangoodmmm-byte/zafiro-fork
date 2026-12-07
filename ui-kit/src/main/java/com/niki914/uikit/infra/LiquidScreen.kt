@@ -39,7 +39,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.graphicsLayer
+import com.niki914.uikit.infra.component.liquidGlass
 import com.kyant.backdrop.Backdrop
 import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
@@ -167,7 +169,11 @@ fun LiquidScreen(
         if (state.showBlurLayer) {
             Box(
                 Modifier.zIndex(2f).align(Alignment.TopCenter).fillMaxWidth().height(chromeHeight)
-                    .background(MaterialTheme.colorScheme.background),
+                    .liquidGlass(
+                        backdrop = screenBackdrop,
+                        shape = RectangleShape,
+                        fallback = MaterialTheme.colorScheme.background,
+                    ),
             ) {
                 HorizontalDivider(
                     modifier = Modifier.align(Alignment.BottomCenter).graphicsLayer { alpha = barAlpha },

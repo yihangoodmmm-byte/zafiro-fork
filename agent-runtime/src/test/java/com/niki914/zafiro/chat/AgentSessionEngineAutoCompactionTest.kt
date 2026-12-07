@@ -69,7 +69,7 @@ class AgentSessionEngineAutoCompactionTest {
         openEngineWithHistory(
             config = compactionConfig(thresholdPercent = 90),
             loop = completingLoop(),
-            summary = { summaryCalls++; "## Goal\nunused" },
+            summary = { _, _ -> summaryCalls++; "## Goal\nunused" },
         )
 
         val compacted = engine.compactAutomatically()
@@ -84,7 +84,7 @@ class AgentSessionEngineAutoCompactionTest {
         openEngineWithHistory(
             config = compactionConfig(thresholdPercent = 10),
             loop = completingLoop(),
-            summary = { summaryCalls++; "## Goal\ncondensed" },
+            summary = { _, _ -> summaryCalls++; "## Goal\ncondensed" },
         )
 
         assertTrue(engine.compactAutomatically())
@@ -116,7 +116,7 @@ class AgentSessionEngineAutoCompactionTest {
                     return TurnResult.Completed(CompletionReason.Stop)
                 }
             },
-            summary = { summaryCalls++; "## Goal\ncondensed during stream" },
+            summary = { _, _ -> summaryCalls++; "## Goal\ncondensed during stream" },
         )
         val historyBefore = engine.okia!!.conversation.value.history.size
 

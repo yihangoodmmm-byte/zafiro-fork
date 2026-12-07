@@ -667,4 +667,22 @@
     <string name="ui_home_reasoning_effort_max">Maximum</string>
     <string name="ui_home_reasoning_effort_adaptive">Adaptive</string>
     <string name="ui_home_quick_switch_manage_models">Manage models</string>
+    <string name="chat_agent_default_name">Assistant</string>
+    <string name="ui_agent_profile_title">Partner avatar and name</string>
+    <string name="ui_agent_profile_summary">Name and avatar shown in chat</string>
+    <string name="ui_agent_profile_preview">Preview</string>
+    <string name="ui_agent_profile_nickname">Nickname</string>
+    <string name="ui_agent_profile_avatar_emoji">Avatar emoji</string>
+    <string name="ui_agent_profile_avatar_image">Avatar image</string>
+    <string name="ui_agent_profile_avatar_pick">Pick from gallery</string>
+    <string name="ui_agent_profile_avatar_reset">Reset</string>
+    <string name="ui_settings_appearance_effects">Effects and typography</string>
+    <string name="ui_settings_liquid_glass_title">Liquid glass effect</string>
+    <string name="ui_settings_liquid_glass_summary">Top bar and cards blur the content behind</string>
+    <string name="ui_settings_liquid_glass_blur_title">Blur radius</string>
+    <string name="ui_settings_liquid_glass_opacity_title">Glass opacity</string>
+    <string name="ui_settings_poster_typography_title">Poster typography</string>
+    <string name="ui_settings_poster_typography_summary">Larger titles and body text with more leading</string>
+    <string name="ui_settings_chat_message_style_title">Chat message style</string>
+    <string name="ui_settings_chat_message_style_summary">Assistant output renders as bubbles; off falls back to terminal blocks</string>
 </resources>

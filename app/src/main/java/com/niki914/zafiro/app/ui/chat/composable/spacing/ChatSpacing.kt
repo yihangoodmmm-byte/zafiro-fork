@@ -11,6 +11,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.niki914.uikit.base.theme.LocalAppearancePrefs
 import com.niki914.zafiro.app.ui.content.BlockSpacing
 
 /** 控制 Spacing 是否处于可视化 Debug 模式（黑底色块审查）。 */
@@ -31,17 +32,19 @@ private fun ChatSpacingSlot(
     modifier: Modifier = Modifier,
 ) {
     val isDebug = LocalChatSpacingDebug.current
+    // 大字报档位下间距整体放大 1.25x，段落呼吸跟着字号走。
+    val resolvedHeight = if (LocalAppearancePrefs.current.posterTypography) height * 1.25f else height
     if (!isDebug) {
         Spacer(
             modifier = modifier
                 .fillMaxWidth()
-                .height(height),
+                .height(resolvedHeight),
         )
     } else {
         Box(
             modifier = modifier
                 .fillMaxWidth()
-                .height(height)
+                .height(resolvedHeight)
                 .background(Color.Black),
         )
     }

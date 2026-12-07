@@ -14,6 +14,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
+import com.niki914.uikit.infra.LocalScreenBackdrop
 import com.niki914.uikit.infra.shape.G2CardShape
 
 /**
@@ -48,7 +49,11 @@ fun SettingsGroupCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(cardShape)
-                .background(cardColor, cardShape)
+                .liquidGlass(
+                    backdrop = LocalScreenBackdrop.current,
+                    shape = cardShape,
+                    fallback = cardColor,
+                )
                 .border(1.dp, MaterialTheme.colorScheme.outlineVariant, cardShape),
             content = content,
         )

@@ -14,6 +14,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import com.niki914.zafiro.app.R
+import com.niki914.zafiro.app.ui.chat.composable.bubble.LocalChatMessageStyle
 import com.niki914.zafiro.app.ui.chat.helper.CopyBtnGap
 import com.niki914.zafiro.app.ui.chat.helper.MiniCopyButton
 import com.niki914.zafiro.app.ui.chat.helper.OutputBtnInset
@@ -41,6 +42,7 @@ internal fun SimpleStatusBody(
         return
     }
 
+    val messageStyle = LocalChatMessageStyle.current
     val formattedReason = remember(ui.reason) { ToolPresentation.prettyPrintIfJson(ui.reason) }
     val isMultiline = formattedReason?.contains('\n') == true
     // 准则零：仅失败且有具体报错详情时才展示复制按钮
@@ -61,10 +63,12 @@ internal fun SimpleStatusBody(
         SelectionContainer {
             Text(
                 text = text,
-                style = if (hasCopyableReason) {
-                    MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace)
-                } else {
-                    MaterialTheme.typography.bodySmall
+                style = when {
+                    messageStyle -> MaterialTheme.typography.bodyMedium
+                    hasCopyableReason ->
+                        MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace)
+
+                    else -> MaterialTheme.typography.bodySmall
                 },
                 color = if (ui.isFailed) {
                     MaterialTheme.colorScheme.error

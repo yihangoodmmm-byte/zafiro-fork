@@ -28,6 +28,8 @@ import com.niki914.zafiro.app.ui.chat.model.TurnSection
 import com.niki914.zafiro.app.ui.chat.model.TurnUiModel
 import com.niki914.zafiro.app.ui.chat.composable.action.TurnActionRow
 import com.niki914.zafiro.app.ui.chat.composable.attachment.HomeChatAttachmentRow
+import com.niki914.zafiro.app.ui.chat.composable.bubble.AgentMessageRow
+import com.niki914.zafiro.app.ui.chat.composable.bubble.LocalChatMessageStyle
 import com.niki914.zafiro.app.ui.chat.composable.bubble.UserBubbleCornerRadius
 import com.niki914.zafiro.app.ui.chat.composable.bubble.UserBubblePosition
 import com.niki914.zafiro.app.ui.chat.composable.bubble.UserMessageBubble
@@ -75,6 +77,7 @@ internal fun TurnItem(
     onRestoreFailedInput: (() -> Unit)? = null,
 ) {
     val alwaysVisible = actionsDisplay == MessageActionsDisplay.Always
+    val messageStyle = LocalChatMessageStyle.current
 
     Column(modifier = modifier.fillMaxWidth()) {
         // ── 1. 用户内容流 ──
@@ -139,9 +142,10 @@ internal fun TurnItem(
         // ── 2. 助手生成流 ──
         if (turn.sections.isNotEmpty() || turn.workflowReport != null) {
             UserToAssistantSpacing()
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-            ) {
+            val assistantStream: @Composable () -> Unit = {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
                 turn.workflowReport?.let { report ->
                     WorkflowReportCard(report = report, active = isTurnActive)
                     if (turn.sections.isNotEmpty()) AssistantSectionSpacing()
@@ -193,6 +197,12 @@ internal fun TurnItem(
                         )
                     }
                 }
+            }
+            }
+            if (messageStyle) {
+                AgentMessageRow { assistantStream() }
+            } else {
+                assistantStream()
             }
         }
     }

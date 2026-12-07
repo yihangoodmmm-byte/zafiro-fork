@@ -24,6 +24,7 @@ import com.mikepenz.markdown.m3.markdownTypography
 import com.mikepenz.markdown.model.MarkdownTypography
 import com.mikepenz.markdown.model.rememberMarkdownState
 import com.niki914.uikit.base.BaseTheme
+import com.niki914.uikit.base.theme.LocalAppearancePrefs
 import com.niki914.zafiro.app.ui.chat.composable.body.custom.AssistantCodeBlock
 import com.niki914.zafiro.app.ui.content.AssistantMarkdownTable
 
@@ -105,9 +106,11 @@ private fun assistantMarkdownComponents(): MarkdownComponents = remember {
 private fun assistantMarkdownTypography(
     scale: Float = LocalMarkdownScale.current,
 ): MarkdownTypography {
+    // 大字报档位下整体再放大一档（1.15x），与全局排版同向。
+    val posterBoost = if (LocalAppearancePrefs.current.posterTypography) 1.15f else 1f
     val bodyStyle = MaterialTheme.typography.bodyLarge.copy(
-        fontSize = (17f * scale).sp,
-        lineHeight = (26f * scale).sp,
+        fontSize = (17f * scale * posterBoost).sp,
+        lineHeight = (26f * scale * posterBoost).sp,
     )
     val codeStyle = bodyStyle.copy(
         fontSize = (15f * scale).sp,
