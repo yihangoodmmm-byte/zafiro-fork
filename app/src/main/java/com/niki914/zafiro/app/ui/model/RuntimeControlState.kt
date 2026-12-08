@@ -1,5 +1,7 @@
 package com.niki914.zafiro.app.ui.model
 
+import com.niki914.zafiro.api.AgentManager
+import com.niki914.zafiro.service.findService
 import com.niki914.logging.Logger
 import com.niki914.uikit.base.ComposeMVIViewModel
 import com.niki914.zafiro.repo.XRepo
@@ -17,7 +19,8 @@ data class RuntimeControlUiState(
     val retryMaxAttempts: Int = 3,
     val keepScreenOn: Boolean = true,
     val repetitionSensitivity: RepetitionSensitivity = RepetitionSensitivity.DEFAULT,
-    val compactionThresholdPercent: Int = 80,
+    val compactionThresholdTokens: Int = 80_000,
+    val compactionThresholdInput: String = "80000",
     val activeDialog: RuntimeControlDialog? = null,
     val isLoading: Boolean = false,
 )
@@ -33,8 +36,8 @@ sealed interface RuntimeControlIntent {
     data class ToggleKeepScreenOn(val enabled: Boolean) : RuntimeControlIntent
     data class SelectRepetitionSensitivity(val sensitivity: RepetitionSensitivity) :
         RuntimeControlIntent
-    data class SelectCompactionThreshold(val percent: Int) : RuntimeControlIntent
-    data class ChangeCompactionThreshold(val percent: Int) : RuntimeControlIntent
+    data class SelectCompactionThreshold(val tokens: Int) : RuntimeControlIntent
+    data class ChangeCompactionThreshold(val value: String) : RuntimeControlIntent
 }
 
 class RuntimeControlViewModel :
@@ -45,7 +48,7 @@ class RuntimeControlViewModel :
     override suspend fun handleIntent(intent: RuntimeControlIntent) {
         when (intent) {
             RuntimeControlIntent.Load -> loadSettings()
-            is RuntimeControlIntent.OpenDialog -> updateState { copy(activeDialog = intent.dialog) }
+            is RuntimeControlIntent.OpenDialog -> updateState { copy(activeDialog = intent.dialog, compactionThresholdInput = compactionThresholdTokens.toString()) }
             RuntimeControlIntent.DismissDialog -> updateState { copy(activeDialog = null) }
             is RuntimeControlIntent.ChangeIdleTimeout ->
                 updateState { copy(idleTimeoutSeconds = intent.seconds) }
@@ -59,9 +62,9 @@ class RuntimeControlViewModel :
             is RuntimeControlIntent.SelectRepetitionSensitivity ->
                 selectRepetitionSensitivity(intent.sensitivity)
             is RuntimeControlIntent.ChangeCompactionThreshold ->
-                updateState { copy(compactionThresholdPercent = sanitizeCompactionThreshold(intent.percent)) }
+                updateState { copy(compactionThresholdInput = intent.value.take(16)) }
             is RuntimeControlIntent.SelectCompactionThreshold ->
-                selectCompactionThreshold(intent.percent)
+                selectCompactionThreshold(intent.tokens)
         }
     }
 
@@ -72,14 +75,15 @@ class RuntimeControlViewModel :
             val retryMaxAttempts = XRepo.llmRetryMaxAttempts()
             val keepScreenOn = XRepo.keepScreenOn()
             val repetitionSensitivity = XRepo.repetitionSensitivity()
-            val compactionThresholdPercent = XRepo.contextCompactionThresholdPercent()
+            val compactionThresholdTokens = XRepo.contextCompactionThresholdTokens()
             updateState {
                 copy(
                     idleTimeoutSeconds = idleTimeoutSeconds,
                     retryMaxAttempts = retryMaxAttempts,
                     keepScreenOn = keepScreenOn,
                     repetitionSensitivity = repetitionSensitivity,
-                    compactionThresholdPercent = compactionThresholdPercent,
+                    compactionThresholdTokens = compactionThresholdTokens,
+                    compactionThresholdInput = compactionThresholdTokens.toString(),
                     isLoading = false,
                 )
             }
@@ -109,14 +113,11 @@ class RuntimeControlViewModel :
         XRepo.setRepetitionSensitivity(sensitivity)
     }
 
-    private suspend fun selectCompactionThreshold(percent: Int) {
-        val sanitized = sanitizeCompactionThreshold(percent)
-        updateState { copy(compactionThresholdPercent = sanitized, activeDialog = null) }
-        XRepo.setContextCompactionThresholdPercent(sanitized)
-    }
-
-    private fun sanitizeCompactionThreshold(percent: Int): Int {
-        return if (percent < 15) 0 else percent.coerceIn(30, 95)
+    private suspend fun selectCompactionThreshold(tokens: Int) {
+        if (tokens != 0 && tokens !in 1_024..2_000_000) return
+        XRepo.setContextCompactionThresholdTokens(tokens)
+        findService<AgentManager>()?.main?.setCompactionThreshold(tokens)
+        updateState { copy(compactionThresholdTokens = tokens, compactionThresholdInput = tokens.toString(), activeDialog = null) }
     }
 
     private companion object {

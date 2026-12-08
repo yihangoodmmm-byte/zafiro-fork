@@ -30,7 +30,6 @@
     <string name="ui_onboard_done_description">Настройка завершена. Можно начинать работать с Zafiro или донастроить его позже в настройках.</string>
     <string name="ui_onboard_done_enter_home">Открыть Zafiro</string>
     <string name="ui_home_title">Zafiro</string>
-    <string name="ui_home_menu_new_conversation">Новый диалог</string>
     <string name="ui_home_input_placeholder">Введите сообщение…</string>
     <string name="ui_home_conversation_compacted">Диалог сжат</string>
     <string name="ui_home_conversation_compacting">Сжатие</string>
@@ -113,7 +112,6 @@
     <string name="ui_time_yesterday">Вчера</string>
     <string name="ui_root_back_to_home_hint">Нажмите «Назад» ещё раз, чтобы выйти на главный экран</string>
     <string name="ui_settings_title">Настройки</string>
-    <string name="ui_settings_menu_entry">Настройки</string>
     <string name="ui_settings_section_model">Модель</string>
     <string name="ui_settings_section_ability">Возможности</string>
     <string name="ui_settings_section_rules">Правила</string>
@@ -416,7 +414,7 @@
     <string name="ui_settings_runtime_group_stability">Стабильность</string>
     <string name="ui_settings_runtime_group_compaction">Сжатие контекста</string>
     <string name="ui_settings_runtime_compaction_threshold">Порог автосжатия</string>
-    <string name="ui_settings_runtime_compaction_threshold_summary">Автоматически сжимать историю при достижении порога окна контекста</string>
+    <string name="ui_settings_runtime_compaction_threshold_summary">Автоматически сжимать при достижении заданного числа токенов; 0 отключает сжатие.</string>
     <string name="ui_settings_runtime_compaction_off">Выключено</string>
     <string name="ui_settings_runtime_repetition_detection">Обнаружение повторов</string>
     <string name="ui_settings_runtime_repetition_summary">Прерывает ответ, когда модель зацикливается. Строгие режимы срабатывают раньше, но могут обрывать нормальный текст.</string>
@@ -576,7 +574,6 @@
     <string name="ui_home_reasoning_effort_follow">По настройкам модели</string>
     <string name="ui_home_reasoning_effort_high">Высокое</string>
     <string name="ui_home_reasoning_effort_hint">Действует только на моделях, поддерживающих параметр. Если эндпоинт отклоняет уровень, вернитесь к настройкам модели. Руководство по рассуждению — отдельная опция.</string>
-    <string name="ui_home_reasoning_effort_label">Усилие рассуждения модели: %1$s</string>
     <string name="ui_home_reasoning_effort_low">Низкое</string>
     <string name="ui_home_reasoning_effort_medium">Среднее</string>
     <string name="ui_home_reasoning_guide">Включить руководство по рассуждению</string>
@@ -621,10 +618,8 @@
     <string name="chat_agent_default_name">Ассистент</string>
     <string name="ui_agent_profile_title">Аватар и имя собеседника</string>
     <string name="ui_agent_profile_summary">Имя и аватар, показываемые в чате</string>
-    <string name="ui_agent_profile_preview">Предпросмотр</string>
     <string name="ui_agent_profile_nickname">Имя</string>
-    <string name="ui_agent_profile_avatar_emoji">Эмодзи аватара</string>
-    <string name="ui_agent_profile_avatar_image">Изображение аватара</string>
+    <string name="ui_agent_profile_avatar">Аватар</string>
     <string name="ui_agent_profile_avatar_pick">Выбрать из галереи</string>
     <string name="ui_agent_profile_avatar_reset">Сбросить</string>
     <string name="ui_settings_appearance_effects">Эффекты и типографика</string>
@@ -636,4 +631,11 @@
     <string name="ui_settings_poster_typography_summary">Крупнее заголовки и текст, больше межстрочный интервал</string>
     <string name="ui_settings_chat_message_style_title">Стиль сообщений чата</string>
     <string name="ui_settings_chat_message_style_summary">Ответы ассистента как пузыри; выключено — блоки терминала</string>
+    <string name="ui_agent_profile_avatar_failed">Не удалось установить аватар. Выберите изображение ещё раз.</string>
+
+    <string name="chat_edit_answer">Изменить ответ</string>
+    <string name="chat_save_answer">Сохранить</string>
+    <string name="chat_resend_here">Отправить заново отсюда</string>
+    <string name="chat_rollback_here">Вернуться сюда</string>
+    <string name="chat_continue_answer">Продолжить</string>
 </resources>

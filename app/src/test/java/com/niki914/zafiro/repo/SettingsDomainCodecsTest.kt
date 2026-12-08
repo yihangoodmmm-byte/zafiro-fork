@@ -430,14 +430,14 @@ class SettingsDomainCodecsTest {
     @Test
     fun appStateCompactionThresholdIsClampedOrPreservesZero() {
         fun thresholdOf(raw: String) =
-            AppStateSettingsCodec.parse("""{"context_compaction_threshold_percent":$raw}""").contextCompactionThresholdPercent
+            AppStateSettingsCodec.parse("""{"context_compaction_threshold_tokens":$raw}""").contextCompactionThresholdTokens
 
         assertEquals(0, thresholdOf("0"))
-        assertEquals(30, thresholdOf("10"))
-        assertEquals(30, thresholdOf("-50"))
-        assertEquals(95, thresholdOf("120"))
-        assertEquals(70, thresholdOf("70"))
-        assertEquals(70, thresholdOf("\"invalid\""))
+        assertEquals(1024, thresholdOf("10"))
+        assertEquals(1024, thresholdOf("-50"))
+        assertEquals(2_000_000, thresholdOf("3000000"))
+        assertEquals(64_000, thresholdOf("64000"))
+        assertEquals(80_000, thresholdOf("\"invalid\""))
     }
 
     // 保护：手改 tools/mcp/service.json 的 port 绕过设置页校验（1024..65535）。

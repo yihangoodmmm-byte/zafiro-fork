@@ -42,5 +42,6 @@ data class AssistantMessage(
     val stopReason: StopReason = StopReason.Pending,
     val usage: Usage? = null,
     val responseModel: String? = null,
-    val reasoningSignature: String? = null
+    val reasoningSignature: String? = null,
+    val generationDurationNanos: Long? = null,
 )

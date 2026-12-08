@@ -105,6 +105,16 @@ class CompactorTest {
     }
 
     @Test
+    fun `absolute threshold is independent of model window and respects reply reserve`() {
+        assertFalse(Compactor.shouldCompact(6_999L, 100_000L, 7_000L))
+        assertTrue(Compactor.shouldCompact(7_000L, 100_000L, 7_000L))
+        assertTrue(Compactor.shouldCompact(7_000L, 1_000_000L, 7_000L))
+        assertFalse(Compactor.shouldCompact(7_999L, 10_000L, 90_000L, 2_000))
+        assertTrue(Compactor.shouldCompact(8_000L, 10_000L, 90_000L, 2_000))
+        assertFalse(Compactor.shouldCompact(9_999L, 10_000L, 0L, 2_000))
+    }
+
+    @Test
     fun `cancellation during summarization rethrows and leaves session untouched`() = runTest {
         val initialHistory = listOf(user("u1"), assistant("a1"))
         val session = FakeSession(initialHistory)
@@ -211,7 +221,7 @@ class CompactorTest {
     }
 
     @Test
-    fun `threshold compaction triggers when context exceeds window occupancy threshold`() = runTest {
+    fun `threshold compaction triggers when context exceeds absolute token threshold`() = runTest {
         val history = listOf(
             user("u1"), assistant("a1"),
             user("u2"), assistant("a2"),
@@ -224,10 +234,10 @@ class CompactorTest {
                 generatorCalled = true
                 "## Goal\nThreshold summarized"
             },
-            thresholdRatio = 0.70f,
+            thresholdTokens = 7_000L,
         )
 
-        // contextTokens (7500) >= contextWindow (10000) * 0.70 (7000)
+        // 7500 tokens exceeds the fixed 7000-token threshold.
         val result = compactor.compact(
             session = session,
             force = false,
@@ -251,10 +261,10 @@ class CompactorTest {
                 generatorCalled = true
                 "## Goal\nSummary"
             },
-            thresholdRatio = 0.70f,
+            thresholdTokens = 7_000L,
         )
 
-        // contextTokens (6500) < contextWindow (10000) * 0.70 (7000)
+        // 6500 tokens stays below the fixed 7000-token threshold.
         val result = compactor.compact(
             session = session,
             force = false,
@@ -278,7 +288,7 @@ class CompactorTest {
                 generatorCalled = true
                 "## Goal\nSummary"
             },
-            thresholdRatio = 0f,
+            thresholdTokens = 0L,
         )
 
         val result = compactor.compact(

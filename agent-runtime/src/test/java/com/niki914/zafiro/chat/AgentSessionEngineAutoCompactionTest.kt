@@ -67,7 +67,7 @@ class AgentSessionEngineAutoCompactionTest {
     fun belowThresholdDoesNotCallTheSummaryModel() = runBlocking {
         var summaryCalls = 0
         openEngineWithHistory(
-            config = compactionConfig(thresholdPercent = 90),
+            config = compactionConfig(thresholdTokens = 90_000),
             loop = completingLoop(),
             summary = { _, _ -> summaryCalls++; "## Goal\nunused" },
         )
@@ -82,7 +82,7 @@ class AgentSessionEngineAutoCompactionTest {
     fun crossingTheThresholdAppendsExactlyOneCheckpoint() = runBlocking {
         var summaryCalls = 0
         openEngineWithHistory(
-            config = compactionConfig(thresholdPercent = 10),
+            config = compactionConfig(thresholdTokens = 10_000),
             loop = completingLoop(),
             summary = { _, _ -> summaryCalls++; "## Goal\ncondensed" },
         )
@@ -104,7 +104,7 @@ class AgentSessionEngineAutoCompactionTest {
         val releaseLoop = CompletableDeferred<Unit>()
         var summaryCalls = 0
         openEngineWithHistory(
-            config = compactionConfig(thresholdPercent = 10),
+            config = compactionConfig(thresholdTokens = 10_000),
             loop = object : AgentLoop {
                 override suspend fun run(
                     request: LoopRequest,
@@ -164,15 +164,15 @@ class AgentSessionEngineAutoCompactionTest {
         engine.openSession(snapshotWithHistory())
     }
 
-    private fun compactionConfig(thresholdPercent: Int): RuntimeLlmConfig = RuntimeLlmConfig(
+    private fun compactionConfig(thresholdTokens: Int): RuntimeLlmConfig = RuntimeLlmConfig(
         endpoint = "https://example.com/v1",
         model = "test-model",
         maxTokens = 4_000,
         contextWindowTokens = 100_000L,
-        compactionThresholdPercent = thresholdPercent,
+        compactionThresholdTokens = thresholdTokens,
     )
 
-    /** ~15k estimated tokens: above a 10% level, below a 90% level. */
+    /** ~15k estimated tokens: above 10,000 tokens, below 90,000 tokens. */
     private fun snapshotWithHistory(): SessionSnapshot {
         val entries = (0 until 80).map { index ->
             val message = if (index % 2 == 0) {

@@ -1,6 +1,8 @@
 package com.niki914.zafiro.app.ui.content
 
+import android.graphics.BitmapFactory
 import android.net.Uri
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -40,6 +42,7 @@ import com.niki914.zafiro.app.R
 import com.niki914.zafiro.app.ui.chat.composable.bubble.AgentAvatar
 import com.niki914.zafiro.app.ui.chat.composable.bubble.AgentProfile
 import com.niki914.zafiro.repo.XRepo
+import com.niki914.zafiro.api.util.runCatchingCancellable
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -53,19 +56,16 @@ private val AvatarEmojiOptions = listOf(
 /** 昵称长度上限（超出截断，避免挤压气泡）。 */
 private const val MaxNicknameLength = 24
 
-/**
- * 把相册 URI 复制进应用私有目录，返回绝对路径；失败回空串。
- * 头像只存一份，重复选择直接覆盖。
- */
 private suspend fun copyAvatarToFiles(context: android.content.Context, uri: Uri): String =
     withContext(Dispatchers.IO) {
-        runCatching {
-            val dir = File(context.filesDir, "avatars").apply { mkdirs() }
-            val target = File(dir, "agent_avatar")
-            context.contentResolver.openInputStream(uri)?.use { input ->
-                target.outputStream().use { output -> input.copyTo(output) }
-            } ?: return@runCatching ""
-            target.absolutePath
+        runCatchingCancellable {
+            writeAgentAvatar(File(context.filesDir, "avatars"), {
+                context.contentResolver.openInputStream(uri)
+            }) { file ->
+                val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                BitmapFactory.decodeFile(file.absolutePath, options)
+                options.outWidth > 0 && options.outHeight > 0
+            }.absolutePath
         }.getOrDefault("")
     }
 
@@ -89,6 +89,8 @@ fun AgentProfilePageContent(modifier: Modifier = Modifier) {
             if (path.isNotBlank()) {
                 XRepo.setAgentAvatarPath(path)
                 XRepo.setAgentAvatarEmoji("")
+            } else {
+                Toast.makeText(context, R.string.ui_agent_profile_avatar_failed, Toast.LENGTH_SHORT).show()
             }
         }
     }
@@ -103,12 +105,9 @@ fun AgentProfilePageContent(modifier: Modifier = Modifier) {
             )
             .padding(horizontal = 16.dp),
     ) {
-        // 预览：与聊天流里完全一致的头像 + 昵称
-        SettingsGroupCard(title = stringResource(R.string.ui_agent_profile_preview)) {
+        SettingsGroupCard(title = stringResource(R.string.ui_agent_profile_nickname)) {
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 20.dp),
+                modifier = Modifier.fillMaxWidth().padding(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 AgentAvatar(
@@ -116,32 +115,21 @@ fun AgentProfilePageContent(modifier: Modifier = Modifier) {
                     profile = AgentProfile(displayName, avatarEmoji, avatarPath),
                 )
                 Spacer(modifier = Modifier.size(12.dp))
-                Text(
-                    text = displayName.ifBlank { stringResource(R.string.chat_agent_default_name) },
-                    style = MaterialTheme.typography.titleMedium,
+                LiquidTextField(
+                    value = displayName,
+                    onValueChange = { next ->
+                        scope.launch { XRepo.setAgentDisplayName(next.take(MaxNicknameLength)) }
+                    },
+                    placeholder = stringResource(R.string.chat_agent_default_name),
+                    singleLine = true,
+                    modifier = Modifier.weight(1f),
                 )
             }
         }
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        SettingsGroupCard(title = stringResource(R.string.ui_agent_profile_nickname)) {
-            LiquidTextField(
-                value = displayName,
-                onValueChange = { next ->
-                    scope.launch { XRepo.setAgentDisplayName(next.take(MaxNicknameLength)) }
-                },
-                placeholder = stringResource(R.string.chat_agent_default_name),
-                singleLine = true,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 12.dp),
-            )
-        }
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        SettingsGroupCard(title = stringResource(R.string.ui_agent_profile_avatar_emoji)) {
+        SettingsGroupCard(title = stringResource(R.string.ui_agent_profile_avatar)) {
             Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp)) {
                 AvatarEmojiOptions.chunked(6).forEach { row ->
                     Row(
@@ -177,11 +165,6 @@ fun AgentProfilePageContent(modifier: Modifier = Modifier) {
                     Spacer(modifier = Modifier.height(8.dp))
                 }
             }
-        }
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        SettingsGroupCard(title = stringResource(R.string.ui_agent_profile_avatar_image)) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()

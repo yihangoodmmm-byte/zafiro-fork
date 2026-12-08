@@ -65,13 +65,11 @@ fun HomePageContent(
     onConversationSelectionConsumed: (String) -> Unit,
     onActiveConversationChanged: (String?) -> Unit,
     onOpenHistory: () -> Unit,
-    onOpenSettings: () -> Unit,
-    onOpenModelSettings: () -> Unit = onOpenSettings,
+    onOpenModelSettings: () -> Unit,
 ) {
     val viewModel = pageViewModel<HomeChatViewModel>()
     val latestViewModel by rememberUpdatedState(viewModel)
     val latestOnOpenHistory by rememberUpdatedState(onOpenHistory)
-    val latestOnOpenSettings by rememberUpdatedState(onOpenSettings)
     val latestOnConversationSelectionConsumed by rememberUpdatedState(
         onConversationSelectionConsumed
     )
@@ -271,10 +269,6 @@ fun HomePageContent(
             latestViewModel.sendIntent(HomeChatIntent.DismissQuickSwitch)
         },
         onOpenHistory = latestOnOpenHistory,
-        onNewConversation = {
-            latestViewModel.sendIntent(HomeChatIntent.NewConversation)
-        },
-        onOpenSettings = latestOnOpenSettings,
         titleContent = { Text(stringResource(R.string.app_name)) },
     )
 
@@ -331,6 +325,7 @@ fun HomePageContent(
             viewModel.sendIntent(HomeChatIntent.Send)
         },
         onCompactContext = { viewModel.sendIntent(HomeChatIntent.CompactContext) },
+        onContextAction = { viewModel.sendIntent(it) },
         onStopClick = {
             viewModel.sendIntent(HomeChatIntent.StopGenerating)
         },

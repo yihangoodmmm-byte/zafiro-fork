@@ -345,9 +345,9 @@ object XRepo {
         select = { repetitionSensitivity },
         update = { copy(repetitionSensitivity = it) },
     )
-    private val contextCompactionThresholdPercentField = PlainAppStateField(
-        select = { contextCompactionThresholdPercent },
-        update = { copy(contextCompactionThresholdPercent = it) },
+    private val contextCompactionThresholdTokensField = PlainAppStateField(
+        select = { contextCompactionThresholdTokens },
+        update = { copy(contextCompactionThresholdTokens = it) },
     )
     private val lastNotifiedUpdateVersionField = PlainAppStateField(
         select = { lastNotifiedUpdateVersion },
@@ -387,11 +387,11 @@ object XRepo {
     suspend fun setRepetitionSensitivity(value: RepetitionSensitivity) =
         repetitionSensitivityField.set(value.wireValue)
 
-    suspend fun contextCompactionThresholdPercent(): Int =
-        contextCompactionThresholdPercentField.get()
+    suspend fun contextCompactionThresholdTokens(): Int =
+        contextCompactionThresholdTokensField.get()
 
-    suspend fun setContextCompactionThresholdPercent(value: Int) =
-        contextCompactionThresholdPercentField.set(value)
+    suspend fun setContextCompactionThresholdTokens(value: Int) =
+        contextCompactionThresholdTokensField.set(value)
 
     suspend fun lastNotifiedUpdateVersion(): String = lastNotifiedUpdateVersionField.get()
 

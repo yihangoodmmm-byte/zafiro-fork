@@ -1,5 +1,6 @@
 package com.niki914.zafiro.app.conversation
 
+import com.niki914.zafiro.chat.responseTokenUsage
 import com.niki914.logging.Logger
 import com.niki914.okia.conversation.ConversationEntry
 import com.niki914.okia.conversation.MessageEntry
@@ -292,7 +293,7 @@ object ConversationFormatter {
         assistant: AssistantMessage,
         turnIndex: Int,
     ): ConversationTurn {
-        var result = this
+        var result = copy(responseUsage = responseUsage + assistant.responseTokenUsage())
         assistant.content.forEach { block ->
             result = when (block) {
                 is ContentBlock.Thinking -> {

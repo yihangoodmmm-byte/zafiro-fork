@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -20,10 +21,10 @@ import com.niki914.zafiro.app.R
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import java.util.Locale
 import androidx.compose.ui.unit.dp
 import com.niki914.zafiro.app.ui.chat.composable.section.SectionList
 import com.niki914.zafiro.app.ui.chat.composable.section.WorkflowReportCard
-import com.niki914.zafiro.app.ui.chat.composable.section.ToolTimeline
 import com.niki914.zafiro.app.ui.chat.model.TurnSection
 import com.niki914.zafiro.app.ui.chat.model.TurnUiModel
 import com.niki914.zafiro.app.ui.chat.composable.action.TurnActionRow
@@ -150,10 +151,6 @@ internal fun TurnItem(
                     WorkflowReportCard(report = report, active = isTurnActive)
                     if (turn.sections.isNotEmpty()) AssistantSectionSpacing()
                 }
-                ToolTimeline(
-                    actions = turn.sections.filterIsInstance<TurnSection.ToolRun>().flatMap { it.actions },
-                    active = isTurnActive,
-                )
                 SectionList(
                     sections = turn.sections,
                     onContentTap = {
@@ -163,6 +160,17 @@ internal fun TurnItem(
                         }
                     },
                 )
+
+                turn.responseUsage.forEachIndexed { index, usage ->
+                    val input = usage.inputTokens?.toString() ?: "—"
+                    val rate = usage.tokensPerSecond?.let { String.format(Locale.getDefault(), "%.1f", it) } ?: "—"
+                    val label = stringResource(R.string.chat_response_token_usage, index + 1, input, usage.outputTokens, rate)
+                    Text(
+                        text = if (usage.estimated) stringResource(R.string.chat_response_token_estimated, label) else label,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
 
                 if (onRestoreFailedInput != null) {
                     TextButton(onClick = onRestoreFailedInput) {

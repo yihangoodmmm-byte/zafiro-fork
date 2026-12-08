@@ -13,6 +13,7 @@ import com.niki914.okia.message.contextTokens
 import com.niki914.okia.tooling.ToolRegistry
 import com.niki914.zafiro.api.AgentControl
 import com.niki914.zafiro.api.model.ChatTurnOptions
+import com.niki914.zafiro.api.model.ContextPreview
 import com.niki914.zafiro.api.model.ContextCompaction
 import com.niki914.zafiro.api.model.FileRef
 import com.niki914.zafiro.api.model.WorkspaceDirectory
@@ -44,6 +45,7 @@ import com.niki914.zafiro.settings.RuntimeEnvironment
 import com.niki914.zafiro.settings.model.DEFAULT_CONTEXT_WINDOW_TOKENS
 import com.niki914.zafiro.settings.model.LlmProtocol
 import com.niki914.zafiro.settings.model.RuntimeLlmConfig
+import kotlinx.serialization.json.Json
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.CoroutineScope
@@ -126,7 +128,7 @@ class AgentSessionEngine {
         val usedTokens: Long,
         val historySize: Int,
         val windowTokens: Long,
-        val thresholdRatio: Float,
+        val thresholdTokens: Long,
         val configId: String,
     )
 
@@ -262,7 +264,7 @@ class AgentSessionEngine {
         var cost = before
         var checkpoint: Message.User? = null
         val exceedsWindow = !RequestContextBudget.allocate(window, snapshot.maxTokens, before).fits
-        val nearLimit = Compactor.shouldCompact(before, window, compactor.thresholdRatio, replyBudget)
+        val nearLimit = Compactor.shouldCompact(before, window, compactor.thresholdTokens, replyBudget)
         if (request.recoveringContextOverflow || exceedsWindow || nearLimit) {
             publishCompaction(ContextCompaction.Phase.Running, before = before)
             val candidate = compactor.prepare(
@@ -317,7 +319,7 @@ class AgentSessionEngine {
                     usedTokens = used,
                     historySize = conversation?.history?.size ?: 0,
                     windowTokens = window,
-                    thresholdRatio = compactor.thresholdRatio,
+                    thresholdTokens = compactor.thresholdTokens,
                     configId = boundConfigId,
                 )
                 if (trigger == lastAutomaticCompactionTrigger || idleCompactionJob?.isActive == true) return@collect
@@ -344,6 +346,40 @@ class AgentSessionEngine {
         val tools = toolRegistry.snapshot().map { it.descriptor }
         return RequestContextBudget.count(budgetSystemPrompt(state.okia, config.finalSystemPrompt), tools, messages) +
             RequestContextBudget.text(draft) + 1024L * attachments
+    }
+
+    val contextCompactionThresholdTokens: Long get() = compactor.thresholdTokens
+
+    fun setCompactionThreshold(tokens: Int) {
+        require(tokens == 0 || tokens in 1_024..2_000_000)
+        compactor.thresholdTokens = tokens.toLong()
+        lastAutomaticCompactionTrigger = null
+        contextRevision.value += 1
+    }
+
+    fun previewContext(draft: String, attachments: Int): ContextPreview? {
+        val state = runtimeState?.takeIf { it.configId == boundConfigId } ?: return null
+        val system = budgetSystemPrompt(state.okia, state.snapshot.config.finalSystemPrompt)
+        val messages = projectedContext(state.okia.conversation.value.history.map { it.message })
+        val tools = toolRegistry.snapshot().map { it.descriptor }
+        val content = buildString {
+            appendLine("[system]")
+            appendLine(system)
+            appendLine("[tools]")
+            tools.forEach { appendLine(it.wireName); appendLine(it.description); appendLine(it.inputSchemaJson) }
+            appendLine("[messages]")
+            messages.forEach { appendLine(Json.encodeToString(Message.serializer(), it)) }
+            if (draft.isNotEmpty()) { appendLine("[draft]"); appendLine(draft) }
+            if (attachments > 0) appendLine("[attachments: $attachments]")
+        }
+        return ContextPreview(
+            systemTokens = 16 + RequestContextBudget.text(system),
+            toolTokens = RequestContextBudget.count(null, tools, emptyList()) - 16,
+            historyTokens = messages.sumOf(RequestContextBudget::message),
+            draftTokens = RequestContextBudget.text(draft),
+            attachmentTokens = 1024L * attachments,
+            content = content,
+        )
     }
 
     private fun projectedContext(raw: List<Message>, continuation: Message.User? = null): List<Message> {
@@ -380,10 +416,10 @@ class AgentSessionEngine {
             sessionAssembler.validateLlmConfig(llmConfig)
         }
         val previousWindow = contextWindowFlow.value
-        val previousThreshold = compactor.thresholdRatio
+        val previousThreshold = compactor.thresholdTokens
         contextWindowFlow.value = llmConfig.contextWindowTokens
-        compactor.thresholdRatio = llmConfig.compactionThresholdPercent / 100f
-        if (previousWindow != contextWindowFlow.value || previousThreshold != compactor.thresholdRatio) {
+        compactor.thresholdTokens = llmConfig.compactionThresholdTokens.toLong()
+        if (previousWindow != contextWindowFlow.value || previousThreshold != compactor.thresholdTokens) {
             lastAutomaticCompactionTrigger = null
             contextRevision.value += 1
         }
@@ -789,7 +825,7 @@ class AgentSessionEngine {
     /** Whether the current token estimate has reached the configured automatic-compaction level. */
     fun shouldAutomaticallyCompact(contextTokens: Long, contextWindow: Long): Boolean =
         Compactor.shouldCompact(
-            contextTokens, contextWindow, compactor.thresholdRatio,
+            contextTokens, contextWindow, compactor.thresholdTokens,
             RequestContextBudget.reserveReply(contextWindow, contextReplyTokens ?: 4096),
         )
 
@@ -807,6 +843,7 @@ class AgentSessionEngine {
         fun measure(history: List<Message>) = RequestContextBudget.count(system, tools, projectedContext(history))
         val usedBefore = measure(originalHistory)
         val window = contextWindowFlow.value
+        val threshold = compactor.thresholdTokens
         if (!shouldAutomaticallyCompact(usedBefore, window)) return@withLock false
 
         publishCompaction(ContextCompaction.Phase.Running, before = usedBefore)
@@ -825,7 +862,8 @@ class AgentSessionEngine {
             if (usedAfter >= usedBefore || !executionMutex.tryLock()) return@withLock false
             locked = true
             if (session !== okia || state !== runtimeState || state.configId != boundConfigId ||
-                window != contextWindowFlow.value || tools != toolRegistry.snapshot().map { it.descriptor }
+                window != contextWindowFlow.value || threshold != compactor.thresholdTokens ||
+                tools != toolRegistry.snapshot().map { it.descriptor }
             ) return@withLock false
             if (session.conversation.value.history.map { it.message } != originalHistory) return@withLock false
             currentCoroutineContext().ensureActive()

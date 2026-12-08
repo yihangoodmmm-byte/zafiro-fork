@@ -82,6 +82,7 @@ import com.niki914.zafiro.app.ui.model.home.ActionSource
 import com.niki914.zafiro.app.ui.model.home.HomeChatBlock
 import com.niki914.zafiro.app.ui.model.home.HomeChatFile
 import com.niki914.zafiro.app.ui.model.home.HomeChatImage
+import com.niki914.zafiro.app.ui.model.home.HomeChatIntent
 import com.niki914.zafiro.app.ui.model.home.HomeChatUiState
 import com.niki914.zafiro.app.ui.model.home.MessageActionsDisplay
 import kotlinx.coroutines.launch
@@ -111,6 +112,7 @@ internal fun HomePageContentBody(
     onInputChange: (String) -> Unit,
     onSendClick: () -> Unit,
     onCompactContext: () -> Unit = {},
+    onContextAction: (HomeChatIntent) -> Unit = {},
     onStopClick: () -> Unit,
     onModelClick: () -> Unit = {},
     modelSelector: (@Composable () -> Unit)? = null,
@@ -326,6 +328,24 @@ internal fun HomePageContentBody(
                                     onToggleAction = onToggleActionKey,
                                     modifier = Modifier.fillMaxWidth(),
                                 )
+                                if (!uiState.isGenerating && !uiState.isLoadingConversation && isCurrentPage && !turn.isCompactedDivider) {
+                                    if (expandedActionTurnId == turn.id || actionsDisplay == MessageActionsDisplay.Always) {
+                                        androidx.compose.foundation.layout.Row {
+                                            TextButton(onClick = { onReGenerate(turn.id) }) { Text(stringResource(R.string.chat_resend_here)) }
+                                            TextButton(onClick = { onFork(turn.id) }) { Text(stringResource(R.string.chat_rollback_here)) }
+                                            if (reply.isNotBlank()) {
+                                                TextButton(onClick = { onContextAction(HomeChatIntent.OpenAnswerEdit(turn.id)) }) {
+                                                    Text(stringResource(R.string.chat_edit_answer))
+                                                }
+                                            }
+                                        }
+                                    }
+                                    if (index == uiState.turns.lastIndex && uiState.canContinue) {
+                                        TextButton(onClick = { onContextAction(HomeChatIntent.ContinueAnswer) }) {
+                                            Text(stringResource(R.string.chat_continue_answer))
+                                        }
+                                    }
+                                }
                             }
                         }
                         item(key = "bottom_anchor") {
@@ -385,7 +405,7 @@ internal fun HomePageContentBody(
                         },
                         onModelClick = onModelClick,
                         modelSelector = modelSelector,
-                        contextProgress = uiState.contextProgress,
+                        contextTokens = uiState.contextUsage?.usedTokens,
                         onContextClick = { openPanel(ComposerPanel.Context) },
                         pendingImages = pendingImages,
                         pendingFiles = pendingFiles,
@@ -500,68 +520,35 @@ internal fun HomePageContentBody(
                 onWorkspaceSelected(workspaceDraft)
             },
         )
-        OptionSheet(
+        ContextOverviewSheet(
             visible = panel == ComposerPanel.Context,
-            onDismissRequest = { panel = null },
-            title = stringResource(R.string.chat_context_title),
-        ) { _ ->
-            val model = uiState.displayConfig
-            val usage = uiState.contextUsage?.takeIf { it.configId.isNullOrBlank() || it.configId == model?.id }
-            Column(Modifier.padding(horizontal = 24.dp, vertical = 12.dp)) {
-                model?.modelId?.takeIf { it.isNotBlank() }?.let { Text(it) }
-                Text(when {
-                    usage != null -> stringResource(R.string.chat_context_usage, usage.usedTokens, usage.windowTokens)
-                    model?.declaredWindow != null -> stringResource(R.string.chat_context_window, model.declaredWindow)
-                    else -> stringResource(R.string.chat_context_unknown)
-                })
-                val source = usage?.windowSource ?: if (model?.declaredWindow != null) "user" else null
-                val sourceLabel = when (source) {
-                    "user" -> R.string.chat_context_source_user
-                    "provider" -> R.string.chat_context_source_provider
-                    "openrouter" -> R.string.chat_context_source_catalog
-                    "default" -> R.string.chat_context_source_default
-                    else -> null
-                }
-                sourceLabel?.let { Text(stringResource(it)) }
-                (usage?.replyTokens?.toLong() ?: model?.declaredReply)?.let {
-                    Text(stringResource(R.string.chat_context_reply, it))
-                }
-                val maintenance = uiState.contextCompaction
-                val phaseLabel = when (maintenance.phase) {
-                    ContextCompaction.Phase.Idle -> null
-                    ContextCompaction.Phase.Running -> R.string.chat_context_running
-                    ContextCompaction.Phase.Compacted -> R.string.chat_context_done
-                    ContextCompaction.Phase.Pruned -> R.string.chat_context_pruned
-                    ContextCompaction.Phase.Unchanged -> R.string.chat_context_unchanged
-                    ContextCompaction.Phase.Failed -> R.string.chat_context_failed
-                    ContextCompaction.Phase.Cancelled -> R.string.chat_context_cancelled
-                }
-                phaseLabel?.let { Text(stringResource(it)) }
-                val before = maintenance.beforeTokens
-                val after = maintenance.afterTokens
-                if (before != null && after != null) Text(stringResource(R.string.chat_context_reduction, before, after))
-                Text(stringResource(R.string.chat_context_estimate_note))
-                usage?.sessionTotals?.takeIf { it.recordedResponses > 0 }?.let { totals ->
-                    Text(stringResource(R.string.chat_session_response_count, totals.responsesWithUsage, totals.recordedResponses))
-                    if (totals.responsesWithUsage > 0) {
-                        Text(stringResource(R.string.chat_session_token_totals, totals.promptTokens, totals.outputTokens))
-                        Text(stringResource(R.string.chat_session_cache_totals, totals.cacheReadTokens, totals.cacheWriteTokens))
-                    }
-                }
-                TextButton(
-                    enabled = !uiState.isGenerating && !uiState.isStopping && !uiState.isLoadingConversation &&
-                        maintenance.phase != ContextCompaction.Phase.Running,
-                    onClick = { panel = null; onCompactContext() },
-                ) { Text(stringResource(R.string.chat_context_compact)) }
-            }
-        }
+            uiState = uiState,
+            onDismiss = { panel = null },
+            onCompact = { panel = null; onCompactContext() },
+            onPreview = { panel = null; onContextAction(HomeChatIntent.OpenContextPreview) },
+            onThreshold = { panel = null; onContextAction(HomeChatIntent.OpenContextThreshold) },
+        )
+        InputLiquidDialog(
+            visible = uiState.answerEditTurn != null,
+            onDismissRequest = { onContextAction(HomeChatIntent.CloseAnswerEdit) },
+            title = stringResource(R.string.chat_edit_answer),
+            value = uiState.answerEditText,
+            onValueChange = { onContextAction(HomeChatIntent.ChangeAnswerEdit(it)) },
+            placeholder = "",
+            singleLine = false,
+            minLines = 5,
+            maxLines = 14,
+            positiveButtonText = stringResource(R.string.chat_save_answer),
+            positiveEnabled = uiState.answerEditText.isNotBlank() && !uiState.isGenerating && !uiState.isLoadingConversation,
+            onPositiveClick = { onContextAction(HomeChatIntent.SaveAnswerEdit) },
+        )
+        ContextDetailDialogs(uiState, onContextAction)
         HomeTaskOptionsSheet(
             visible = panel == ComposerPanel.TaskOptions,
             onDismissRequest = { panel = null },
             options = uiState.turnOptions,
             onToggleWorkflow = onToggleWorkflow,
             onToggleReasoningGuide = onToggleReasoningGuide,
-            onOpenReasoningEffort = onOpenQuickSwitch,
         )
     }
 }

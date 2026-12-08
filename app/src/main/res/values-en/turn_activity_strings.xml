@@ -2,12 +2,6 @@
 <resources>
     <string name="turn_reply_action">Reply</string>
     <string name="turn_reply_unavailable">Reply not sent. Open the original conversation to try again.</string>
-    <string name="tool_timeline_summary">Tool activity: %1$d total · %2$d running · %3$d failed</string>
-    <string name="tool_timeline_show">Show timeline</string>
-    <string name="tool_timeline_hide">Hide timeline</string>
-    <string name="tool_timeline_show_earlier">Show %1$d earlier steps</string>
-    <string name="tool_timeline_unfinished">Unfinished</string>
-    <string name="tool_timeline_entry">%1$d. %2$s · %3$s</string>
     <string name="tool_step_memory_confirmed">Verified: memory read back</string>
     <string name="tool_step_image_confirmed">Verified: image file is readable and size matches</string>
     <string name="tool_step_screen_package_confirmed">Verified: foreground app matches</string>
@@ -22,7 +16,6 @@
     <string name="tool_step_python_failed">Python worker reported an execution error</string>
     <string name="tool_step_python_timeout">Python execution timed out</string>
     <string name="tool_step_mcp_response">MCP reported success; external state not independently checked</string>
-    <string name="tool_timeline_waiting_result">Awaiting result</string>
     <string name="chat_composer_model">Model: %1$s</string>
     <string name="chat_composer_setup_model">Set up model</string>
     <string name="chat_composer_working">Working…</string>
@@ -33,9 +26,5 @@
     <string name="chat_error_auth_body">Check the API key and endpoint in model settings.</string>
     <string name="chat_error_connection_title">Could not connect to the model service</string>
     <string name="chat_error_connection_body">Check your network connection and model endpoint.</string>
-    <string name="tool_timeline_highlight">%1$s: %2$s</string>
-    <string name="tool_timeline_stopped">Stopped</string>
-    <string name="tool_timeline_unconfirmed">Result unconfirmed</string>
-    <string name="tool_timeline_returned">Tool returned</string>
     <string name="chat_composer_config_model">%1$s · %2$s</string>
 </resources>

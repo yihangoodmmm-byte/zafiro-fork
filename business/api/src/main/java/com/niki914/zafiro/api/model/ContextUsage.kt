@@ -16,6 +16,7 @@ data class ContextUsage(
     val configId: String? = null,
     val windowSource: String? = null,
     val sessionTotals: SessionTokenTotals? = null,
+    val compactionThresholdTokens: Long = 80_000L,
 ) {
     /**
      * 占用比率，恒在 `0f..1f`。

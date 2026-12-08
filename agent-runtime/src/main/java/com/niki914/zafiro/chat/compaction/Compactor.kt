@@ -14,7 +14,7 @@ import kotlinx.coroutines.ensureActive
  * 会话上下文压缩调度器与摘要生成引擎。
  *
  * 核心设计：
- * 1. 触发判断：基于上下文窗口占用阈值（默认 70%）或用户手动 /compact 强制触发；
+ * 1. 触发判断：基于绝对 token 阈值或用户手动 /compact 强制触发；
  * 2. 对话序列化：展平历史为纯文本，剔除思考块（Thinking），截断大工具输出；
  * 3. 摘要生成：调用一过性摘要生成器产出高质量 Markdown 检查点；
  * 4. “无事发生”原则：用户取消或协程终止时，绝对不调用 [Okia.append]，保持会话树 0 污染；
@@ -22,7 +22,7 @@ import kotlinx.coroutines.ensureActive
  */
 class Compactor(
     private val summaryGenerator: SummaryGenerator,
-    var thresholdRatio: Float = DEFAULT_THRESHOLD_RATIO,
+    @Volatile var thresholdTokens: Long = DEFAULT_THRESHOLD_TOKENS,
 ) {
 
     /** 摘要模型调用契约。 */
@@ -33,8 +33,8 @@ class Compactor(
     companion object {
         private const val LOG_TAG = "niki914_zafiro_Compactor"
 
-        /** 默认自动压缩比例，另受模型输出预留与摘要余量约束。 */
-        const val DEFAULT_THRESHOLD_RATIO = 0.80f
+        /** 默认自动压缩 token 阈值，受模型输出预留约束。 */
+        const val DEFAULT_THRESHOLD_TOKENS = 80_000L
 
         private const val RETAIN_RATIO = 0.16
 
@@ -47,16 +47,16 @@ class Compactor(
         fun shouldCompact(
             contextTokens: Long,
             contextWindow: Long,
-            thresholdRatio: Float = DEFAULT_THRESHOLD_RATIO,
+            thresholdTokens: Long = DEFAULT_THRESHOLD_TOKENS,
             reservedCompletionTokens: Int = 0,
         ): Boolean {
-            if (thresholdRatio <= 0f || contextWindow <= 0L || contextTokens <= 0L) return false
+            if (thresholdTokens <= 0L || contextWindow <= 0L || contextTokens <= 0L) return false
             val messageBudget = contextWindow - reservedCompletionTokens.coerceAtLeast(0)
-            val thresholdTokens = minOf(
-                (contextWindow * thresholdRatio.toString().toDouble()).toLong(),
+            val effectiveThreshold = minOf(
+                thresholdTokens,
                 messageBudget,
             )
-            return thresholdTokens > (messageBudget * RETAIN_RATIO).toLong() && contextTokens >= thresholdTokens
+            return effectiveThreshold > 0L && contextTokens >= effectiveThreshold
         }
 
         /**
@@ -152,7 +152,7 @@ class Compactor(
         contextWindow: Long = 0L,
         replyTokens: Int = 4096,
     ): Boolean {
-        if (!force && !shouldCompact(contextTokens, contextWindow, thresholdRatio, replyTokens)) return false
+        if (!force && !shouldCompact(contextTokens, contextWindow, thresholdTokens, replyTokens)) return false
         val history = session.conversation.value.history.map { it.message }
         val checkpoint = prepare(history, contextWindow, replyTokens, manual = force) ?: return false
         currentCoroutineContext().ensureActive()
@@ -191,7 +191,7 @@ class Compactor(
             working += candidate
             latest = candidate
             val cost = ContextPruner.prune(working).messages.sumOf(RequestContextBudget::message) + requestOverhead
-            if (!shouldCompact(cost, window, thresholdRatio, replyTokens)) return latest
+            if (!shouldCompact(cost, window, thresholdTokens, replyTokens)) return latest
         }
         return latest
     }

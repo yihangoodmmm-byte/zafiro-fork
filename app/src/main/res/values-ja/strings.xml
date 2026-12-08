@@ -35,7 +35,6 @@
 
     <!-- Home -->
     <string name="ui_home_title">Zafiro</string>
-    <string name="ui_home_menu_new_conversation">新しい会話</string>
     <string name="ui_home_input_placeholder">メッセージを入力...</string>
     <string name="ui_home_conversation_compacted">会話が圧縮されました</string>
     <string name="ui_home_conversation_compacting">圧縮中</string>
@@ -117,8 +116,6 @@
 
     <!-- Settings Shell -->
     <string name="ui_settings_title">設定</string>
-    <string name="ui_settings_menu_entry">設定</string>
-
     <!-- Settings Home Sections -->
     <string name="ui_settings_section_model">モデル</string>
     <string name="ui_settings_section_ability">機能</string>
@@ -457,7 +454,7 @@
     <string name="ui_settings_runtime_group_stability">安定性</string>
     <string name="ui_settings_runtime_group_compaction">コンテキスト圧縮</string>
     <string name="ui_settings_runtime_compaction_threshold">自動圧縮しきい値</string>
-    <string name="ui_settings_runtime_compaction_threshold_summary">コンテキストウィンドウの使用率がしきい値に達したときに履歴を自動圧縮します</string>
+    <string name="ui_settings_runtime_compaction_threshold_summary">指定したトークン数に達すると自動圧縮します。0 で無効になります。</string>
     <string name="ui_settings_runtime_compaction_off">オフ</string>
     <string name="ui_settings_runtime_repetition_detection">繰り返し検出</string>
     <string name="ui_settings_runtime_repetition_summary">モデルが同じ出力を繰り返したとき、ターンを早期に中断します。厳しくするほど感度は上がりますが、正常な内容を中断する可能性も高まります</string>
@@ -622,7 +619,6 @@
     <string name="ui_home_reasoning_effort_follow">モデル設定に従う</string>
     <string name="ui_home_reasoning_effort_high">高</string>
     <string name="ui_home_reasoning_effort_hint">このパラメータに対応したモデルでのみ有効。エンドポイントがこの段階を拒否する場合は「モデル設定に従う」に戻す。思考ガイドはこの段階とは別の設定。</string>
-    <string name="ui_home_reasoning_effort_label">モデルの思考強度：%1$s</string>
     <string name="ui_home_reasoning_effort_low">低</string>
     <string name="ui_home_reasoning_effort_medium">中</string>
     <string name="ui_home_reasoning_guide">思考ガイドを有効化</string>
@@ -667,10 +663,8 @@
     <string name="chat_agent_default_name">アシスタント</string>
     <string name="ui_agent_profile_title">相手のアイコンと名前</string>
     <string name="ui_agent_profile_summary">チャットに表示される名前とアイコン</string>
-    <string name="ui_agent_profile_preview">プレビュー</string>
     <string name="ui_agent_profile_nickname">ニックネーム</string>
-    <string name="ui_agent_profile_avatar_emoji">アイコン絵文字</string>
-    <string name="ui_agent_profile_avatar_image">アイコン画像</string>
+    <string name="ui_agent_profile_avatar">アイコン</string>
     <string name="ui_agent_profile_avatar_pick">ギャラリーから選択</string>
     <string name="ui_agent_profile_avatar_reset">既定に戻す</string>
     <string name="ui_settings_appearance_effects">効果とタイポグラフィ</string>
@@ -682,4 +676,11 @@
     <string name="ui_settings_poster_typography_summary">見出しと本文を大きく、行間を広げる</string>
     <string name="ui_settings_chat_message_style_title">チャットメッセージ形式</string>
     <string name="ui_settings_chat_message_style_summary">アシスタント出力を吹き出しで表示。オフで端末ブロック表示に戻る</string>
+    <string name="ui_agent_profile_avatar_failed">アバターを設定できませんでした。画像を選び直してください。</string>
+
+    <string name="chat_edit_answer">回答を編集</string>
+    <string name="chat_save_answer">保存</string>
+    <string name="chat_resend_here">ここから再送</string>
+    <string name="chat_rollback_here">ここまで戻す</string>
+    <string name="chat_continue_answer">続ける</string>
 </resources>

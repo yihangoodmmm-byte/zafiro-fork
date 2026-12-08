@@ -1,0 +1,16 @@
+<resources>
+    <string name="chat_context_current">Estimated context: %1$d tokens</string>
+    <string name="chat_context_threshold_value">Auto-compact at %1$d tokens</string>
+    <string name="chat_context_threshold_hint">Enter tokens (80k / 1m accepted); 0 disables. Range: 1024–2000000. The effective threshold is capped by the model window minus the reply reserve.</string>
+    <string name="chat_context_save">Save</string>
+    <string name="chat_context_preview">Preview request context</string>
+    <string name="chat_context_system_tokens">System and protocol overhead: %1$d tokens</string>
+    <string name="chat_context_tool_tokens">Tool definitions: %1$d tokens</string>
+    <string name="chat_context_history_tokens">History and tool results: %1$d tokens</string>
+    <string name="chat_context_draft_tokens">Current input: %1$d tokens</string>
+    <string name="chat_context_attachment_tokens">Current attachment budget: %1$d tokens</string>
+    <string name="chat_context_preview_note">Shows the currently pruned messages and draft. Turn instructions and workspace context are added and remeasured when sending. Attachments are budget placeholders, not expanded file contents.</string>
+    <string name="chat_response_token_usage">Response %1$d · input %2$s · output %3$d tokens · %4$s tokens/s</string>
+    <string name="chat_response_token_estimated">Estimated · %1$s</string>
+    <string name="chat_context_token_count">%1$d tokens</string>
+</resources>

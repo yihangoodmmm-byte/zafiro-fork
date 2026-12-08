@@ -80,7 +80,7 @@ class XRepoRuntimeGateway(
             idleTimeoutSeconds = repo.llmIdleTimeoutSeconds().takeIf { it > 0L },
             retryMaxAttempts = repo.llmRetryMaxAttempts(),
             repetitionSensitivity = repo.repetitionSensitivity(),
-            compactionThresholdPercent = repo.contextCompactionThresholdPercent(),
+            compactionThresholdTokens = repo.contextCompactionThresholdTokens(),
             maxTokens = maxTokens,
             contextWindowTokens = contextWindowLimit.first,
             contextWindowSource = contextWindowLimit.second,

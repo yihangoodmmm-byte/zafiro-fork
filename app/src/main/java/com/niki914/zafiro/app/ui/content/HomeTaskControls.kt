@@ -86,7 +86,6 @@ internal fun HomeTaskOptionsSheet(
     options: ChatTurnOptions,
     onToggleWorkflow: () -> Unit,
     onToggleReasoningGuide: () -> Unit,
-    onOpenReasoningEffort: () -> Unit,
 ) {
     val optionsTitle = stringResource(R.string.ui_home_task_options)
     OptionSheet(
@@ -102,7 +101,7 @@ internal fun HomeTaskOptionsSheet(
                 modifier = Modifier.padding(horizontal = 24.dp, vertical = 6.dp),
             )
         },
-    ) { dismissThen ->
+    ) { _ ->
         OptionRow(
             title = stringResource(R.string.ui_home_workflow_toggle),
             checked = options.workflowEnabled,
@@ -114,10 +113,6 @@ internal fun HomeTaskOptionsSheet(
             checked = options.reasoningGuideEnabled,
             modifier = Modifier.semantics { selected = options.reasoningGuideEnabled },
             onClick = onToggleReasoningGuide,
-        )
-        OptionRow(
-            title = stringResource(R.string.ui_home_reasoning_effort_label, homeReasoningEffortLabel(options.reasoningEffort)),
-            onClick = { dismissThen(onOpenReasoningEffort) },
         )
     }
 }

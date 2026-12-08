@@ -574,6 +574,9 @@ internal class RealAgentLoop : AgentLoop {
         event: ProtocolEvent,
         state: StreamState
     ) {
+        if (event is ProtocolEvent.TextDelta || event is ProtocolEvent.ThinkingDelta ||
+            event is ProtocolEvent.ToolCallStarted || event is ProtocolEvent.ToolCallDelta || event is ProtocolEvent.ToolCallReady
+        ) state.recordGenerationFrame()
         when (event) {
             is ProtocolEvent.TextDelta -> {
                 // 块切换：thinking 先行（DeepSeek 顺序），到 text 时收尾 thinking
@@ -1034,7 +1037,8 @@ internal class RealAgentLoop : AgentLoop {
         stopReason = state.stopReason ?: StopReason.Stop,
         usage = state.usage,
         responseModel = state.responseModel,
-        reasoningSignature = state.reasoningSignature
+        reasoningSignature = state.reasoningSignature,
+        generationDurationNanos = state.generationDurationNanos,
     )
 
     // G4 状态码 → 错误分类（约定俗成，对照 pi provider-retry / codex retry）：
@@ -1162,6 +1166,16 @@ private sealed interface StreamSignal {
 
 /** 每轮流式累积状态：partial 快照由它派生（thinking/text 进行中、toolCall 已 Ready）。 */
 private class StreamState(repetitionConfig: RepetitionConfig? = null) {
+    private var firstFrameNanos: Long? = null
+    private var lastFrameNanos: Long? = null
+    val generationDurationNanos: Long?
+        get() = firstFrameNanos?.let { first -> lastFrameNanos?.minus(first)?.takeIf { it > 0L } }
+    fun recordGenerationFrame() {
+        val now = System.nanoTime()
+        if (firstFrameNanos == null) firstFrameNanos = now
+        lastFrameNanos = now
+    }
+
     val blocks = mutableListOf<ContentBlock>() // 已完成的块（text / thinking / toolCall），顺序即流到达顺序
     val text = StringBuilder() // 进行中 text
     var textStarted = false
@@ -1194,7 +1208,8 @@ private class StreamState(repetitionConfig: RepetitionConfig? = null) {
         stopReason = stopReason ?: StopReason.Pending,
         usage = usage,
         responseModel = responseModel,
-        reasoningSignature = reasoningSignature
+        reasoningSignature = reasoningSignature,
+        generationDurationNanos = generationDurationNanos,
     )
 
     fun hasAnyContent(): Boolean =

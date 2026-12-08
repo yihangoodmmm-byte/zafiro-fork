@@ -4,7 +4,6 @@ import androidx.compose.runtime.Composable
 import com.niki914.zafiro.app.ui.content.HomePageContent
 import com.niki914.zafiro.app.ui.nav.ConversationHistoryPage
 import com.niki914.zafiro.app.ui.nav.SettingsDetailPage
-import com.niki914.zafiro.app.ui.nav.SettingsHomePage
 import com.niki914.zafiro.app.ui.nav.ZafiroSettingsGroup
 import com.niki914.zafiro.app.ui.nav.ZafiroPage
 
@@ -26,8 +25,5 @@ internal fun HomePageRoute(
             onPushFromLeft(ConversationHistoryPage)
         },
         onOpenModelSettings = { onPush(SettingsDetailPage(ZafiroSettingsGroup.ModelConfig)) },
-        onOpenSettings = {
-            onPush(SettingsHomePage)
-        },
     )
 }

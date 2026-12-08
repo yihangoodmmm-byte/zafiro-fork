@@ -12,6 +12,7 @@ import com.niki914.uikit.infra.component.settings.SettingsSectionLayout
 import com.niki914.uikit.infra.component.settings.SettingsSectionSpec
 import com.niki914.uikit.infra.component.settings.SettingsSpecPageContent
 import com.niki914.uikit.infra.nav.pageViewModel
+import com.niki914.zafiro.repo.TokenCountText
 import com.niki914.zafiro.app.R
 import com.niki914.zafiro.app.ui.model.RuntimeControlDialog
 import com.niki914.zafiro.app.ui.model.RuntimeControlIntent
@@ -91,16 +92,11 @@ fun RuntimeControlSettingsContent(
                 title = stringResource(R.string.ui_settings_runtime_group_compaction),
                 layout = SettingsSectionLayout.GroupedCard,
                 rows = listOf(
-                    SettingsRowSpec.Slider(
+                    SettingsRowSpec.Navigation(
                         id = COMPACTION_THRESHOLD_ROW_ID,
                         title = stringResource(R.string.ui_settings_runtime_compaction_threshold),
-                        summary = stringResource(R.string.ui_settings_runtime_compaction_threshold_summary),
-                        value = uiState.compactionThresholdPercent.toFloat(),
-                        valueRange = 0f..95f,
-                        steps = 0,
-                        valueLabel = compactionThresholdLabel(uiState.compactionThresholdPercent),
-                        startLabel = stringResource(R.string.ui_settings_runtime_compaction_off),
-                        endLabel = "95%",
+                        summary = stringResource(R.string.chat_context_threshold_hint),
+                        currentState = compactionThresholdLabel(uiState.compactionThresholdTokens),
                     ),
                 ),
             ),
@@ -113,6 +109,7 @@ fun RuntimeControlSettingsContent(
             when (action) {
                 is SettingsRowAction.Navigate ->
                     when (action.id) {
+                        COMPACTION_THRESHOLD_ROW_ID -> viewModel.sendIntent(RuntimeControlIntent.OpenDialog(RuntimeControlDialog.CompactionThreshold))
                         REPETITION_SENSITIVITY_ROW_ID -> viewModel.sendIntent(
                             RuntimeControlIntent.OpenDialog(
                                 RuntimeControlDialog.RepetitionSensitivity
@@ -139,10 +136,6 @@ fun RuntimeControlSettingsContent(
                             viewModel.sendIntent(RuntimeControlIntent.ChangeRetryMaxAttempts(attempts))
                         }
 
-                        COMPACTION_THRESHOLD_ROW_ID -> {
-                            val percent = sanitizeCompactionThreshold(action.value)
-                            viewModel.sendIntent(RuntimeControlIntent.ChangeCompactionThreshold(percent))
-                        }
                     }
 
                 is SettingsRowAction.SliderCommit ->
@@ -157,15 +150,25 @@ fun RuntimeControlSettingsContent(
                             viewModel.sendIntent(RuntimeControlIntent.SelectRetryMaxAttempts(attempts))
                         }
 
-                        COMPACTION_THRESHOLD_ROW_ID -> {
-                            val percent = sanitizeCompactionThreshold(action.value)
-                            viewModel.sendIntent(RuntimeControlIntent.SelectCompactionThreshold(percent))
-                        }
                     }
 
                 else -> Unit
             }
         },
+    )
+
+    val threshold = TokenCountText.parse(uiState.compactionThresholdInput)
+    InputLiquidDialog(
+        visible = uiState.activeDialog == RuntimeControlDialog.CompactionThreshold,
+        onDismissRequest = { viewModel.sendIntent(RuntimeControlIntent.DismissDialog) },
+        title = stringResource(R.string.ui_settings_runtime_compaction_threshold),
+        value = uiState.compactionThresholdInput,
+        onValueChange = { viewModel.sendIntent(RuntimeControlIntent.ChangeCompactionThreshold(it)) },
+        placeholder = "80000",
+        hint = stringResource(R.string.chat_context_threshold_hint),
+        positiveButtonText = stringResource(R.string.chat_context_save),
+        positiveEnabled = threshold == 0L || threshold != null && threshold in 1_024L..2_000_000L,
+        onPositiveClick = { threshold?.let { viewModel.sendIntent(RuntimeControlIntent.SelectCompactionThreshold(it.toInt())) } },
     )
 
     SingleChoiceLiquidDialog(
@@ -181,11 +184,6 @@ fun RuntimeControlSettingsContent(
             viewModel.sendIntent(RuntimeControlIntent.SelectRepetitionSensitivity(option))
         },
     )
-}
-
-private fun sanitizeCompactionThreshold(value: Float): Int {
-    val rounded = value.roundToInt()
-    return if (rounded < 15) 0 else rounded.coerceIn(30, 95)
 }
 
 @Composable
@@ -209,11 +207,11 @@ private fun repetitionSensitivityLabels(): Map<RepetitionSensitivity, String> = 
 )
 
 @Composable
-private fun compactionThresholdLabel(percent: Int): String {
-    return if (percent == 0) {
+private fun compactionThresholdLabel(tokens: Int): String {
+    return if (tokens == 0) {
         stringResource(R.string.ui_settings_runtime_compaction_off)
     } else {
-        "$percent%"
+        stringResource(R.string.chat_context_token_count, tokens)
     }
 }
 

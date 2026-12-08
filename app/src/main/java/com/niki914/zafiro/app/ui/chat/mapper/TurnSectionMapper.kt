@@ -233,6 +233,7 @@ internal fun HomeChatTurn.toTurnUiModel(
         userImages = images,
         userFiles = files,
         sections = sections,
+        responseUsage = responseUsage,
         isCompactedDivider = isCompactedDivider,
         isCompacting = isCompacting,
     )

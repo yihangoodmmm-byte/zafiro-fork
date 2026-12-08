@@ -4,7 +4,6 @@ import androidx.annotation.StringRes
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.niki914.uikit.infra.nav.Page
 import com.niki914.zafiro.app.R
@@ -137,10 +136,7 @@ data object HomePage : ZafiroPage {
     override val routeKey: String = "home"
     override val titleSpec: PageTitleSpec = ResTitle(R.string.ui_home_title)
     override val leftAction: TopBarActionSpec? = null
-    override val rightAction: TopBarActionSpec = TopBarActionSpec(
-        icon = Icons.Default.MoreHoriz,
-        contentDescription = "More Button",
-    )
+    override val rightAction: TopBarActionSpec? = null
 }
 
 data object ProjectWorkbenchPage : ZafiroPage {

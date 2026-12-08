@@ -14,6 +14,8 @@ import com.niki914.zafiro.api.model.ApprovalRequest
 import com.niki914.zafiro.api.model.ChatTurnOptions
 import com.niki914.zafiro.api.model.ContextCompaction
 import com.niki914.zafiro.api.model.Conversation
+import com.niki914.zafiro.api.model.Draft
+import com.niki914.zafiro.api.model.TurnOutcome
 import com.niki914.zafiro.api.model.DraftImage
 import com.niki914.zafiro.api.model.FileRef
 import com.niki914.zafiro.api.model.TurnBlock
@@ -27,6 +29,7 @@ import com.niki914.zafiro.app.ui.model.summariesOf
 import com.niki914.zafiro.business.files.FileAttachResult
 import com.niki914.zafiro.business.files.FilesService
 import com.niki914.zafiro.repo.LlmConfigsDocument
+import com.niki914.zafiro.repo.TokenCountText
 import com.niki914.zafiro.repo.XRepo
 import com.niki914.zafiro.service.requireService
 import kotlinx.coroutines.CancellableContinuation
@@ -133,7 +136,52 @@ class HomeChatViewModel internal constructor(
                 val draft = currentState.input
                 onInputChanged(draft + (if (draft.isBlank() || draft.endsWith("\n")) "" else "\n") + intent.value)
             }
+            HomeChatIntent.ContinueAnswer -> continueAnswer()
+            is HomeChatIntent.OpenAnswerEdit -> {
+                if (!currentState.isGenerating && !currentState.isLoadingConversation) {
+                    val turn = currentState.turns.firstOrNull { it.id == intent.turnId }
+                    val text = turn?.blocks?.filterIsInstance<HomeChatBlock.Text>()
+                        ?.joinToString("\n\n") { it.text }.orEmpty()
+                    if (text.isNotBlank()) updateState { copy(answerEditTurn = intent.turnId, answerEditText = text) }
+                }
+            }
+            is HomeChatIntent.ChangeAnswerEdit -> updateState { copy(answerEditText = intent.text) }
+            HomeChatIntent.CloseAnswerEdit -> updateState { copy(answerEditTurn = null, answerEditText = "") }
+            HomeChatIntent.SaveAnswerEdit -> {
+                val turn = currentState.answerEditTurn
+                val id = currentState.currentConversationId
+                if (turn != null && id != null && !currentState.isGenerating && !currentState.isLoadingConversation && currentState.answerEditText.isNotBlank()) {
+                    val result = conversations.editAnswer(id, turn.toInt(), currentState.answerEditText)
+                    if (result != null) loadConversation(result.newConversationId)
+                }
+            }
             HomeChatIntent.Send -> sendCurrentInput()
+            HomeChatIntent.OpenContextPreview -> {
+                val target = currentBoundAgent ?: agent
+                val preview = withContext(Dispatchers.Default) { target.previewContext() }
+                if (target === (currentBoundAgent ?: agent)) {
+                    updateState { copy(contextPreview = preview, contextPreviewVisible = true) }
+                }
+            }
+            HomeChatIntent.CloseContextPreview -> updateState { copy(contextPreviewVisible = false, contextPreview = null) }
+            HomeChatIntent.OpenContextThreshold -> {
+                val threshold = XRepo.contextCompactionThresholdTokens()
+                updateState { copy(contextThresholdVisible = true, contextThresholdInput = threshold.toString()) }
+            }
+            HomeChatIntent.CloseContextThreshold -> updateState { copy(contextThresholdVisible = false) }
+            is HomeChatIntent.EditContextThreshold -> updateState { copy(contextThresholdInput = intent.value.take(16)) }
+            HomeChatIntent.SaveContextThreshold -> {
+                val value = TokenCountText.parse(currentState.contextThresholdInput)
+                val usage = currentState.contextUsage
+                val maximum = usage?.let {
+                    minOf(2_000_000L, it.windowTokens - (it.replyTokens?.toLong() ?: 4096L).coerceIn(1L, (it.windowTokens / 4).coerceAtLeast(1L)))
+                } ?: 2_000_000L
+                if (value == 0L || value != null && value in 1_024L..maximum) {
+                    XRepo.setContextCompactionThresholdTokens(value!!.toInt())
+                    (currentBoundAgent ?: agent).setCompactionThreshold(value.toInt())
+                    updateState { copy(contextThresholdVisible = false) }
+                }
+            }
             HomeChatIntent.CompactContext -> {
                 if (currentState.isLoadingConversation) return
                 val result = (currentBoundAgent ?: agent).compactContext()
@@ -259,7 +307,10 @@ class HomeChatViewModel internal constructor(
         agentObserveJob = viewModelScope.launch {
             launch {
                 targetAgent.status.collect { status ->
-                    updateState { copy(isGenerating = status.isRunning, isStopping = status is AgentState.Stopping) }
+                    updateState { copy(isGenerating = status.isRunning, isStopping = status is AgentState.Stopping,
+                        canContinue = status is AgentState.Idle && status.lastOutcome in listOf(
+                            TurnOutcome.Interrupted,
+                            TurnOutcome.Failed)) }
                 }
             }
             launch {
@@ -881,6 +932,18 @@ class HomeChatViewModel internal constructor(
     // TODO(收进 Agent)：契约暂无 fork / delete 命令，组合仍留在业务侧：
     //  仓储按回合截断派生（forkAtTurn）→ load（Agent）→ stream（Agent）。
     //  截断点与回填内容由仓储从持久化条目算，本层只见回合下标与契约类型。
+
+    private suspend fun continueAnswer() {
+        if (currentState.isGenerating || currentState.isLoadingConversation || !currentState.canContinue) return
+        val options = optionsForTurn() ?: return
+        val savedDraft = agent.draft.value
+        agent.updateDraft { Draft(text = "继续。接着上文中断处继续，不复述已经输出的内容。") }
+        try {
+            agent.stream(options)
+        } finally {
+            agent.updateDraft { savedDraft }
+        }
+    }
 
     private suspend fun reGenerateAt(turnId: Long) {
         if (currentState.isGenerating) return

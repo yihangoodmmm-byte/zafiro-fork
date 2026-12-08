@@ -124,7 +124,7 @@ class RuntimeControlViewModelTest {
     @Test
     fun selectCompactionThreshold_updatesStateAndClosesDialogAndPersists() = runTest {
         val viewModel = RuntimeControlViewModel()
-        assertEquals(70, viewModel.uiStateFlow.value.compactionThresholdPercent)
+        assertEquals(80_000, viewModel.uiStateFlow.value.compactionThresholdTokens)
 
         viewModel.sendIntent(
             RuntimeControlIntent.OpenDialog(RuntimeControlDialog.CompactionThreshold)
@@ -136,12 +136,12 @@ class RuntimeControlViewModelTest {
         )
 
         viewModel.sendIntent(
-            RuntimeControlIntent.SelectCompactionThreshold(80)
+            RuntimeControlIntent.SelectCompactionThreshold(64_000)
         )
         advanceUntilIdle()
 
-        assertEquals(80, viewModel.uiStateFlow.value.compactionThresholdPercent)
+        assertEquals(64_000, viewModel.uiStateFlow.value.compactionThresholdTokens)
         assertNull(viewModel.uiStateFlow.value.activeDialog)
-        assertEquals(80, XRepo.contextCompactionThresholdPercent())
+        assertEquals(64_000, XRepo.contextCompactionThresholdTokens())
     }
 }

@@ -1,0 +1,16 @@
+<resources>
+    <string name="chat_context_current">当前预计：%1$d tokens</string>
+    <string name="chat_context_threshold_value">自动压缩：达到 %1$d tokens</string>
+    <string name="chat_context_threshold_hint">输入 token 数，支持 80k / 1m；0 为关闭。范围 1024–2000000，实际触发值不超过模型窗口扣除回复预留后的容量。</string>
+    <string name="chat_context_save">保存</string>
+    <string name="chat_context_preview">预览发送内容</string>
+    <string name="chat_context_system_tokens">系统指令与协议开销：%1$d tokens</string>
+    <string name="chat_context_tool_tokens">工具定义：%1$d tokens</string>
+    <string name="chat_context_history_tokens">历史消息与工具结果：%1$d tokens</string>
+    <string name="chat_context_draft_tokens">当前输入：%1$d tokens</string>
+    <string name="chat_context_attachment_tokens">当前附件预算：%1$d tokens</string>
+    <string name="chat_context_preview_note">预览为当前裁剪后的消息与草稿；发送时会加入本轮任务指令、工作区信息并重新计算。附件显示预算，不展开文件内容。</string>
+    <string name="chat_response_token_usage">响应 %1$d · 输入 %2$s · 输出 %3$d tokens · %4$s tokens/s</string>
+    <string name="chat_response_token_estimated">估算 · %1$s</string>
+    <string name="chat_context_token_count">%1$d tokens</string>
+</resources>

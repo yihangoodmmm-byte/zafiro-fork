@@ -2,12 +2,6 @@
 <resources>
     <string name="turn_reply_action">回复</string>
     <string name="turn_reply_unavailable">回复未发送，请打开原会话重试。</string>
-    <string name="tool_timeline_summary">工具执行：%1$d 项 · 进行中 %2$d · 失败 %3$d</string>
-    <string name="tool_timeline_show">查看执行时间线</string>
-    <string name="tool_timeline_hide">收起时间线</string>
-    <string name="tool_timeline_show_earlier">显示前 %1$d 项</string>
-    <string name="tool_timeline_unfinished">未完成</string>
-    <string name="tool_timeline_entry">%1$d. %2$s · %3$s</string>
     <string name="tool_step_memory_confirmed">验收通过：已回读记忆</string>
     <string name="tool_step_image_confirmed">验收通过：图片可读且大小一致</string>
     <string name="tool_step_screen_package_confirmed">验收通过：前台应用匹配</string>
@@ -22,7 +16,6 @@
     <string name="tool_step_python_failed">Python 工作进程报告执行错误</string>
     <string name="tool_step_python_timeout">Python 执行超时</string>
     <string name="tool_step_mcp_response">远端返回成功，未独立核对外部状态</string>
-    <string name="tool_timeline_waiting_result">等待结果</string>
     <string name="chat_composer_model">模型：%1$s</string>
     <string name="chat_composer_setup_model">配置模型</string>
     <string name="chat_composer_working">正在处理…</string>
@@ -33,9 +26,5 @@
     <string name="chat_error_auth_body">请检查模型配置中的 API 密钥和服务地址。</string>
     <string name="chat_error_connection_title">无法连接模型服务</string>
     <string name="chat_error_connection_body">请检查网络连接和模型服务地址。</string>
-    <string name="tool_timeline_highlight">%1$s：%2$s</string>
-    <string name="tool_timeline_stopped">已停止</string>
-    <string name="tool_timeline_unconfirmed">结果未确认</string>
-    <string name="tool_timeline_returned">工具已返回</string>
     <string name="chat_composer_config_model">%1$s · %2$s</string>
 </resources>

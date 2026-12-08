@@ -184,6 +184,7 @@ object ConversationRepo {
         turnIndex: Int,
         kind: ForkKind,
         now: Long = System.currentTimeMillis(),
+        editedText: String? = null,
     ): ForkResult? {
         val startedAtMs = System.currentTimeMillis()
         val source = dao().getConversation(sourceId) ?: return null
@@ -198,7 +199,24 @@ object ConversationRepo {
             ForkKind.Fork -> projected.indexOfNextUserTurn(userEntryIndex + 1) ?: projected.size
             ForkKind.Regenerate, ForkKind.Rewind -> userEntryIndex
         }
-        val truncated = projected.take(keepEntryCount)
+        val kept = projected.take(keepEntryCount)
+        val truncated = if (editedText == null) kept else {
+            val textEntries = kept.indices.filter { index ->
+                index > userEntryIndex && (kept[index].message as? Message.Assistant)
+                    ?.message?.content?.any { it is ContentBlock.Text } == true
+            }
+            if (textEntries.isEmpty()) return null
+            val lastTextEntry = textEntries.last()
+            kept.mapIndexed { index, entry ->
+                val assistant = entry.message as? Message.Assistant
+                if (index !in textEntries || assistant == null) entry else {
+                    val remaining = assistant.message.content.filterNot { it is ContentBlock.Text }
+                    entry.copy(message = assistant.copy(message = assistant.message.copy(
+                        content = if (index == lastTextEntry) remaining + ContentBlock.Text(editedText) else remaining,
+                    )))
+                }
+            }
+        }
 
         val newId = UUID.randomUUID().toString()
         val isRegenerate = kind == ForkKind.Regenerate

@@ -35,7 +35,6 @@
 
     <!-- Home -->
     <string name="ui_home_title">Zafiro</string>
-    <string name="ui_home_menu_new_conversation">Nueva conversación</string>
     <string name="ui_home_input_placeholder">Escriba un mensaje...</string>
     <string name="ui_home_conversation_compacted">Conversación compactada</string>
     <string name="ui_home_conversation_compacting">Compactando</string>
@@ -118,8 +117,6 @@
 
     <!-- Settings Shell -->
     <string name="ui_settings_title">Ajustes</string>
-    <string name="ui_settings_menu_entry">Ajustes</string>
-
     <!-- Settings Home Sections -->
     <string name="ui_settings_section_model">Modelo</string>
     <string name="ui_settings_section_ability">Capacidades</string>
@@ -458,7 +455,7 @@
     <string name="ui_settings_runtime_group_stability">Estabilidad</string>
     <string name="ui_settings_runtime_group_compaction">Compactación de contexto</string>
     <string name="ui_settings_runtime_compaction_threshold">Umbral de compactación automática</string>
-    <string name="ui_settings_runtime_compaction_threshold_summary">Compactar automáticamente el historial cuando el uso de la ventana de contexto alcance el umbral</string>
+    <string name="ui_settings_runtime_compaction_threshold_summary">Compactar automáticamente al alcanzar la cantidad de tokens indicada; 0 desactiva la función.</string>
     <string name="ui_settings_runtime_compaction_off">Desactivado</string>
     <string name="ui_settings_runtime_repetition_detection">Detección de repeticiones</string>
     <string name="ui_settings_runtime_repetition_summary">Interrumpe el turno cuando el modelo se repite. Los niveles más estrictos reaccionan antes, pero pueden cortar contenido válido.</string>
@@ -623,7 +620,6 @@
     <string name="ui_home_reasoning_effort_follow">Usar ajustes del modelo</string>
     <string name="ui_home_reasoning_effort_high">Alto</string>
     <string name="ui_home_reasoning_effort_hint">Solo lo aplican los modelos que admiten el parámetro. Si el endpoint rechaza el nivel, vuelve a los ajustes del modelo. La guía de razonamiento es una opción aparte.</string>
-    <string name="ui_home_reasoning_effort_label">Esfuerzo de razonamiento del modelo: %1$s</string>
     <string name="ui_home_reasoning_effort_low">Bajo</string>
     <string name="ui_home_reasoning_effort_medium">Medio</string>
     <string name="ui_home_reasoning_guide">Activar guía de razonamiento</string>
@@ -668,10 +664,8 @@
     <string name="chat_agent_default_name">Asistente</string>
     <string name="ui_agent_profile_title">Avatar y nombre del interlocutor</string>
     <string name="ui_agent_profile_summary">Nombre y avatar que se muestran en el chat</string>
-    <string name="ui_agent_profile_preview">Vista previa</string>
     <string name="ui_agent_profile_nickname">Apodo</string>
-    <string name="ui_agent_profile_avatar_emoji">Emoji del avatar</string>
-    <string name="ui_agent_profile_avatar_image">Imagen del avatar</string>
+    <string name="ui_agent_profile_avatar">Avatar</string>
     <string name="ui_agent_profile_avatar_pick">Elegir de la galería</string>
     <string name="ui_agent_profile_avatar_reset">Restablecer</string>
     <string name="ui_settings_appearance_effects">Efectos y tipografía</string>
@@ -683,4 +677,11 @@
     <string name="ui_settings_poster_typography_summary">Títulos y texto más grandes con más interlineado</string>
     <string name="ui_settings_chat_message_style_title">Estilo de mensaje de chat</string>
     <string name="ui_settings_chat_message_style_summary">La salida del asistente se muestra como burbujas; desactivado vuelve a bloques de terminal</string>
+    <string name="ui_agent_profile_avatar_failed">No se pudo establecer el avatar. Selecciona la imagen de nuevo.</string>
+
+    <string name="chat_edit_answer">Editar respuesta</string>
+    <string name="chat_save_answer">Guardar</string>
+    <string name="chat_resend_here">Reenviar desde aquí</string>
+    <string name="chat_rollback_here">Volver hasta aquí</string>
+    <string name="chat_continue_answer">Continuar</string>
 </resources>

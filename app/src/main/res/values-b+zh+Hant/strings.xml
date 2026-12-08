@@ -35,7 +35,6 @@
 
     <!-- Home -->
     <string name="ui_home_title">Zafiro</string>
-    <string name="ui_home_menu_new_conversation">新對話</string>
     <string name="ui_home_input_placeholder">輸入訊息…</string>
     <string name="ui_home_conversation_compacted">對話已壓縮</string>
     <string name="ui_home_conversation_compacting">正在壓縮</string>
@@ -117,8 +116,6 @@
 
     <!-- Settings Shell -->
     <string name="ui_settings_title">設定</string>
-    <string name="ui_settings_menu_entry">設定</string>
-
     <!-- Settings Home Sections -->
     <string name="ui_settings_section_model">模型</string>
     <string name="ui_settings_section_ability">能力</string>
@@ -420,7 +417,7 @@
     <string name="ui_settings_runtime_group_stability">穩定性</string>
     <string name="ui_settings_runtime_group_compaction">上下文壓縮</string>
     <string name="ui_settings_runtime_compaction_threshold">自動壓縮閾值</string>
-    <string name="ui_settings_runtime_compaction_threshold_summary">當上下文窗口佔用達到設定閾值時自動壓縮歷史</string>
+    <string name="ui_settings_runtime_compaction_threshold_summary">達到指定 token 數時自動壓縮；0 為關閉。</string>
     <string name="ui_settings_runtime_compaction_off">關閉</string>
     <string name="ui_settings_runtime_repetition_detection">複讀偵測</string>
     <string name="ui_settings_runtime_repetition_summary">模型持續重複輸出時提前熔斷。越嚴格越靈敏，也越容易誤判正常內容。</string>
@@ -607,7 +604,6 @@
     <string name="ui_home_reasoning_effort_follow">跟隨模型設定</string>
     <string name="ui_home_reasoning_effort_high">高</string>
     <string name="ui_home_reasoning_effort_hint">僅對支援此參數的模型有效。若介面拒絕此檔位，請切回「跟隨模型設定」。思考引導與此檔位無關。</string>
-    <string name="ui_home_reasoning_effort_label">模型思考強度：%1$s</string>
     <string name="ui_home_reasoning_effort_low">低</string>
     <string name="ui_home_reasoning_effort_medium">中</string>
     <string name="ui_home_reasoning_guide">啟用思考引導</string>
@@ -652,10 +648,8 @@
     <string name="chat_agent_default_name">助手</string>
     <string name="ui_agent_profile_title">對方頭像與暱稱</string>
     <string name="ui_agent_profile_summary">聊天裡顯示的名字與頭像</string>
-    <string name="ui_agent_profile_preview">預覽</string>
     <string name="ui_agent_profile_nickname">暱稱</string>
-    <string name="ui_agent_profile_avatar_emoji">頭像 emoji</string>
-    <string name="ui_agent_profile_avatar_image">頭像圖片</string>
+    <string name="ui_agent_profile_avatar">頭像</string>
     <string name="ui_agent_profile_avatar_pick">從相簿選擇</string>
     <string name="ui_agent_profile_avatar_reset">恢復預設</string>
     <string name="ui_settings_appearance_effects">效果與排版</string>
@@ -667,4 +661,11 @@
     <string name="ui_settings_poster_typography_summary">放大標題與正文，加大行距</string>
     <string name="ui_settings_chat_message_style_title">聊天訊息樣式</string>
     <string name="ui_settings_chat_message_style_summary">助手輸出渲染成氣泡，關閉則回退終端塊</string>
+    <string name="ui_agent_profile_avatar_failed">頭像設定失敗，請重新選擇圖片</string>
+
+    <string name="chat_edit_answer">編輯回答</string>
+    <string name="chat_save_answer">儲存</string>
+    <string name="chat_resend_here">從這裡重發</string>
+    <string name="chat_rollback_here">回滾到這裡</string>
+    <string name="chat_continue_answer">繼續</string>
 </resources>

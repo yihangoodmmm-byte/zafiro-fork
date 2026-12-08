@@ -51,6 +51,9 @@ object DefaultHomeConversationStore : HomeConversationStore {
         ConversationRepo.setHasUnread(conversationId, false)
     }
 
+    override suspend fun editAnswer(sourceId: String, turnIndex: Int, text: String): ForkResult? =
+        ConversationRepo.forkAtTurn(sourceId, turnIndex, ForkKind.Fork, editedText = text)
+
     override suspend fun forkAtTurn(
         sourceId: String,
         turnIndex: Int,

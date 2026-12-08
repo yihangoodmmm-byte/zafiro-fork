@@ -1,5 +1,7 @@
 package com.niki914.zafiro.business.agent
 
+import com.niki914.okia.message.StopReason
+import com.niki914.zafiro.chat.responseTokenUsage
 import com.niki914.logging.Logger
 import com.niki914.okia.message.ContentBlock
 import com.niki914.okia.message.Message
@@ -117,7 +119,7 @@ class AgentImpl(
     override val contextUsage: StateFlow<ContextUsage?> =
         combine(engine.contextWindowTokens, draftFlow, engine.contextChanges, sessionTokenTotals) { window, draft, _, totals ->
             engine.estimateContext(draft.text, draft.images.size + draft.files.size)?.let { used ->
-                ContextUsage(used, window, engine.contextReplyTokens, engine.contextConfigId, engine.contextWindowSource, totals)
+                ContextUsage(used, window, engine.contextReplyTokens, engine.contextConfigId, engine.contextWindowSource, totals, engine.contextCompactionThresholdTokens)
             }
         }.stateIn(scope, SharingStarted.Eagerly, null)
 
@@ -162,6 +164,12 @@ class AgentImpl(
             }
         }
     }
+
+    override fun previewContext() = engine.previewContext(
+        draftFlow.value.text, draftFlow.value.images.size + draftFlow.value.files.size,
+    )
+
+    override fun setCompactionThreshold(tokens: Int) = engine.setCompactionThreshold(tokens)
 
     override fun compactContext(): TurnStart =
         startTurn(Draft(text = "/compact"), ChatTurnOptions(), consumeDraft = false, manualCompact = true)
@@ -523,6 +531,18 @@ class AgentImpl(
                         ?: next.conversation.contextTokens,
                 ),
             )
+        }
+        val history = engine.currentConversation.value?.history.orEmpty()
+        val responses = history.asReversed().takeWhile { it.message !is Message.User }
+            .mapNotNull { (it.message as? Message.Assistant)?.message }.asReversed()
+            .map { it.responseTokenUsage() }
+        val live = engine.currentConversation.value?.live?.takeIf { it.stopReason == StopReason.Pending }
+        val metrics = responses + listOfNotNull(live?.responseTokenUsage())
+        val turns = next.conversation.turns
+        if (turns.isNotEmpty() && !turns.last().isCompactedDivider && metrics.isNotEmpty()) {
+            next = next.copy(conversation = next.conversation.copy(
+                turns = turns.dropLast(1) + turns.last().copy(responseUsage = metrics),
+            ))
         }
         foldWith(next)
         reducedStatus = AgentStateReducer.reduce(reducedStatus, event)

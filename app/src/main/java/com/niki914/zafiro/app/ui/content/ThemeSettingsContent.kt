@@ -157,31 +157,29 @@ fun ThemeSettingsContent(
             SettingsSectionSpec(
                 title = stringResource(R.string.ui_settings_appearance_effects),
                 layout = SettingsSectionLayout.GroupedCard,
-                rows = listOf(
+                rows = listOfNotNull(
                     SettingsRowSpec.Toggle(
                         id = LIQUID_GLASS_ROW_ID,
                         title = stringResource(R.string.ui_settings_liquid_glass_title),
                         summary = stringResource(R.string.ui_settings_liquid_glass_summary),
                         checked = liquidGlassEnabled,
                     ),
-                    SettingsRowSpec.Slider(
+                    if (liquidGlassEnabled) SettingsRowSpec.Slider(
                         id = LIQUID_BLUR_ROW_ID,
                         title = stringResource(R.string.ui_settings_liquid_glass_blur_title),
                         value = liquidGlassBlurDp,
                         valueRange = 0f..48f,
                         steps = 11,
                         valueLabel = "${liquidGlassBlurDp.roundToInt()}dp",
-                        enabled = liquidGlassEnabled,
-                    ),
-                    SettingsRowSpec.Slider(
+                    ) else null,
+                    if (liquidGlassEnabled) SettingsRowSpec.Slider(
                         id = LIQUID_OPACITY_ROW_ID,
                         title = stringResource(R.string.ui_settings_liquid_glass_opacity_title),
                         value = liquidGlassOpacity,
                         valueRange = 0.2f..0.95f,
                         steps = 14,
                         valueLabel = "${(liquidGlassOpacity * 100).roundToInt()}%",
-                        enabled = liquidGlassEnabled,
-                    ),
+                    ) else null,
                     SettingsRowSpec.Toggle(
                         id = POSTER_ROW_ID,
                         title = stringResource(R.string.ui_settings_poster_typography_title),

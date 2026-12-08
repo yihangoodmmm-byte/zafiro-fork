@@ -35,7 +35,6 @@
 
     <!-- Home -->
     <string name="ui_home_title">Zafiro</string>
-    <string name="ui_home_menu_new_conversation">New conversation</string>
     <string name="ui_home_input_placeholder">Type a message...</string>
     <string name="ui_home_conversation_compacted">Conversation compacted</string>
     <string name="ui_home_conversation_compacting">Compacting</string>
@@ -118,8 +117,6 @@
 
     <!-- Settings Shell -->
     <string name="ui_settings_title">Settings</string>
-    <string name="ui_settings_menu_entry">Settings</string>
-
     <!-- Settings Home Sections -->
     <string name="ui_settings_section_model">Model</string>
     <string name="ui_settings_section_ability">Ability</string>
@@ -458,7 +455,7 @@
     <string name="ui_settings_runtime_group_stability">Stability</string>
     <string name="ui_settings_runtime_group_compaction">Context compaction</string>
     <string name="ui_settings_runtime_compaction_threshold">Auto-compaction threshold</string>
-    <string name="ui_settings_runtime_compaction_threshold_summary">Automatically compact history when context window usage reaches threshold</string>
+    <string name="ui_settings_runtime_compaction_threshold_summary">Automatically compact at the configured token count; 0 disables it.</string>
     <string name="ui_settings_runtime_compaction_off">Off</string>
     <string name="ui_settings_runtime_repetition_detection">Repetition detection</string>
     <string name="ui_settings_runtime_repetition_summary">Aborts the turn when the model keeps repeating itself. Stricter settings react sooner but may abort non-repeating content.</string>
@@ -631,7 +628,6 @@
     <string name="ui_home_workflow_toggle">Structured workflow</string>
     <string name="ui_home_reasoning_guide">Enable reasoning guidance</string>
     <string name="ui_home_reasoning_effort">Model reasoning effort</string>
-    <string name="ui_home_reasoning_effort_label">Model reasoning effort: %1$s</string>
     <string name="ui_home_reasoning_effort_follow">Use model settings</string>
     <string name="ui_home_reasoning_effort_low">Low</string>
     <string name="ui_home_reasoning_effort_medium">Medium</string>
@@ -670,10 +666,8 @@
     <string name="chat_agent_default_name">Assistant</string>
     <string name="ui_agent_profile_title">Partner avatar and name</string>
     <string name="ui_agent_profile_summary">Name and avatar shown in chat</string>
-    <string name="ui_agent_profile_preview">Preview</string>
     <string name="ui_agent_profile_nickname">Nickname</string>
-    <string name="ui_agent_profile_avatar_emoji">Avatar emoji</string>
-    <string name="ui_agent_profile_avatar_image">Avatar image</string>
+    <string name="ui_agent_profile_avatar">Avatar</string>
     <string name="ui_agent_profile_avatar_pick">Pick from gallery</string>
     <string name="ui_agent_profile_avatar_reset">Reset</string>
     <string name="ui_settings_appearance_effects">Effects and typography</string>
@@ -685,4 +679,11 @@
     <string name="ui_settings_poster_typography_summary">Larger titles and body text with more leading</string>
     <string name="ui_settings_chat_message_style_title">Chat message style</string>
     <string name="ui_settings_chat_message_style_summary">Assistant output renders as bubbles; off falls back to terminal blocks</string>
+    <string name="ui_agent_profile_avatar_failed">Could not set avatar. Select the image again.</string>
+
+    <string name="chat_edit_answer">Edit answer</string>
+    <string name="chat_save_answer">Save</string>
+    <string name="chat_resend_here">Resend from here</string>
+    <string name="chat_rollback_here">Roll back here</string>
+    <string name="chat_continue_answer">Continue</string>
 </resources>

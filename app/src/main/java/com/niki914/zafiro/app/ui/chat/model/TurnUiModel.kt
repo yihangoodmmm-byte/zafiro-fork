@@ -1,5 +1,6 @@
 package com.niki914.zafiro.app.ui.chat.model
 
+import com.niki914.zafiro.api.model.ResponseTokenUsage
 import com.niki914.zafiro.app.ui.model.home.HomeChatFile
 import com.niki914.zafiro.app.ui.model.home.HomeChatImage
 import com.niki914.zafiro.chat.agentic.WorkflowPlanReport
@@ -14,6 +15,7 @@ data class TurnUiModel(
     val userImages: List<HomeChatImage> = emptyList(),
     val userFiles: List<HomeChatFile> = emptyList(),
     val sections: List<TurnSection> = emptyList(),
+    val responseUsage: List<ResponseTokenUsage> = emptyList(),
     val isCompactedDivider: Boolean = false,
     val isCompacting: Boolean = false,
     val workflowReport: WorkflowPlanReport? = null,

@@ -56,7 +56,7 @@ fun LiquidChatComposer(
     onStopClick: () -> Unit,
     isGenerating: Boolean,
     modifier: Modifier = Modifier,
-    contextProgress: Float? = null,
+    contextTokens: Long? = null,
     onContextClick: (() -> Unit)? = null,
     pendingImages: List<HomeChatImage> = emptyList(),
     pendingFiles: List<HomeChatFile> = emptyList(),
@@ -124,7 +124,7 @@ fun LiquidChatComposer(
             onContextClick?.let { open ->
                 val label = stringResource(R.string.chat_context_title)
                 TextButton(onClick = open, modifier = Modifier.semantics { contentDescription = label }) {
-                    Text(contextProgress?.let { "${(it * 100).toInt()}%" } ?: label,
+                    Text(contextTokens?.let { stringResource(R.string.chat_context_token_count, it) } ?: label,
                         style = MaterialTheme.typography.labelSmall)
                 }
             }

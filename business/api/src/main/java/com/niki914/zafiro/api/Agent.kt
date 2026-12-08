@@ -1,6 +1,7 @@
 package com.niki914.zafiro.api
 
 import com.niki914.zafiro.api.model.ChatTurnOptions
+import com.niki914.zafiro.api.model.ContextPreview
 import com.niki914.zafiro.api.model.ContextUsage
 import com.niki914.zafiro.api.model.ContextCompaction
 import com.niki914.zafiro.api.model.Conversation
@@ -95,6 +96,10 @@ interface Agent : AgentControl {
      * @return 命令是否被接受。[TurnStart.Busy] 时实现不在状态里留痕；
      *   失败卡只承载引擎层错误。
      */
+    fun previewContext(): ContextPreview? = null
+
+    fun setCompactionThreshold(tokens: Int) {}
+
     fun compactContext(): TurnStart = TurnStart.DraftEmpty
 
     fun stream(): TurnStart

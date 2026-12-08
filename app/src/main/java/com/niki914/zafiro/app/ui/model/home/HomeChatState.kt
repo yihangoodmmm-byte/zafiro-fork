@@ -1,9 +1,11 @@
 package com.niki914.zafiro.app.ui.model.home
 
+import com.niki914.zafiro.api.model.ResponseTokenUsage
 import com.niki914.zafiro.api.model.ApprovalDecision
 import com.niki914.zafiro.api.model.ApprovalRequest
 import com.niki914.zafiro.api.model.ChatReasoningEffort
 import com.niki914.zafiro.api.model.ChatTurnOptions
+import com.niki914.zafiro.api.model.ContextPreview
 import com.niki914.zafiro.api.model.ContextUsage
 import com.niki914.zafiro.repo.resolveModelSelection
 import com.niki914.zafiro.api.model.ContextCompaction
@@ -34,6 +36,8 @@ internal interface HomeConversationStore {
     // TODO(收进 Agent)：历史派生操作（reGenerate / fork / rewind）本轮留在业务侧自己组合
     //  fork（仓储）→ load（Agent）→ stream（Agent）。契约暂无 fork / delete 命令，为此不改。
     //  截断点与回填内容由仓储按回合计算，UI 侧不见底层条目与 okia 消息。
+    suspend fun editAnswer(sourceId: String, turnIndex: Int, text: String): ForkResult? = null
+
     suspend fun forkAtTurn(sourceId: String, turnIndex: Int, kind: ForkKind): ForkResult?
 
     /** 分支组全部成员（按序号升序）；单版本会话返回空列表。 */
@@ -109,6 +113,7 @@ data class HomeChatTurn(
     val images: List<HomeChatImage> = emptyList(),
     val files: List<HomeChatFile> = emptyList(),
     val blocks: List<HomeChatBlock> = emptyList(),
+    val responseUsage: List<ResponseTokenUsage> = emptyList(),
     val isCompactedDivider: Boolean = false,
     val isCompacting: Boolean = false,
 )
@@ -140,6 +145,9 @@ data class HomeChatFile(
 
 data class HomeChatUiState(
     val input: String = "",
+    val answerEditTurn: Long? = null,
+    val answerEditText: String = "",
+    val canContinue: Boolean = false,
     /** 待发送图片（composer 上方图片条）。send 时移入新 turn.images 并清空。 */
     val pendingImages: List<HomeChatImage> = emptyList(),
     /** 待发送文件 / 文件夹（composer 上方文件条）。send 时移入新 turn.files 并清空。 */
@@ -176,6 +184,11 @@ data class HomeChatUiState(
      */
     val contextProgress: Float? = null,
     val contextUsage: ContextUsage? = null,
+    val contextPreview: ContextPreview? = null,
+    val contextPreviewVisible: Boolean = false,
+    val contextThresholdVisible: Boolean = false,
+    val contextThresholdInput: String = "80000",
+
     val contextCompaction: ContextCompaction = ContextCompaction(),
     val turnOptions: ChatTurnOptions = ChatTurnOptions(),
     val isResolvingWorkspace: Boolean = false,
@@ -195,6 +208,9 @@ data class HomeChatUiState(
  * 新会话不复用任何展开状态。所有会话切换路径（restore/load/new/delete）统一调用。
  */
 fun HomeChatUiState.withClearedTransient() = copy(
+    answerEditTurn = null,
+    answerEditText = "",
+    canContinue = false,
     pendingImages = emptyList(),
     pendingFiles = emptyList(),
     userToggledKeys = emptyMap(),
@@ -204,6 +220,9 @@ fun HomeChatUiState.withClearedTransient() = copy(
     isQuickSwitchVisible = false,
     contextProgress = null,
     contextUsage = null,
+    contextPreview = null,
+    contextPreviewVisible = false,
+    contextThresholdVisible = false,
     contextCompaction = ContextCompaction(),
 )
 
@@ -211,6 +230,17 @@ sealed interface HomeChatIntent {
     data class InputChanged(val value: String) : HomeChatIntent
     data class AppendProjectReference(val value: String) : HomeChatIntent
     data object CompactContext : HomeChatIntent
+    data object OpenContextPreview : HomeChatIntent
+    data object CloseContextPreview : HomeChatIntent
+    data object OpenContextThreshold : HomeChatIntent
+    data object CloseContextThreshold : HomeChatIntent
+    data class EditContextThreshold(val value: String) : HomeChatIntent
+    data object SaveContextThreshold : HomeChatIntent
+    data object ContinueAnswer : HomeChatIntent
+    data class OpenAnswerEdit(val turnId: Long) : HomeChatIntent
+    data class ChangeAnswerEdit(val text: String) : HomeChatIntent
+    data object CloseAnswerEdit : HomeChatIntent
+    data object SaveAnswerEdit : HomeChatIntent
     data object Send : HomeChatIntent
     data class RestoreFailedInput(val turnId: Long, val conversationId: String?) : HomeChatIntent
     data object Warmup : HomeChatIntent
