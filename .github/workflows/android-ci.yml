@@ -11,6 +11,9 @@ concurrency:
   group: android-ci-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  GRADLE_OPTS: -Dorg.gradle.jvmargs=-Xmx4g
+
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -55,25 +58,61 @@ jobs:
               f += int(r.get("failures", 0)) + int(r.get("errors", 0))
               s += int(r.get("skipped", 0))
               for c in r.iter("testcase"):
-                  ok = not c.findall("failure") and not c.findall("error")
-                  print("PASS" if ok else "FAIL", c.get("classname"), "::", c.get("name"))
+                  bad = c.findall("failure") + c.findall("error")
+                  if bad:
+                      msg = (bad[0].get("message") or "").splitlines()
+                      print("FAIL", c.get("classname"), "::", c.get("name"), "|", (msg[0][:200] if msg else ""))
           print(f"summary: files={len(files)} tests={t} failures={f} skipped={s}")
           EOF
 
+      - name: Upload test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-reports
+          path: agent-runtime/build/reports/tests/testDebugUnitTest
+          if-no-files-found: warn
+
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - uses: android-actions/setup-android@v4
+        with:
+          packages: ''
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Accept SDK licenses
+        run: yes | sdkmanager --licenses > /dev/null 2>&1 || true
+
+      # 单测红灯不拦截打包：产物照样出，红灯在 test job 上单独可见
       - name: Assemble debug APK
         run: ./gradlew :app:assembleDebug --no-daemon --stacktrace
 
       - name: Stage APK
-        if: always()
         run: |
           mkdir -p out
           APK=$(find . -name '*.apk' -path '*debug*' -not -path '*/intermediates/*' | head -1)
-          echo "APK=$APK"
-          if [ -n "$APK" ]; then cp "$APK" out/zafiro-debug.apk; ls -l out/zafiro-debug.apk; fi
+          test -n "$APK" || { echo "no debug apk"; exit 1; }
+          cp "$APK" out/zafiro-debug.apk
+          ls -l out/zafiro-debug.apk
 
       - uses: actions/upload-artifact@v4
-        if: always()
         with:
           name: zafiro-debug
           path: out/zafiro-debug.apk
-          if-no-files-found: warn
+          if-no-files-found: error
