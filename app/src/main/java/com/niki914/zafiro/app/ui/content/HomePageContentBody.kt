@@ -406,6 +406,7 @@ internal fun HomePageContentBody(
                         onModelClick = onModelClick,
                         modelSelector = modelSelector,
                         contextTokens = uiState.contextUsage?.usedTokens,
+                        contextProgress = uiState.contextProgress,
                         onContextClick = { openPanel(ComposerPanel.Context) },
                         pendingImages = pendingImages,
                         pendingFiles = pendingFiles,

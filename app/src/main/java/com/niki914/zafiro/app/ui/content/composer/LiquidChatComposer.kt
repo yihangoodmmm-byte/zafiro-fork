@@ -57,6 +57,7 @@ fun LiquidChatComposer(
     isGenerating: Boolean,
     modifier: Modifier = Modifier,
     contextTokens: Long? = null,
+    contextProgress: Float? = null,
     onContextClick: (() -> Unit)? = null,
     pendingImages: List<HomeChatImage> = emptyList(),
     pendingFiles: List<HomeChatFile> = emptyList(),
