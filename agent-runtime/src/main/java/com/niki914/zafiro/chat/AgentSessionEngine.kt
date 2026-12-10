@@ -15,7 +15,6 @@ import com.niki914.zafiro.api.AgentControl
 import com.niki914.zafiro.api.model.ChatTurnOptions
 import com.niki914.zafiro.api.model.ContextPreview
 import com.niki914.zafiro.api.model.ContextCompaction
-import com.niki914.zafiro.api.model.ContextPreview
 import com.niki914.zafiro.api.model.FileRef
 import com.niki914.zafiro.api.model.WorkspaceDirectory
 import com.niki914.zafiro.api.util.runCatchingCancellable
@@ -70,7 +69,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import kotlinx.serialization.json.Json
 import java.util.Locale
 import java.util.UUID
 
