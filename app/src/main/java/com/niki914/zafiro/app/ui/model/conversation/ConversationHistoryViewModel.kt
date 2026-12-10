@@ -1,75 +1,36 @@
 package com.niki914.zafiro.app.ui.model.conversation
 
+import android.net.Uri
 import androidx.lifecycle.viewModelScope
 import com.niki914.uikit.base.ComposeMVIViewModel
 import com.niki914.zafiro.api.AgentManager
 import com.niki914.zafiro.api.model.AgentState
 import com.niki914.zafiro.api.model.isRunning
+import com.niki914.zafiro.app.R
+import com.niki914.zafiro.app.conversation.ConversationArchive
 import com.niki914.zafiro.app.conversation.ConversationRepo
+import com.niki914.zafiro.app.conversation.TranscriptTooLargeException
+import com.niki914.zafiro.business.application.ApplicationService
 import com.niki914.zafiro.app.conversation.ConversationSummary
+import com.niki914.zafiro.app.conversation.TrashedConversation
 import com.niki914.zafiro.repo.PinnedConversation
 import com.niki914.zafiro.repo.XRepo
 import com.niki914.zafiro.service.requireService
 import com.niki914.zafiro.api.util.runCatchingCancellable
 import com.niki914.zafiro.api.util.tryOrDefault
 import com.niki914.zafiro.api.util.tryIgnore
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
-
-/**
- * 历史对话页的界面状态。
- *
- * [activeConversationId] 由 route 经 [ConversationHistoryIntent.SetActiveConversation] 同步进来：
- * 它既驱动活动行的高亮脉冲，也决定删除 / 重命名走「当前活动会话」的宿主通路还是普通仓储通路。
- */
-data class ConversationHistoryUiState(
-    val isLoading: Boolean = false,
-    val conversations: List<ConversationSummary> = emptyList(),
-    val pinnedConversations: List<PinnedConversation> = emptyList(),
-    val runStates: Map<String, ConversationRunState> = emptyMap(),
-    val errorMessage: String? = null,
-    val deleteErrorMessage: String? = null,
-    val activeConversationId: String? = null,
-    val selecting: Boolean = false,
-    val selectedIds: Set<String> = emptySet(),
-    val showBatchDeleteConfirmation: Boolean = false,
-)
-
-sealed interface ConversationHistoryIntent {
-    data object Load : ConversationHistoryIntent
-    data class SetActiveConversation(val id: String?) : ConversationHistoryIntent
-    data class ClearUnread(val id: String) : ConversationHistoryIntent
-    data object EnterSelection : ConversationHistoryIntent
-    data object ExitSelection : ConversationHistoryIntent
-    data class ToggleSelection(val id: String) : ConversationHistoryIntent
-    data class Delete(val id: String) : ConversationHistoryIntent
-    data class Rename(val id: String, val title: String) : ConversationHistoryIntent
-    data class Fork(val id: String) : ConversationHistoryIntent
-    data class SetPinned(val id: String, val pinned: Boolean) : ConversationHistoryIntent
-    data class BatchSetPinned(val pinned: Boolean) : ConversationHistoryIntent
-    data object RequestBatchDelete : ConversationHistoryIntent
-    data object DismissBatchDeleteConfirmation : ConversationHistoryIntent
-    data object ConfirmBatchDelete : ConversationHistoryIntent
-
-    /** 宿主已删除活动会话：route 转发 [ConversationHistoryEffect.DeleteActiveConversation] 后回报结果。 */
-    data class ActiveConversationDeleted(val id: String) : ConversationHistoryIntent
-
-    /** 会话删除失败（含活动会话删除失败）。 */
-    data class DeleteFailed(val message: String) : ConversationHistoryIntent
-}
-
-sealed interface ConversationHistoryEffect {
-    /** 打开某个会话；分叉产生的新会话也走这里。 */
-    data class OpenConversation(val id: String) : ConversationHistoryEffect
-
-    /** 删除的是当前活动会话，须交由 route 转给宿主（ZafiroApp）处理。 */
-    data class DeleteActiveConversation(val id: String) : ConversationHistoryEffect
-}
+import kotlinx.coroutines.withContext
+import java.io.IOException
 
 internal data class ConversationHistoryViewModelDependencies(
     val observeConversations: () -> Flow<List<ConversationSummary>>,
@@ -91,11 +52,21 @@ internal data class ConversationHistoryViewModelDependencies(
     val observeActiveStates: () -> Flow<Map<String, AgentState>> = {
         tryOrDefault(MutableStateFlow(emptyMap())) { requireService<AgentManager>().activeStates }
     },
+    val branchGroupIds: suspend (String) -> List<String> = { listOf(it) },
+    val observeTrash: () -> Flow<List<TrashedConversation>> = { flowOf(emptyList()) },
+    val restoreTrash: suspend (String) -> Boolean = { false },
+    val purgeTrash: suspend (String) -> Boolean = { false },
+    val expireTrash: suspend () -> Unit = {},
 ) {
     companion object {
         val Default = ConversationHistoryViewModelDependencies(
             observeConversations = { ConversationRepo.observeConversations() },
             loadPinnedConversations = { XRepo.pinnedConversations() },
+            branchGroupIds = ConversationRepo::branchGroupIds,
+            observeTrash = ConversationRepo::observeTrash,
+            restoreTrash = ConversationRepo::restoreTrash,
+            purgeTrash = ConversationRepo::purgeTrash,
+            expireTrash = ConversationRepo::expireTrash,
             deleteConversation = { id -> ConversationRepo.deleteConversation(id) },
             renameConversation = { id, title -> ConversationRepo.renameConversation(id, title) },
             forkConversation = { id -> ConversationRepo.forkConversation(id) },
@@ -109,7 +80,7 @@ internal data class ConversationHistoryViewModelDependencies(
     }
 }
 
-class ConversationHistoryViewModel internal constructor(
+internal class ConversationHistoryViewModel internal constructor(
     private val dependencies: ConversationHistoryViewModelDependencies,
 ) : ComposeMVIViewModel<
         ConversationHistoryIntent,
@@ -125,6 +96,39 @@ class ConversationHistoryViewModel internal constructor(
     override suspend fun handleIntent(intent: ConversationHistoryIntent) {
         when (intent) {
             ConversationHistoryIntent.Load -> load()
+            ConversationHistoryIntent.OpenTrash -> openTrash()
+            ConversationHistoryIntent.CloseTrash -> closeTrash()
+            is ConversationHistoryIntent.RestoreTrash -> if (currentState.trashOpen) {
+                performTrashAction { dependencies.restoreTrash(intent.rootId) }
+            }
+            is ConversationHistoryIntent.RequestPurge -> if (currentState.trashOpen) {
+                updateState { copy(purgeCandidate = trashedConversations.firstOrNull { it.summary.rootId == intent.rootId }) }
+            }
+            ConversationHistoryIntent.DismissPurge -> updateState { copy(purgeCandidate = null) }
+            ConversationHistoryIntent.ConfirmPurge -> {
+                val candidate = currentState.purgeCandidate
+                updateState { copy(purgeCandidate = null) }
+                if (currentState.trashOpen && candidate != null) {
+                    performTrashAction { dependencies.purgeTrash(candidate.summary.rootId) }
+                }
+            }
+            ConversationHistoryIntent.OpenSearch -> updateState { copy(searching = true) }
+            ConversationHistoryIntent.CloseSearch -> closeSearch()
+            is ConversationHistoryIntent.Search -> search(intent.query, currentState.searchScope)
+            is ConversationHistoryIntent.SetSearchScope -> search(currentState.query, intent.scope)
+            is ConversationHistoryIntent.RequestExport -> updateState {
+                if (exportInProgress) this else copy(exportConfirmationId = intent.id)
+            }
+            ConversationHistoryIntent.DismissExport -> updateState { copy(exportConfirmationId = null) }
+            ConversationHistoryIntent.ConfirmExport -> prepareExport()
+            is ConversationHistoryIntent.SaveExport -> saveExport(intent.uri)
+            ConversationHistoryIntent.ExportPickerLaunched -> updateState { copy(exportReady = false) }
+            ConversationHistoryIntent.ExportPickerUnavailable -> {
+                if (pendingMarkdown != null) {
+                    pendingMarkdown = null
+                    finishExport(R.string.ui_history_export_picker_unavailable)
+                }
+            }
             is ConversationHistoryIntent.SetActiveConversation -> updateState {
                 copy(activeConversationId = intent.id)
             }
@@ -153,6 +157,141 @@ class ConversationHistoryViewModel internal constructor(
                 copy(deleteErrorMessage = intent.message)
             }
         }
+    }
+
+    private var trashJob: Job? = null
+
+    private fun openTrash() {
+        trashJob?.cancel()
+        updateState { copy(trashOpen = true, trashLoading = true, trashActionError = false, purgeCandidate = null) }
+        trashJob = viewModelScope.launch {
+            runCatchingCancellable {
+                dependencies.expireTrash()
+                dependencies.observeTrash().collect { rows ->
+                    updateState { copy(trashedConversations = rows, trashLoading = false) }
+                }
+            }.onFailure {
+                updateState { copy(trashLoading = false, trashActionError = true) }
+            }
+        }
+    }
+
+    private fun closeTrash() {
+        trashJob?.cancel()
+        trashJob = null
+        updateState {
+            copy(trashOpen = false, trashLoading = false, trashedConversations = emptyList(),
+                trashActionError = false, purgeCandidate = null)
+        }
+    }
+
+    private suspend fun performTrashAction(action: suspend () -> Boolean) {
+        val succeeded = runCatchingCancellable { action() }.getOrDefault(false)
+        updateState { copy(trashActionError = !succeeded) }
+    }
+
+    private var searchJob: Job? = null
+    private var pendingMarkdown: String? = null
+
+    private fun closeSearch() {
+        searchJob?.cancel()
+        updateState {
+            copy(
+                searching = false, query = "", searchScope = ConversationSearchScope.All,
+                searchResults = null, searchInProgress = false, searchFailed = false,
+            )
+        }
+    }
+
+    private fun search(input: String, scope: ConversationSearchScope) {
+        if (!currentState.searching) return
+        val query = input.take(400).dropLastWhile { Character.isHighSurrogate(it) }
+        searchJob?.cancel()
+        updateState {
+            copy(
+                query = query, searchScope = scope, searchResults = null,
+                searchInProgress = query.isNotBlank(), searchFailed = false,
+            )
+        }
+        if (query.isBlank()) return
+        searchJob = viewModelScope.launch {
+            delay(250)
+            runCatchingCancellable {
+                val pinnedIds = if (scope == ConversationSearchScope.Pinned) {
+                    dependencies.loadPinnedConversations().map { it.id }.toSet()
+                } else {
+                    null
+                }
+                ConversationArchive.searchTranscripts(
+                    query = query,
+                    pinnedIds = pinnedIds,
+                    unreadOnly = scope == ConversationSearchScope.Unread,
+                )
+            }.fold(
+                onSuccess = { results -> updateState { copy(searchResults = results, searchInProgress = false) } },
+                onFailure = { updateState { copy(searchFailed = true, searchInProgress = false) } },
+            )
+        }
+    }
+
+    private fun prepareExport() {
+        val id = currentState.exportConfirmationId ?: return
+        if (currentState.exportInProgress) return
+        updateState { copy(exportConfirmationId = null, exportInProgress = true, exportReady = false) }
+        viewModelScope.launch {
+            runCatchingCancellable {
+                val app = requireService<ApplicationService>().getApplication()
+                ConversationArchive.exportTranscript(
+                    id,
+                    app.getString(R.string.ui_conversation_history_untitled),
+                    app.getString(R.string.ui_history_role_user),
+                    app.getString(R.string.ui_history_role_assistant),
+                )
+            }.fold(
+                onSuccess = { markdown ->
+                    if (markdown == null) {
+                        finishExport(R.string.ui_history_export_empty)
+                    } else {
+                        pendingMarkdown = markdown
+                        updateState { copy(exportReady = true) }
+                    }
+                },
+                onFailure = { error ->
+                    finishExport(if (error is TranscriptTooLargeException) {
+                        R.string.ui_history_export_too_large
+                    } else {
+                        R.string.ui_history_export_failed
+                    })
+                },
+            )
+        }
+    }
+
+    private fun saveExport(uri: Uri?) {
+        val markdown = pendingMarkdown ?: return
+        pendingMarkdown = null
+        if (uri == null) {
+            updateState { copy(exportInProgress = false, exportReady = false) }
+            return
+        }
+        viewModelScope.launch {
+            runCatchingCancellable {
+                withContext(Dispatchers.IO) {
+                    val resolver = requireService<ApplicationService>().getApplication().contentResolver
+                    require(uri.scheme == "content")
+                    val stream = resolver.openOutputStream(uri, "wt") ?: throw IOException()
+                    stream.bufferedWriter(Charsets.UTF_8).use { it.write(markdown) }
+                }
+            }.fold(
+                onSuccess = { finishExport(R.string.ui_history_export_saved) },
+                onFailure = { finishExport(R.string.ui_history_export_failed) },
+            )
+        }
+    }
+
+    private fun finishExport(resourceId: Int) {
+        updateState { copy(exportInProgress = false, exportReady = false) }
+        sendEffect(ConversationHistoryEffect.ShowExportMessage(resourceId))
     }
 
     private fun toggleSelection(id: String) {
@@ -234,12 +373,16 @@ class ConversationHistoryViewModel internal constructor(
 
     private suspend fun delete(id: String) {
         updateState { copy(deleteErrorMessage = null) }
-        tryIgnore { dependencies.destroyAgent(id) }
-        if (id == currentState.activeConversationId) {
-            sendEffect(ConversationHistoryEffect.DeleteActiveConversation(id))
-            return
-        }
-        runCatchingCancellable { dependencies.deleteConversation(id) }.fold(
+        runCatchingCancellable {
+            val branchIds = dependencies.branchGroupIds(id)
+            val activeId = currentState.activeConversationId
+            if (activeId != null && (activeId == id || activeId in branchIds)) {
+                sendEffect(ConversationHistoryEffect.DeleteActiveConversation(id))
+                return
+            }
+            branchIds.ifEmpty { listOf(id) }.forEach(dependencies.destroyAgent)
+            dependencies.deleteConversation(id)
+        }.fold(
             onSuccess = { afterDelete(id) },
             onFailure = { throwable ->
                 updateState {
@@ -300,8 +443,7 @@ class ConversationHistoryViewModel internal constructor(
             return
         }
         val activeId = currentState.activeConversationId
-        val deleteActive = activeId != null && activeId in targetIds
-        val normalIds = if (deleteActive) targetIds - activeId else targetIds
+        var activeTargetId: String? = null
 
         updateState {
             copy(
@@ -313,11 +455,16 @@ class ConversationHistoryViewModel internal constructor(
         }
 
         var failureMessage: String? = null
-        normalIds.forEach { id ->
+        targetIds.forEach { id ->
             runCatchingCancellable {
-                dependencies.destroyAgent(id)
-                dependencies.deleteConversation(id)
-                dependencies.setConversationPinned(id, false)
+                val branchIds = dependencies.branchGroupIds(id)
+                if (activeId != null && (id == activeId || activeId in branchIds)) {
+                    activeTargetId = id
+                } else {
+                    branchIds.ifEmpty { listOf(id) }.forEach(dependencies.destroyAgent)
+                    dependencies.deleteConversation(id)
+                    dependencies.setConversationPinned(id, false)
+                }
             }.onFailure { throwable ->
                 if (failureMessage == null) {
                     failureMessage = throwable.message ?: throwable::class.java.simpleName
@@ -329,11 +476,7 @@ class ConversationHistoryViewModel internal constructor(
             updateState { copy(deleteErrorMessage = failureMessage) }
         }
 
-        if (deleteActive) {
-            tryIgnore { dependencies.destroyAgent(activeId) }
-            sendEffect(ConversationHistoryEffect.DeleteActiveConversation(activeId))
-        } else {
-            refreshPinned()
-        }
+        refreshPinned()
+        activeTargetId?.let { sendEffect(ConversationHistoryEffect.DeleteActiveConversation(it)) }
     }
 }

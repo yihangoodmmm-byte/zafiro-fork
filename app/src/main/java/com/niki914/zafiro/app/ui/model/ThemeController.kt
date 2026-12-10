@@ -4,6 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.niki914.logging.Logger
+import com.niki914.zafiro.api.util.runCatchingCancellable
 import com.niki914.zafiro.repo.XRepo
 
 /** 深浅色模式。 */
@@ -41,7 +42,7 @@ object ThemeController {
         private set
 
     suspend fun load() {
-        runCatching {
+        runCatchingCancellable {
             prefs = ThemePrefs(
                 mode = ThemeMode.fromStorageKey(XRepo.themeMode()),
             )
@@ -52,7 +53,7 @@ object ThemeController {
 
     suspend fun setMode(mode: ThemeMode) {
         prefs = prefs.copy(mode = mode)
-        runCatching { XRepo.setThemeMode(mode.storageKey) }
+        runCatchingCancellable { XRepo.setThemeMode(mode.storageKey) }
             .onFailure {
                 Logger.w(
                     "niki914_zafiro_ThemeController",

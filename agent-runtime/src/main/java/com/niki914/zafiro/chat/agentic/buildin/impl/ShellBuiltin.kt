@@ -243,11 +243,9 @@ open class ShellBuiltin(
     }
 
     companion object {
-        private const val LOG_TAG = "niki914_zafiro_ShellBuiltin"
         private const val META_WORKDIR = "initial_workdir"
         const val DEFAULT_ALIAS = "default"
         const val DEFAULT_IDENTITY = "user"
-        private const val DEFAULT_TIMEOUT_SEC = 30L
 
         /** 未指定 alias 时的会话别名：user 保持 `default`，其余身份各占一个，互不串味。 */
         private fun defaultAliasFor(identity: String): String =

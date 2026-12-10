@@ -20,6 +20,10 @@ internal object TokenCountText {
             "b" -> 1_000_000_000L
             else -> 1L
         }
-        return runCatching { Math.multiplyExact(number, multiplier) }.getOrNull()
+        return try {
+            Math.multiplyExact(number, multiplier)
+        } catch (_: ArithmeticException) {
+            null
+        }
     }
 }

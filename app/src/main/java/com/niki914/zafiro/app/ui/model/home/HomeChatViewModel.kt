@@ -387,7 +387,7 @@ class HomeChatViewModel internal constructor(
                     paceBlockIndex = index
                     paceKind = "text"
                     target[target.lastIndex] = last.copy(blocks = last.blocks.toMutableList().also {
-                        it[index] = block.copy(text = block.text.take(textPacer.released))
+                        it[index] = block.copy(text = block.text.takeStreamPrefix(textPacer.released))
                     })
                 }
 
@@ -400,7 +400,7 @@ class HomeChatViewModel internal constructor(
                     paceBlockIndex = index
                     paceKind = "thinking"
                     target[target.lastIndex] = last.copy(blocks = last.blocks.toMutableList().also {
-                        it[index] = block.copy(text = block.text.take(thinkingPacer.released))
+                        it[index] = block.copy(text = block.text.takeStreamPrefix(thinkingPacer.released))
                     })
                 }
 
@@ -480,8 +480,8 @@ class HomeChatViewModel internal constructor(
                 pacer.pace(fullText.length) { _, to ->
                     updateTailBlock(last.id, paceBlockIndex, paceKind == "text") { currentBlock ->
                         when (currentBlock) {
-                            is HomeChatBlock.Text -> currentBlock.copy(text = fullText.take(to))
-                            is HomeChatBlock.Thinking -> currentBlock.copy(text = fullText.take(to))
+                            is HomeChatBlock.Text -> currentBlock.copy(text = fullText.takeStreamPrefix(to))
+                            is HomeChatBlock.Thinking -> currentBlock.copy(text = fullText.takeStreamPrefix(to))
                             else -> currentBlock
                         }
                     }
@@ -1049,8 +1049,8 @@ class HomeChatViewModel internal constructor(
         if (deletingCurrent) {
             startNewConversation()
         }
-        groupIds.forEach { branchId ->
-            tryIgnore { agentManager.destroy(branchId) }
+        groupIds.ifEmpty { listOf(id) }.forEach { branchId ->
+            agentManager.destroy(branchId)
         }
         conversations.deleteConversation(id)
         if (!deletingCurrent) {
@@ -1142,4 +1142,10 @@ private class ForegroundDialogApprover(
         onPendingChanged(null)
         current?.cancel()
     }
+}
+
+private fun String.takeStreamPrefix(offset: Int): String {
+    val end = offset.coerceIn(0, length)
+    // Keep a trailing high surrogate buffered until its low surrogate arrives.
+    return take(if (end > 0 && Character.isHighSurrogate(this[end - 1])) end - 1 else end)
 }

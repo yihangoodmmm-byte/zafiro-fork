@@ -1,5 +1,6 @@
 package com.niki914.zafiro.app.workbench
 
+import com.niki914.zafiro.api.util.runCatchingCancellable
 import com.niki914.zafiro.repo.SharedHttp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -40,7 +41,7 @@ internal object DesktopCodexBridge {
             client.newCall(request.build()).execute().use { response ->
                 if (!response.isSuccessful) return@withContext CodexReply(false, httpStatus = response.code)
                 val raw = response.peekBody(65536).string()
-                val json = runCatching { JSONObject(raw) }.getOrNull()
+                val json = runCatchingCancellable { JSONObject(raw) }.getOrNull()
                 if (json == null) return@withContext CodexReply(false)
                 val output = json.optString("output").ifBlank { json.optString("message") }
                 CodexReply(json.optBoolean("ok", true), output.replace(token, "[redacted]").take(12000))

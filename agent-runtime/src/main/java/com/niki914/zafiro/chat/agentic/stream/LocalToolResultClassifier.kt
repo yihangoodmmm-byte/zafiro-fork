@@ -1,21 +1,20 @@
 package com.niki914.zafiro.chat.agentic.stream
 
+import com.niki914.zafiro.api.util.runCatchingCancellable
 import com.niki914.zafiro.chat.agentic.buildin.TextToolResult
 import com.niki914.zafiro.chat.agentic.buildin.TextToolResultCodec
-import com.niki914.zafiro.chat.agentic.stream.LocalToolResultClassifier.failureMessage
-import com.niki914.zafiro.chat.agentic.stream.ParsedToolResult.Companion.TEXT_RESULT_TOOL_NAMES
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.contentOrNull
-import kotlinx.serialization.json.jsonPrimitive
 
 /**
  * Parses a JSON string into a [JsonObject], returning null on failure.
  * File-level helper used by [ParsedToolResult.decode].
  */
 private fun parseJsonObject(value: String): JsonObject? {
-    return runCatching { Json.parseToJsonElement(value) as? JsonObject }.getOrNull()
+    return runCatchingCancellable { Json.parseToJsonElement(value) as? JsonObject }.getOrNull()
 }
 
 /**
@@ -71,73 +70,73 @@ data class ParsedToolResult(
 
             // Step 2: JSON structured error
             val json = parseJsonObject(text)
-            if (json != null) {
-                // Check for structured error: {"error": {"code": "...", "message": "..."}}
-                val error = json["error"] as? JsonObject
-                val errorCode = error?.get("code")
-                    ?.jsonPrimitive
-                    ?.contentOrNull
-                    ?.takeIf { it.isNotBlank() }
-                if (errorCode != null) {
-                    val errorMessage = error["message"]
-                        ?.jsonPrimitive
-                        ?.contentOrNull
-                        ?.takeIf { it.isNotBlank() }
-                    return ParsedToolResult(
-                        status = TextToolResult.Status.Failure,
-                        code = errorCode,
-                        message = errorMessage ?: errorCode,
-                        payload = text,
-                        protocol = Protocol.JsonStructured,
-                    )
-                }
-
-                // Check for ok=false
-                val ok = json["ok"]?.jsonPrimitive?.booleanOrNull
-                if (ok == false) {
-                    val statusMsg = listOf("stderr", "message", "code")
-                        .firstNotNullOfOrNull { key ->
-                            json[key]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() }
-                        }
-                    return ParsedToolResult(
-                        status = TextToolResult.Status.Failure,
-                        code = "OK_FALSE",
-                        message = statusMsg ?: "Tool returned ok=false.",
-                        payload = text,
-                        protocol = Protocol.JsonStructured,
-                    )
-                }
-
-                // Check for non-zero exit_code
-                val exitCode = json["exit_code"]
-                    ?.jsonPrimitive
-                    ?.contentOrNull
-                    ?.toIntOrNull()
-                if (exitCode != null && exitCode != 0) {
-                    val exitMsg = listOf("stderr", "message", "code")
-                        .firstNotNullOfOrNull { key ->
-                            json[key]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() }
-                        }
-                    return ParsedToolResult(
-                        status = TextToolResult.Status.Failure,
-                        code = "EXIT_CODE_$exitCode",
-                        message = exitMsg ?: "Command completed with non-zero exit code $exitCode.",
-                        payload = text,
-                        protocol = Protocol.JsonStructured,
-                    )
-                }
-
-                // JSON but no error indicators → success
-                return ParsedToolResult(
-                    status = TextToolResult.Status.Success, code = null, message = null,
-                    payload = text, protocol = Protocol.JsonStructured,
-                )
-            }
+            if (json != null) return decodeJson(text, json)
 
             // Step 3: Legacy text/YAML → success
             return ParsedToolResult(
                 status = TextToolResult.Status.Success, code = null, message = null,
                 payload = text, protocol = Protocol.LegacyText,
+            )
+        }
+
+        /** Classifies an already parsed object without reparsing the payload. */
+        internal fun decodeJson(raw: String, json: JsonObject): ParsedToolResult {
+            // Check for structured error: {"error": {"code": "...", "message": "..."}}
+            val error = json["error"] as? JsonObject
+            val errorCode = (error?.get("code") as? JsonPrimitive)
+                ?.contentOrNull
+                ?.takeIf { it.isNotBlank() }
+            if (errorCode != null) {
+                val errorMessage = (error?.get("message") as? JsonPrimitive)
+                    ?.contentOrNull
+                    ?.takeIf { it.isNotBlank() }
+                return ParsedToolResult(
+                    status = TextToolResult.Status.Failure,
+                    code = errorCode,
+                    message = errorMessage ?: errorCode,
+                    payload = raw,
+                    protocol = Protocol.JsonStructured,
+                )
+            }
+
+            // Check for ok=false
+            val ok = (json["ok"] as? JsonPrimitive)?.booleanOrNull
+            if (ok == false) {
+                val statusMsg = listOf("stderr", "message", "code")
+                    .firstNotNullOfOrNull { key ->
+                        (json[key] as? JsonPrimitive)?.contentOrNull?.takeIf { it.isNotBlank() }
+                    }
+                return ParsedToolResult(
+                    status = TextToolResult.Status.Failure,
+                    code = "OK_FALSE",
+                    message = statusMsg ?: "Tool returned ok=false.",
+                    payload = raw,
+                    protocol = Protocol.JsonStructured,
+                )
+            }
+
+            // Check for non-zero exit_code
+            val exitCode = (json["exit_code"] as? JsonPrimitive)
+                ?.contentOrNull
+                ?.toIntOrNull()
+            if (exitCode != null && exitCode != 0) {
+                val exitMsg = listOf("stderr", "message", "code")
+                    .firstNotNullOfOrNull { key ->
+                        (json[key] as? JsonPrimitive)?.contentOrNull?.takeIf { it.isNotBlank() }
+                    }
+                return ParsedToolResult(
+                    status = TextToolResult.Status.Failure,
+                    code = "EXIT_CODE_$exitCode",
+                    message = exitMsg ?: "Command completed with non-zero exit code $exitCode.",
+                    payload = raw,
+                    protocol = Protocol.JsonStructured,
+                )
+            }
+
+            // JSON but no error indicators → success
+            return ParsedToolResult(
+                status = TextToolResult.Status.Success, code = null, message = null,
+                payload = raw, protocol = Protocol.JsonStructured,
             )
         }
     }
@@ -146,17 +145,15 @@ data class ParsedToolResult(
 /**
  * Classifier that determines whether a tool result string represents a failure.
  *
- * The existing [failureMessage] method is preserved for backward compatibility.
- * It delegates to [ParsedToolResult.decode] without a [toolName] parameter,
- * matching the old behavior (JSON-only parsing, no text-protocol step).
+ * [LocalToolResultClassifier.failureMessage] classifies JSON results; text-protocol decoding is selected
+ * explicitly through [ParsedToolResult.decode] with a tool name.
  */
 object LocalToolResultClassifier {
     /**
      * Returns a failure message if [resultJson] indicates a tool failure,
      * or null if the result is successful.
      *
-     * This method preserves the original behavior: it only parses JSON-structured
-     * results and does not attempt text-protocol parsing.
+     * Only JSON-structured results are classified here.
      */
     fun failureMessage(resultJson: String?): String? {
         val parsed = ParsedToolResult.decode(resultJson)

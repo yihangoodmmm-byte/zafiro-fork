@@ -21,6 +21,7 @@ import com.niki914.zafiro.api.AgentManager
 import com.niki914.zafiro.api.model.Attachment
 import com.niki914.zafiro.api.model.ConversationId
 import com.niki914.zafiro.api.model.DraftImage
+import com.niki914.zafiro.api.util.runCatchingCancellable
 import com.niki914.zafiro.app.R
 import com.niki914.zafiro.app.conversation.ConversationRepo
 import com.niki914.zafiro.app.ui.model.ThemeController
@@ -66,7 +67,7 @@ class TextActionActivity : ComponentActivity() {
 
         val actions = runBlocking {
             ThemeController.load()
-            runCatching { XRepo.textActions.list() }
+            runCatchingCancellable { XRepo.textActions.list() }
                 .onFailure { Logger.w(LOG_TAG, "load actions failed reason=${it.message}") }
                 .getOrDefault(emptyList())
         }.filter { it.enabled }
@@ -135,7 +136,7 @@ class TextActionActivity : ComponentActivity() {
                 captureFailure = captureErr?.message,
             )
             val conversationId = UUID.randomUUID().toString()
-            val prepared = runCatching {
+            val prepared = runCatchingCancellable {
                 ConversationRepo.createConversation(
                     id = conversationId,
                     firstUserInput = prompt,

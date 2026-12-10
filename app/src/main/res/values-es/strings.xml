@@ -94,8 +94,8 @@
     <string name="ui_conversation_history_error_title">No se pudo cargar el historial</string>
     <string name="ui_conversation_history_untitled">Conversación sin título</string>
     <string name="ui_conversation_history_delete_dialog_title">Eliminar conversación</string>
-    <string name="ui_conversation_history_delete_dialog_text">¿Está seguro de que desea eliminar esta conversación? Esta acción no se puede deshacer.\n\n%1$s</string>
-    <string name="ui_conversation_history_batch_delete_dialog_text">¿Está seguro de que desea eliminar las %1$d conversaciones seleccionadas? Esta acción no se puede deshacer.</string>
+    <string name="ui_conversation_history_delete_dialog_text">¿Mover esta conversación y todas sus ramas a la papelera?\n\n%1$s</string>
+    <string name="ui_conversation_history_batch_delete_dialog_text">¿Mover las %1$d conversaciones seleccionadas y sus ramas a la papelera?</string>
     <string name="ui_conversation_history_delete_dialog_confirm">Eliminar</string>
     <string name="ui_conversation_history_delete_dialog_cancel">Cancelar</string>
     <string name="ui_conversation_history_delete_error">Error al eliminar la conversación: %1$s</string>
@@ -684,4 +684,18 @@
     <string name="chat_resend_here">Reenviar desde aquí</string>
     <string name="chat_rollback_here">Volver hasta aquí</string>
     <string name="chat_continue_answer">Continuar</string>
+
+    <string name="ui_history_trash_title">Papelera</string>
+    <string name="ui_history_trash_close">Cerrar la papelera</string>
+    <string name="ui_history_trash_retention">Las conversaciones eliminadas se conservan durante %1$d días.</string>
+    <string name="ui_history_trash_error">No se pudo completar la operación en la papelera.</string>
+    <string name="ui_history_trash_reload">Actualizar la papelera</string>
+    <string name="ui_history_trash_empty">La papelera está vacía.</string>
+    <string name="ui_history_trash_restore">Restaurar</string>
+    <string name="ui_history_trash_purge">Eliminar definitivamente</string>
+    <string name="ui_history_trash_purge_prompt">¿Eliminar definitivamente «%1$s» y todas sus ramas? No se puede deshacer.</string>
+    <string name="project_conflict_title">El archivo cambió en el disco</string>
+    <string name="project_conflict_prompt">Se conserva el borrador. Sobrescribir lo guarda; recargar lo descarta. Cierra este aviso para seguir editando.</string>
+    <string name="project_conflict_reload">Recargar</string>
+    <string name="project_conflict_overwrite">Sobrescribir</string>
 </resources>

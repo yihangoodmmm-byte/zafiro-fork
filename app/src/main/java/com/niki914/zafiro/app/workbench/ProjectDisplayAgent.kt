@@ -6,15 +6,16 @@ import com.niki914.okia.tooling.ToolCallContext
 import com.niki914.okia.tooling.ToolDescriptor
 import com.niki914.okia.tooling.ToolExecutor
 import com.niki914.okia.tooling.ToolKind
+import com.niki914.zafiro.api.util.runCatchingCancellable
 import com.niki914.zafiro.chat.ResolvedLlmConfig
 import com.niki914.zafiro.chat.RoleDiscussion
 import com.niki914.zafiro.repo.XRepo
-import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.intOrNull
+import java.util.concurrent.atomic.AtomicInteger
 
 internal data class DisplayAgentAction(val kind: String, val x: Int = 0, val y: Int = 0, val endX: Int = x, val endY: Int = y)
 
@@ -30,7 +31,7 @@ internal suspend fun runDisplayAgent(prompt: String, approveAndExecute: suspend 
     ), object : ToolExecutor {
         override suspend fun execute(call: ToolCallContext): ToolCallOutcome {
             if (budget.getAndDecrement() <= 0 || call.argumentsJson.length > 1024) return ToolCallOutcome.Failure("Action limit reached or input too long.")
-            val args = runCatching { Json.parseToJsonElement(call.argumentsJson) }.getOrNull() as? JsonObject
+            val args = runCatchingCancellable { Json.parseToJsonElement(call.argumentsJson) }.getOrNull() as? JsonObject
                 ?: return ToolCallOutcome.Failure("Invalid action.")
             fun coord(name: String, max: Int) = (args[name] as? JsonPrimitive)?.intOrNull?.takeIf { it in 0 until max }
             val kind = (args["action"] as? JsonPrimitive)?.content.orEmpty()

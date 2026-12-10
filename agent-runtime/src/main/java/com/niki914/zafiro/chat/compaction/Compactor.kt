@@ -169,6 +169,7 @@ class Compactor(
         replyTokens: Int,
         manual: Boolean = false,
         requestOverhead: Long = 0L,
+        preserveActiveTurn: Boolean = false,
         generate: suspend (String, String) -> String = summaryGenerator::generate,
     ): Message.User? {
         val working = history.toMutableList()
@@ -185,7 +186,7 @@ class Compactor(
             val candidate = preparePrefix(
                 working, window, replyTokens,
                 manual = manual || costBefore + replyTokens > window,
-                requestOverhead = requestOverhead, generate = boundedGenerate,
+                requestOverhead = requestOverhead, preserveActiveTurn = preserveActiveTurn, generate = boundedGenerate,
             )
                 ?: return latest
             working += candidate
@@ -200,9 +201,10 @@ class Compactor(
         history: List<Message>,
         window: Long,
         replyTokens: Int,
-        manual: Boolean = false,
-        requestOverhead: Long = 0L,
-        generate: suspend (String, String) -> String = summaryGenerator::generate,
+        manual: Boolean,
+        requestOverhead: Long,
+        preserveActiveTurn: Boolean,
+        generate: suspend (String, String) -> String,
     ): Message.User? {
         val projected = ContextPruner.prune(history).messages
         val previous = projected.firstOrNull()?.let(ContextPruner::payloadOf)
@@ -216,6 +218,12 @@ class Compactor(
         while (protectedFrom > 0 && tailTokens < retainedTokens) {
             tailTokens += RequestContextBudget.message(visible[--protectedFrom])
         }
+        // Synthetic summary checkpoints are excluded from visible history.
+        if (preserveActiveTurn) {
+            val activeTurnStart = visible.indexOfLast { it is Message.User }.coerceAtLeast(0)
+            protectedFrom = minOf(protectedFrom, activeTurnStart)
+        }
+        if (protectedFrom == 0) return null
         val system = CompactorPrompts.SUMMARIZATION_SYSTEM_PROMPT
         val inputBudget = (window - replyTokens.coerceAtLeast(0) - RequestContextBudget.text(system) - 32).coerceAtMost(64_000)
         if (inputBudget <= 0) return null

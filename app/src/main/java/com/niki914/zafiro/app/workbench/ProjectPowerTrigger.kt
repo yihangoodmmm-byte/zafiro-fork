@@ -10,10 +10,11 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.Operation
 import androidx.work.WorkManager
 import androidx.work.workDataOf
+import com.niki914.zafiro.api.util.runCatchingCancellable
+import org.json.JSONObject
 import java.io.IOException
 import java.security.MessageDigest
 import java.util.UUID
-import org.json.JSONObject
 
 internal enum class ProjectPowerEvent(val action: String) {
     Connected(Intent.ACTION_POWER_CONNECTED),
@@ -77,7 +78,7 @@ internal class ProjectPowerTrigger(private val context: Context, private val pat
 
         private fun decode(value: String?): ProjectPowerRule? {
             if (value == null) return null
-            return runCatching {
+            return runCatchingCancellable {
                 val json = JSONObject(value)
                 ProjectPowerRule(json.getString("path"), json.getString("command"),
                     ProjectPowerEvent.valueOf(json.getString("event")), json.getString("token"),

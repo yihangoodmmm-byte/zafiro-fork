@@ -7,6 +7,7 @@ import com.google.android.material.color.DynamicColors
 import com.niki914.logging.Logger
 import com.niki914.xposed.api.util.ContextProvider
 import com.niki914.zafiro.api.McpService
+import com.niki914.zafiro.api.util.runCatchingCancellable
 import com.niki914.zafiro.app.conversation.ConversationRepo
 import com.niki914.zafiro.app.crash.CrashRecorder
 import com.niki914.zafiro.app.debug.DebugLogFile
@@ -48,6 +49,11 @@ class App : Application() {
         ContextProvider.provide(applicationContext)
         XRepo.init(this.applicationContext)
         ConversationRepo.init(this.applicationContext)
+        applicationScope.launch {
+            runCatchingCancellable { ConversationRepo.expireTrash() }.onFailure {
+                Logger.w("niki914_zafiro_App", "Conversation trash cleanup failed", it)
+            }
+        }
         RuntimeEnvironment.install(createAppRuntimeBridge())
         // 依赖装配只发生在 AppServices（主进程组合根）
         AppServices.install(this)
@@ -151,7 +157,7 @@ class App : Application() {
      * 两者都取不到进程名时按主进程处理——宁可多初始化，不能让主进程缺初始化。
      */
     private fun isMainProcess(): Boolean {
-        val fromProc = runCatching {
+        val fromProc = runCatchingCancellable {
             File("/proc/self/cmdline").readBytes()
                 .takeWhile { it != 0.toByte() }
                 .toByteArray()

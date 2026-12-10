@@ -1,6 +1,7 @@
 package com.niki914.zafiro.repo
 
 import com.niki914.logging.Logger
+import com.niki914.zafiro.api.util.runCatchingCancellable
 import com.niki914.zafiro.settings.model.LlmProtocol
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -70,34 +71,35 @@ internal object ModelCatalogApi {
             if (!response.isSuccessful) throw ModelCatalogHttpException(response.code)
             val body = response.body?.string().orEmpty()
             Logger.i(LOG_TAG, "Model catalogue received (${body.length} characters)")
-            val root = runCatching { json.parseToJsonElement(body) as? JsonObject }.getOrNull()
-            if (root?.get("data") !is JsonArray) {
+            val root = runCatchingCancellable { json.parseToJsonElement(body) as? JsonObject }.getOrNull()
+                ?: throw ModelCatalogFormatException()
+            if (root["data"] !is JsonArray) {
                 throw ModelCatalogFormatException()
             }
-            parseCatalog(body)
+            parseCatalog(root)
         }
     }
 
-    /** 一次解析出 ids 和 facts，避免大响应体重复 parseToJsonElement。 */
-    internal fun parseCatalog(body: String): ModelCatalog {
-        return runCatching {
-            val dataEntries = json.parseToJsonElement(body)
-                .jsonObject["data"]
-                ?.jsonArray
-                ?.mapNotNull { it as? JsonObject }
-                .orEmpty()
-            val ids = dataEntries.mapNotNull { entry ->
-                (entry["id"] as? JsonPrimitive)?.contentOrNull
-                    ?.trim()
-                    ?.takeIf(String::isNotBlank)
-            }.distinct().sorted()
-            val facts = dataEntries.mapNotNull { entry ->
-                val id = (entry["id"] as? JsonPrimitive)?.contentOrNull?.trim().orEmpty()
-                if (id.isEmpty()) return@mapNotNull null
-                factsOf(entry)?.let { id to it }
-            }.toMap()
-            ModelCatalog(ids = ids, facts = facts)
-        }.getOrDefault(ModelCatalog(emptyList()))
+    /** 一次解析出 ids 和 facts，网络请求直接复用已校验的 JSON 对象。 */
+    internal fun parseCatalog(body: String): ModelCatalog =
+        runCatchingCancellable { parseCatalog(json.parseToJsonElement(body).jsonObject) }
+            .getOrDefault(ModelCatalog(emptyList()))
+
+    private fun parseCatalog(root: JsonObject): ModelCatalog {
+        val dataEntries = (root["data"] as? JsonArray)
+            ?.mapNotNull { it as? JsonObject }
+            .orEmpty()
+        val ids = dataEntries.mapNotNull { entry ->
+            (entry["id"] as? JsonPrimitive)?.contentOrNull
+                ?.trim()
+                ?.takeIf(String::isNotBlank)
+        }.distinct().sorted()
+        val facts = dataEntries.mapNotNull { entry ->
+            val id = (entry["id"] as? JsonPrimitive)?.contentOrNull?.trim().orEmpty()
+            if (id.isEmpty()) return@mapNotNull null
+            factsOf(entry)?.let { id to it }
+        }.toMap()
+        return ModelCatalog(ids = ids, facts = facts)
     }
 
     /**
@@ -106,7 +108,7 @@ internal object ModelCatalogApi {
      * 只读不抛：诊断失败不能把请求路径带崩，失败只回原因。
      */
     internal fun describeCatalogShape(body: String, previewChars: Int = 800): String {
-        return runCatching {
+        return runCatchingCancellable {
             val root = json.parseToJsonElement(body).jsonObject
             val entries = root["data"]?.jsonArray ?: root["models"]?.jsonArray
             val first = entries?.firstOrNull()?.jsonObject
@@ -122,21 +124,8 @@ internal object ModelCatalogApi {
      *  两个字段都缺的条目不入表（Provider 没报就留给下一层解析源）。
      *  字段探测顺序（窗口）：context_window → context_length → max_input_tokens → top_provider.context_length；
      *  （max output）：max_output_tokens → max_completion_tokens → max_tokens → top_provider.max_completion_tokens。 */
-    internal fun parseCatalogFacts(body: String): Map<String, CloudModelFacts> {
-        return runCatching {
-            json.parseToJsonElement(body)
-                .jsonObject["data"]
-                ?.jsonArray
-                ?.mapNotNull { element -> element as? JsonObject }
-                ?.mapNotNull { entry ->
-                    val id = (entry["id"] as? JsonPrimitive)?.contentOrNull?.trim().orEmpty()
-                    if (id.isEmpty()) return@mapNotNull null
-                    factsOf(entry)?.let { id to it }
-                }
-                ?.toMap()
-                .orEmpty()
-        }.getOrDefault(emptyMap())
-    }
+    internal fun parseCatalogFacts(body: String): Map<String, CloudModelFacts> =
+        parseCatalog(body).facts
 
     internal fun factsOf(entry: JsonObject): CloudModelFacts? {
         val window = entry.positiveLong("context_window")

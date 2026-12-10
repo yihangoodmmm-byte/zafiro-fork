@@ -2,6 +2,7 @@ package com.niki914.zafiro.app.ui.model
 
 import com.niki914.logging.Logger
 import com.niki914.uikit.base.ComposeMVIViewModel
+import com.niki914.zafiro.api.util.runCatchingCancellable
 import com.niki914.zafiro.business.permission.Permission
 import com.niki914.zafiro.business.permission.PermissionManager
 import com.niki914.zafiro.business.permission.PermissionState
@@ -61,7 +62,7 @@ class GeneralSettingsViewModel :
 
     private suspend fun loadSettings() {
         updateState { copy(isLoading = true) }
-        runCatching {
+        runCatchingCancellable {
             val loadLastConversation = XRepo.loadLastConversationOnStartup()
             val alwaysShowMessageActions = XRepo.alwaysShowMessageActions()
             val alwaysShowDetailedToolOutput = XRepo.alwaysShowDetailedToolOutput()

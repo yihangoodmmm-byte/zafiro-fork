@@ -55,7 +55,7 @@ internal fun HomeChatTurn.toTurnUiModel(
     fun flushTools() {
         if (currentTools.isEmpty()) return
         val runKey = "${id}_tools_$toolRunIndex"
-        val isRunExpanded = userToggledKeys[runKey] ?: currentTools.any { it.isExpanded }
+        val isRunExpanded = userToggledKeys[runKey] ?: currentTools.any { it.isExpanded || it.isFailed || it.isInterrupted }
         sections.add(
             TurnSection.ToolRun(
                 key = runKey,
@@ -78,7 +78,8 @@ internal fun HomeChatTurn.toTurnUiModel(
                 val inputPreview = ToolPresentation.previewOf(block.status.inputText)
                 val isCommand = bodyUi is ActionBodyUi.Custom.Command
                 val isUserToggled = actionKey in userToggledKeys
-                val defaultExpanded = !hasSuccessor(blockIndex)
+                val defaultExpanded = !hasSuccessor(blockIndex) ||
+                    block.status.state == HomeToolState.Failed || block.status.isInterrupted
                 val isExpanded = userToggledKeys[actionKey] ?: defaultExpanded
 
                 currentTools.add(
@@ -117,8 +118,8 @@ internal fun HomeChatTurn.toTurnUiModel(
             }
 
             is HomeChatBlock.Text -> {
-                flushTools()
                 if (block.text.isNotBlank()) {
+                    flushTools()
                     sections.add(
                         TurnSection.Text(
                             key = "${id}_txt_$blockIndex",

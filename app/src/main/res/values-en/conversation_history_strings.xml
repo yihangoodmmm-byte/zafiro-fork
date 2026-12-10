@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ui_history_search_title">Search conversations</string>
+    <string name="ui_history_search_close">Close search</string>
+    <string name="ui_history_search_hint">Search titles or messages</string>
+    <string name="ui_history_search_clear">Clear search</string>
+    <string name="ui_history_search_all">All</string>
+    <string name="ui_history_search_pinned">Pinned</string>
+    <string name="ui_history_search_unread">Unread</string>
+    <string name="ui_history_search_prompt">Enter a keyword to search the latest version in each conversation group.</string>
+    <string name="ui_history_search_loading">Searching…</string>
+    <string name="ui_history_search_failed">Search failed. Change the query to try again.</string>
+    <string name="ui_history_search_empty">No matching conversations.</string>
+    <string name="ui_history_search_limited">Showing the 60 most recently updated matches. Try narrowing your search.</string>
+    <string name="ui_history_search_title_match">Title match</string>
+    <string name="ui_history_role_user">User</string>
+    <string name="ui_history_role_assistant">Assistant</string>
+    <string name="ui_history_export_action">Export as Markdown</string>
+    <string name="ui_history_export_description">Exports saved questions and replies only. Attachments, internal summaries, reasoning and tool records are excluded. You choose where to save the file.</string>
+    <string name="ui_history_export_continue">Choose where to save</string>
+    <string name="ui_history_export_empty">This conversation version no longer exists or has no text to export.</string>
+    <string name="ui_history_export_failed">Export did not complete. If an incomplete file remains, delete it and try again.</string>
+    <string name="ui_history_export_too_large">This conversation version exceeds the size limit for a single export.</string>
+    <string name="ui_history_export_picker_unavailable">The system file picker could not be opened.</string>
+    <string name="ui_history_export_saved">Markdown export saved.</string>
+</resources>

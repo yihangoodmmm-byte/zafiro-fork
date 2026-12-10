@@ -49,6 +49,7 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.niki914.uikit.infra.ConfirmationLiquidDialog
+import com.niki914.uikit.infra.LiquidDialog
 import com.niki914.uikit.infra.liquidScreenTopPadding
 import com.niki914.uikit.infra.liquidScreenBottomPadding
 import com.niki914.zafiro.app.R
@@ -93,7 +94,7 @@ internal fun ProjectWorkbenchContent(
         send(ProjectIntent.Restore(app))
         send(if (openRuns) ProjectIntent.ShowRuns else ProjectIntent.ShowFiles)
     }
-    BackHandler((state.document != null || state.gitVisible || state.runsVisible || state.terminalVisible || reviewing || inspectingDevice || scheduling || desktopCodex || localPreview || offlineChat || discussion) && !confirmDiscard) {
+    BackHandler((state.document != null || state.gitVisible || state.runsVisible || state.terminalVisible || reviewing || inspectingDevice || scheduling || desktopCodex || localPreview || offlineChat || discussion) && !confirmDiscard && state.saveConflict == null) {
         when {
             discussion -> discussion = false
             offlineChat -> offlineChat = false
@@ -226,6 +227,25 @@ internal fun ProjectWorkbenchContent(
         negativeButtonText = stringResource(android.R.string.cancel), positiveButtonText = stringResource(R.string.project_discard),
         onNegativeClick = { confirmDiscard = false },
         onPositiveClick = { confirmDiscard = false; send(ProjectIntent.CancelEdit) },
+    )
+    val saveConflict = state.saveConflict
+    val dismissConflict = { send(ProjectIntent.DismissSaveConflict) }
+    LiquidDialog(
+        visible = saveConflict != null,
+        onDismissRequest = dismissConflict,
+        title = { Text(stringResource(R.string.project_conflict_title), style = MaterialTheme.typography.headlineSmall) },
+        text = { Text(stringResource(R.string.project_conflict_prompt)) },
+        content = {
+            TextButton(onClick = {
+                saveConflict?.let { send(ProjectIntent.ResolveSaveConflict(it, overwrite = false)) }
+            }) { Text(stringResource(R.string.project_conflict_reload)) }
+        },
+        actions = {
+            TextButton(onClick = dismissConflict) { Text(stringResource(R.string.dialog_cancel)) }
+            TextButton(onClick = {
+                saveConflict?.let { send(ProjectIntent.ResolveSaveConflict(it, overwrite = true)) }
+            }) { Text(stringResource(R.string.project_conflict_overwrite)) }
+        },
     )
 }
 

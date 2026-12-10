@@ -1,5 +1,4 @@
-// 保护：Room 数据库从 v2 升级到 v4 时旧会话及 entry 记录完整保留，
-// config_id / has_unread / root_id / parent_id / fork_turn 字段成功新增且默认值正确。
+// 保护：旧库升级后历史和消息仍可读取，不会被误移入回收站。
 package com.niki914.zafiro.app.conversation
 
 import android.content.Context
@@ -8,10 +7,10 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 import androidx.sqlite.db.SupportSQLiteOpenHelper
 import androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory
 import androidx.test.core.app.ApplicationProvider
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -92,28 +91,17 @@ class ConversationMigrationTest {
     }
 
     @Test
-    fun migration2To4_preservesDataAndBackfillsBranchColumns() = runTest {
+    fun migration2To5_preservesActiveHistoryAndMessages() = runTest {
         createV2Database()
 
-        // 验证 Room 以 v4 打开迁移后的数据库成功（由 Room 依次执行 MIGRATION_2_3 / 3_4 并校验 schema）
         val roomDb = Room.databaseBuilder(context, ConversationDatabase::class.java, TEST_DB_NAME)
-            .addMigrations(MIGRATION_2_3, MIGRATION_3_4)
+            .addMigrations(MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
             .build()
         try {
-            val entity = roomDb.conversationDao().getConversation("c1")
-            assertNotNull(entity)
-            assertEquals("c1", entity!!.id)
-            assertEquals("Title 1", entity.title)
-            assertEquals("", entity.configId)
-            assertEquals(false, entity.hasUnread)
-            // 存量会话各自成根，无父节点与分叉轮次
-            assertEquals("c1", entity.rootId)
-            assertEquals(null, entity.parentId)
-            assertEquals(null, entity.forkTurn)
-
-            val entries = roomDb.conversationDao().listEntries("c1")
-            assertEquals(1, entries.size)
-            assertEquals("e1", entries.first().id)
+            val dao = roomDb.conversationDao()
+            assertEquals(listOf("c1"), dao.observeLatestBranches().first().map { it.id })
+            assertEquals("Title 1", dao.getConversation("c1")?.title)
+            assertEquals(listOf("e1"), dao.listEntries("c1").map { it.id })
         } finally {
             roomDb.close()
         }

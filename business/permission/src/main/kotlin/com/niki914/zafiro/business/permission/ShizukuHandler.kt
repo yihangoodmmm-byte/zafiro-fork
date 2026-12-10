@@ -5,6 +5,9 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
 import com.niki914.logging.Logger
+import com.niki914.zafiro.api.util.runCatchingCancellable
+import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.TimeoutCancellationException
@@ -16,8 +19,6 @@ import rikka.shizuku.Shizuku
 import rikka.shizuku.ShizukuProvider
 import java.lang.reflect.Method
 import java.util.concurrent.atomic.AtomicInteger
-import kotlin.coroutines.resume
-import kotlin.coroutines.resumeWithException
 
 /**
  * SHIZUKU 通道（独立实现，与 libterm 共存；战略迁移完成前不合流）。
@@ -48,7 +49,7 @@ internal class ShizukuHandler(
      */
     @Suppress("DEPRECATION")
     private val shizukuInstalled: Boolean by lazy {
-        runCatching {
+        runCatchingCancellable {
             context.packageManager.getPackageInfo(ShizukuProvider.MANAGER_APPLICATION_ID, 0)
         }.isSuccess
     }
@@ -64,8 +65,8 @@ internal class ShizukuHandler(
                     Logger.d(TAG, "status($permission): binder not alive -> UNAVAILABLE")
                     return PermissionState.UNAVAILABLE
                 }
-                val version = runCatching { Shizuku.getVersion() }.getOrNull()
-                val check = runCatching { Shizuku.checkSelfPermission() }.getOrElse { e ->
+                val version = runCatchingCancellable { Shizuku.getVersion() }.getOrNull()
+                val check = runCatchingCancellable { Shizuku.checkSelfPermission() }.getOrElse { e ->
                     Logger.d(
                         TAG,
                         "status($permission): checkSelfPermission threw " +
@@ -105,8 +106,7 @@ internal class ShizukuHandler(
             }
         }
 
-        val self = runCatching { Shizuku.checkSelfPermission() }.getOrElse { e ->
-            if (e is CancellationException) throw e
+        val self = runCatchingCancellable { Shizuku.checkSelfPermission() }.getOrElse { e ->
             Logger.d(
                 TAG,
                 "request($permission): checkSelfPermission threw " +
@@ -174,7 +174,7 @@ internal class ShizukuHandler(
     }
 
     private fun pingBinder(): Boolean =
-        runCatching { Shizuku.pingBinder() }.getOrDefault(false)
+        runCatchingCancellable { Shizuku.pingBinder() }.getOrDefault(false)
 
     /** 弹 Shizuku 授权框并等结果。超时后复查一次，避免回调迟到误判拒绝。 */
     private suspend fun requestAuthorization(): Boolean {
@@ -182,7 +182,7 @@ internal class ShizukuHandler(
         return try {
             withTimeout(AUTH_TIMEOUT_MILLIS) { awaitPermission(requestCode) }
         } catch (e: TimeoutCancellationException) {
-            val recheck = runCatching { Shizuku.checkSelfPermission() }.getOrNull()
+            val recheck = runCatchingCancellable { Shizuku.checkSelfPermission() }.getOrNull()
             Logger.d(TAG, "shizuku permission timeout(#$requestCode), recheck=$recheck")
             recheck == PackageManager.PERMISSION_GRANTED
         }

@@ -296,8 +296,6 @@ internal object LocalSettingsCodec {
     private const val TRANSPORT_KEY = "transport"
     private const val HEADERS_KEY = "headers"
     private const val ENABLED_KEY = "enabled"
-    private const val DESCRIPTION_KEY = "description"
-    private const val COMMAND_KEY = "command"
     private const val ENABLED_MODE_KEY = "enabled_mode"
     private const val TARGET_KEY = "target"
     private const val PATTERNS_KEY = "patterns"

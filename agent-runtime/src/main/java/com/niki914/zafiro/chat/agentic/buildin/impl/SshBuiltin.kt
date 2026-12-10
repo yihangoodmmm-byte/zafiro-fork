@@ -289,7 +289,6 @@ open class SshBuiltin(
     }
 
     companion object {
-        private const val DEFAULT_TIMEOUT_SEC = 30L
 
         private val SSH_SCHEMA = """
             {

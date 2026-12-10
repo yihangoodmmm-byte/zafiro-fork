@@ -91,8 +91,8 @@
     <string name="ui_conversation_history_error_title">Не удалось загрузить историю диалогов</string>
     <string name="ui_conversation_history_untitled">Диалог без названия</string>
     <string name="ui_conversation_history_delete_dialog_title">Удалить диалог</string>
-    <string name="ui_conversation_history_delete_dialog_text">Удалить этот диалог? Действие необратимо.\n\n%1$s</string>
-    <string name="ui_conversation_history_batch_delete_dialog_text">Удалить выбранные диалоги (%1$d)? Действие необратимо.</string>
+    <string name="ui_conversation_history_delete_dialog_text">Переместить диалог и все его ветки в корзину?\n\n%1$s</string>
+    <string name="ui_conversation_history_batch_delete_dialog_text">Переместить выбранные диалоги (%1$d) и их ветки в корзину?</string>
     <string name="ui_conversation_history_delete_dialog_confirm">Удалить</string>
     <string name="ui_conversation_history_delete_dialog_cancel">Отмена</string>
     <string name="ui_conversation_history_delete_error">Не удалось удалить диалог: %1$s</string>
@@ -638,4 +638,18 @@
     <string name="chat_resend_here">Отправить заново отсюда</string>
     <string name="chat_rollback_here">Вернуться сюда</string>
     <string name="chat_continue_answer">Продолжить</string>
+
+    <string name="ui_history_trash_title">Корзина</string>
+    <string name="ui_history_trash_close">Закрыть корзину</string>
+    <string name="ui_history_trash_retention">Удалённые диалоги хранятся %1$d дн.</string>
+    <string name="ui_history_trash_error">Не удалось выполнить действие в корзине.</string>
+    <string name="ui_history_trash_reload">Обновить корзину</string>
+    <string name="ui_history_trash_empty">Корзина пуста.</string>
+    <string name="ui_history_trash_restore">Восстановить</string>
+    <string name="ui_history_trash_purge">Удалить навсегда</string>
+    <string name="ui_history_trash_purge_prompt">Удалить «%1$s» и все его ветки навсегда? Это действие необратимо.</string>
+    <string name="project_conflict_title">Файл изменён на диске</string>
+    <string name="project_conflict_prompt">Черновик сохранён в редакторе. Перезапись сохранит его, а повторная загрузка отбросит. Закройте окно, чтобы продолжить редактирование.</string>
+    <string name="project_conflict_reload">Загрузить заново</string>
+    <string name="project_conflict_overwrite">Перезаписать</string>
 </resources>

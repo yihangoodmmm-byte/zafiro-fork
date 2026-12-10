@@ -20,13 +20,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
-import com.niki914.zafiro.chat.agentic.accessibility.AccessibilityController
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
+import com.niki914.zafiro.api.util.runCatchingCancellable
 import com.niki914.zafiro.app.R
 import com.niki914.zafiro.business.permission.Permission
 import com.niki914.zafiro.business.permission.PermissionManager
 import com.niki914.zafiro.business.permission.PermissionState
+import com.niki914.zafiro.chat.agentic.accessibility.AccessibilityController
 import com.niki914.zafiro.service.requireService
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -65,7 +66,7 @@ internal fun ProjectDevicePanel(modifier: Modifier = Modifier) {
         permissions = withContext(Dispatchers.IO) {
             val manager = requireService<PermissionManager>()
             Permission.entries.associateWith { permission ->
-                runCatching { manager.status(permission) }.getOrDefault(PermissionState.UNKNOWN)
+                runCatchingCancellable { manager.status(permission) }.getOrDefault(PermissionState.UNKNOWN)
             }
         }
     }
@@ -92,7 +93,7 @@ internal fun ProjectDevicePanel(modifier: Modifier = Modifier) {
         }
         item {
             TextButton(onClick = {
-                inspection = runCatching { AccessibilityController.inspectConnectedWindow() }.getOrNull()
+                inspection = runCatchingCancellable { AccessibilityController.inspectConnectedWindow() }.getOrNull()
                 inspectionFailed = inspection == null
             }, enabled = permissions?.get(Permission.ACCESSIBILITY) == PermissionState.GRANTED) {
                 Text(stringResource(R.string.project_device_tree))
@@ -109,7 +110,7 @@ internal fun ProjectDevicePanel(modifier: Modifier = Modifier) {
                         AccessibilityController.ManualNavigation.Recents -> R.string.project_device_recents
                     }
                     TextButton(onClick = {
-                        navigationFailed = !runCatching { AccessibilityController.navigateManually(action) }.getOrDefault(false)
+                        navigationFailed = !runCatchingCancellable { AccessibilityController.navigateManually(action) }.getOrDefault(false)
                         if (!navigationFailed) { inspection = null; screenshot = null }
                     }, enabled = permissions?.get(Permission.ACCESSIBILITY) == PermissionState.GRANTED) {
                         Text(stringResource(label))

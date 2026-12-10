@@ -15,19 +15,20 @@ import com.niki914.zafiro.api.AgentControl
 import com.niki914.zafiro.api.model.ChatTurnOptions
 import com.niki914.zafiro.api.model.ContextPreview
 import com.niki914.zafiro.api.model.ContextCompaction
+import com.niki914.zafiro.api.model.ContextPreview
 import com.niki914.zafiro.api.model.FileRef
 import com.niki914.zafiro.api.model.WorkspaceDirectory
 import com.niki914.zafiro.api.util.runCatchingCancellable
 import com.niki914.zafiro.chat.agentic.ChatTurnPrompt
-import com.niki914.zafiro.chat.agentic.LongTermMemoryContext
-import com.niki914.zafiro.chat.agentic.WorkspaceRequestContext
 import com.niki914.zafiro.chat.agentic.IngestedImage
-import com.niki914.zafiro.chat.agentic.ToolManager
-import com.niki914.zafiro.chat.agentic.WorkflowPlanTool
+import com.niki914.zafiro.chat.agentic.LongTermMemoryContext
 import com.niki914.zafiro.chat.agentic.TeamConsultationTool
 import com.niki914.zafiro.chat.agentic.TeamTaskBoard
 import com.niki914.zafiro.chat.agentic.TeamTaskStore
+import com.niki914.zafiro.chat.agentic.ToolManager
+import com.niki914.zafiro.chat.agentic.WorkflowPlanTool
 import com.niki914.zafiro.chat.agentic.WorkspaceAcceptanceTool
+import com.niki914.zafiro.chat.agentic.WorkspaceRequestContext
 import com.niki914.zafiro.chat.agentic.WorkspaceTurnReviews
 import com.niki914.zafiro.chat.agentic.shell.TerminalSessionPool
 import com.niki914.zafiro.chat.compaction.Compactor
@@ -47,8 +48,8 @@ import com.niki914.zafiro.settings.model.LlmProtocol
 import com.niki914.zafiro.settings.model.RuntimeLlmConfig
 import kotlinx.serialization.json.Json
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
@@ -64,11 +65,13 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.Json
+import java.util.Locale
 import java.util.UUID
 
 /**
@@ -153,7 +156,6 @@ class AgentSessionEngine {
     )
     internal val streamPipeline = LlmStreamPipeline()
 
-    // PromptComposer 现在是 object（分层组装器），不再持有实例
     private val toolManager = ToolManager()
     private val mcpRefreshScheduler =
         McpRefreshScheduler(CoroutineScope(SupervisorJob() + Dispatchers.IO))
@@ -269,6 +271,7 @@ class AgentSessionEngine {
             publishCompaction(ContextCompaction.Phase.Running, before = before)
             val candidate = compactor.prepare(
                 raw, window, replyBudget,
+                preserveActiveTurn = true,
                 requestOverhead = measure(emptyList()) + (request.continuationPrompt?.let(RequestContextBudget::message) ?: 0L),
                 generate = ::generateCompactionSummary,
             )
@@ -507,7 +510,7 @@ class AgentSessionEngine {
         )
         val prompt = PromptComposer.compose(
             PromptComposeContext(
-                useEnglish = !java.util.Locale.getDefault().language.startsWith("zh"),
+                useEnglish = !Locale.getDefault().language.startsWith("zh"),
                 hostExtras = listOfNotNull(llmConfig.prompt.trim().takeIf(String::isNotEmpty)?.let { prompt ->
                     PromptExtraLayer(
                         id = "configured_system_prompt",

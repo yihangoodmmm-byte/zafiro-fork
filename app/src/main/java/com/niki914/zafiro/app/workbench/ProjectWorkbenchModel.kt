@@ -30,6 +30,8 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+internal data class ProjectSaveConflict(val documentOpenId: Long, val diskRevision: String)
+
 internal data class ProjectWorkbenchState(
     val input: String = "",
     val project: String? = null,
@@ -39,6 +41,7 @@ internal data class ProjectWorkbenchState(
     val draft: String = "",
     val jumpToLine: Int = 1,
     val documentOpenId: Long = 0,
+    val saveConflict: ProjectSaveConflict? = null,
     val query: String = "",
     val search: ProjectSearch? = null,
     val searching: Boolean = false,
@@ -77,6 +80,8 @@ internal sealed interface ProjectIntent {
     data class OpenFile(val path: String, val line: Int = 1, val fromLog: Boolean = false) : ProjectIntent
     data class CreateEntry(val name: String, val folder: Boolean) : ProjectIntent
     data class Save(val documentOpenId: Long) : ProjectIntent
+    data class ResolveSaveConflict(val conflict: ProjectSaveConflict, val overwrite: Boolean) : ProjectIntent
+    data object DismissSaveConflict : ProjectIntent
     data object CancelEdit : ProjectIntent
     data class Offline(val action: OfflineChatAction) : ProjectIntent
     data class Discussion(val action: DiscussionAction) : ProjectIntent
@@ -287,15 +292,12 @@ internal class ProjectWorkbenchModel : ComposeMVIViewModel<ProjectIntent, Projec
                 updateState { copy(entries = entries, document = doc, draft = doc?.text.orEmpty(),
                     jumpToLine = 1, documentOpenId = documentOpenId + 1, search = null, searching = false, problem = null) }
             }
-            is ProjectIntent.Save -> {
-                if (currentState.documentOpenId != intent.documentOpenId) return
-                val project = files ?: return
-                val doc = currentState.document ?: return
-                val draft = currentState.draft
-                val saved = withContext(Dispatchers.IO) { project.save(doc, draft) }
-                updateState { copy(document = saved, draft = saved.text, problem = null) }
+            is ProjectIntent.Save -> saveFile(intent.documentOpenId)
+            is ProjectIntent.ResolveSaveConflict -> resolveSaveConflict(intent)
+            ProjectIntent.DismissSaveConflict -> updateState { copy(saveConflict = null) }
+            ProjectIntent.CancelEdit -> updateState {
+                copy(document = null, draft = "", problem = null, saveConflict = null)
             }
-            ProjectIntent.CancelEdit -> updateState { copy(document = null, draft = "", problem = null) }
             is ProjectIntent.SetStaged -> {
                 val project = files ?: return
                 val status = withContext(Dispatchers.IO) {
@@ -468,6 +470,41 @@ internal class ProjectWorkbenchModel : ComposeMVIViewModel<ProjectIntent, Projec
             withContext(Dispatchers.IO) { storage.save(directory, runs) }
         } catch (_: IOException) {
             updateState { copy(problem = ProjectFileProblem.RunHistory) }
+        }
+    }
+
+    private suspend fun saveFile(openId: Long, approvedRevision: String? = null) {
+        if (currentState.documentOpenId != openId || !currentState.dirty) return
+        val project = files ?: return
+        val document = currentState.document ?: return
+        val draft = currentState.draft
+        val expected = if (approvedRevision == null) document else document.copy(revision = approvedRevision)
+        val saved = try {
+            withContext(Dispatchers.IO) { project.save(expected, draft) }
+        } catch (error: ProjectFileException) {
+            if (error.problem != ProjectFileProblem.Changed) throw error
+            val disk = withContext(Dispatchers.IO) { project.read(document.relativePath) }
+            updateState {
+                copy(saveConflict = ProjectSaveConflict(openId, disk.revision), problem = null)
+            }
+            return
+        }
+        updateState { copy(document = saved, draft = saved.text, saveConflict = null, problem = null) }
+    }
+
+    private suspend fun resolveSaveConflict(intent: ProjectIntent.ResolveSaveConflict) {
+        val conflict = currentState.saveConflict ?: return
+        if (intent.conflict != conflict || conflict.documentOpenId != currentState.documentOpenId) return
+        val project = files ?: return
+        val document = currentState.document ?: return
+        updateState { copy(saveConflict = null) }
+        if (intent.overwrite) {
+            saveFile(conflict.documentOpenId, approvedRevision = conflict.diskRevision)
+        } else {
+            val disk = withContext(Dispatchers.IO) { project.read(document.relativePath) }
+            updateState {
+                copy(document = disk, draft = disk.text, documentOpenId = documentOpenId + 1, problem = null)
+            }
         }
     }
 

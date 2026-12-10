@@ -10,6 +10,7 @@ import com.niki914.logging.Logger
 import com.niki914.zafiro.api.AgentManager
 import com.niki914.zafiro.api.model.AgentState
 import com.niki914.zafiro.api.model.TurnOutcome
+import com.niki914.zafiro.api.util.runCatchingCancellable
 import com.niki914.zafiro.app.MainActivity
 import com.niki914.zafiro.app.R
 import com.niki914.zafiro.app.conversation.ConversationRepo
@@ -86,14 +87,14 @@ object TurnNotificationManager {
         }
 
         val context =
-            app ?: runCatching { requireService<ApplicationService>().getApplication() }.getOrNull()
+            app ?: runCatchingCancellable { requireService<ApplicationService>().getApplication() }.getOrNull()
             ?: return
         val titleRes = ResidentNotificationBuilder.resolveTitleResId(state)
         val title = context.getString(titleRes)
         val body = ResidentNotificationBuilder.resolveBody(state, context) ?: title
 
         val conversationRecord =
-            runCatching { ConversationRepo.getConversation(conversationId) }.getOrNull()
+            runCatchingCancellable { ConversationRepo.getConversation(conversationId) }.getOrNull()
         val subText = conversationRecord?.summary?.title?.takeIf { it.isNotBlank() }
 
         val intent = Intent(context, MainActivity::class.java).apply {

@@ -93,8 +93,8 @@
     <string name="ui_conversation_history_error_title">無法讀取對話歷史</string>
     <string name="ui_conversation_history_untitled">未命名對話</string>
     <string name="ui_conversation_history_delete_dialog_title">刪除對話</string>
-    <string name="ui_conversation_history_delete_dialog_text">確定要刪除這個對話嗎？此操作無法復原。\n\n%1$s</string>
-    <string name="ui_conversation_history_batch_delete_dialog_text">確定要刪除選取的 %1$d 個對話嗎？此操作無法復原。</string>
+    <string name="ui_conversation_history_delete_dialog_text">要將這個對話及其所有分支移到回收筒嗎？\n\n%1$s</string>
+    <string name="ui_conversation_history_batch_delete_dialog_text">將選取的 %1$d 個對話及其分支移到回收筒嗎？</string>
     <string name="ui_conversation_history_delete_dialog_confirm">刪除</string>
     <string name="ui_conversation_history_delete_dialog_cancel">取消</string>
     <string name="ui_conversation_history_delete_error">刪除對話失敗：%1$s</string>
@@ -668,4 +668,18 @@
     <string name="chat_resend_here">從這裡重發</string>
     <string name="chat_rollback_here">回滾到這裡</string>
     <string name="chat_continue_answer">繼續</string>
+
+    <string name="ui_history_trash_title">回收筒</string>
+    <string name="ui_history_trash_close">關閉回收筒</string>
+    <string name="ui_history_trash_retention">已刪除的對話保留 %1$d 天。</string>
+    <string name="ui_history_trash_error">回收筒操作未能完成。</string>
+    <string name="ui_history_trash_reload">重新整理回收筒</string>
+    <string name="ui_history_trash_empty">回收筒是空的。</string>
+    <string name="ui_history_trash_restore">還原</string>
+    <string name="ui_history_trash_purge">永久刪除</string>
+    <string name="ui_history_trash_purge_prompt">要永久刪除「%1$s」及其所有分支嗎？此操作無法復原。</string>
+    <string name="project_conflict_title">檔案已在磁碟上修改</string>
+    <string name="project_conflict_prompt">草稿仍已保留。覆寫會儲存草稿；重新載入會捨棄草稿。關閉此提示即可繼續編輯。</string>
+    <string name="project_conflict_reload">重新載入</string>
+    <string name="project_conflict_overwrite">覆寫儲存</string>
 </resources>

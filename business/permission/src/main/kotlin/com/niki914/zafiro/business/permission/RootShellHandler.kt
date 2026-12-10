@@ -4,6 +4,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.os.Build
 import com.niki914.logging.Logger
+import com.niki914.zafiro.api.util.runCatchingCancellable
 import com.topjohnwu.superuser.Shell
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -45,9 +46,8 @@ internal class RootShellHandler(
 
         // 拉起 su 授权（若已授权则立即返回），阻塞在用户点击期间
         val shell = withContext(Dispatchers.IO) {
-            runCatching { Shell.getShell() }
+            runCatchingCancellable { Shell.getShell() }
         }.getOrElse { e ->
-            if (e is CancellationException) throw e
             Logger.d(
                 TAG,
                 "request($permission): getShell threw ${e.javaClass.simpleName} -> UNAVAILABLE"

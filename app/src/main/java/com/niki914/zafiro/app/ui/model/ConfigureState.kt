@@ -6,28 +6,28 @@ import androidx.lifecycle.viewModelScope
 import com.niki914.logging.Logger
 import com.niki914.okia.message.ThinkingLevel
 import com.niki914.uikit.base.ComposeMVIViewModel
+import com.niki914.zafiro.api.util.runCatchingCancellable
+import com.niki914.zafiro.api.util.tryIgnore
 import com.niki914.zafiro.app.R
 import com.niki914.zafiro.app.ui.settings.form.buildFormSpec
 import com.niki914.zafiro.repo.CloudModelFacts
 import com.niki914.zafiro.repo.LlmConfigsDocument
 import com.niki914.zafiro.repo.ModelCatalog
 import com.niki914.zafiro.repo.ModelCatalogApi
-import com.niki914.zafiro.repo.ModelCatalogHttpException
 import com.niki914.zafiro.repo.ModelCatalogFormatException
-import java.net.SocketTimeoutException
-import java.net.UnknownHostException
-import javax.net.ssl.SSLException
+import com.niki914.zafiro.repo.ModelCatalogHttpException
 import com.niki914.zafiro.repo.SavedLlmConfig
 import com.niki914.zafiro.repo.TokenCountText
 import com.niki914.zafiro.repo.XRepo
-import com.niki914.zafiro.api.util.runCatchingCancellable
-import com.niki914.zafiro.api.util.tryIgnore
 import com.niki914.zafiro.settings.model.LlmProtocol
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.launch
+import javax.net.ssl.SSLException
+import java.net.SocketTimeoutException
 import java.net.URI
+import java.net.UnknownHostException
 import java.util.UUID
 
 enum class ConfigureScene {
@@ -1026,7 +1026,7 @@ private fun isValidProxy(value: String): Boolean {
     if (trimmedValue.isBlank()) {
         return true
     }
-    return runCatching {
+    return runCatchingCancellable {
         val uri = URI(trimmedValue)
         !uri.scheme.isNullOrBlank() && !uri.host.isNullOrBlank()
     }.getOrDefault(false)

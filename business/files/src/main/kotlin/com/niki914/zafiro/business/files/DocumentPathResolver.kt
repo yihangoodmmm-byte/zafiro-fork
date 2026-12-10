@@ -7,6 +7,7 @@ import android.os.Environment
 import android.provider.DocumentsContract
 import android.provider.MediaStore
 import com.niki914.zafiro.api.model.WorkspaceDirectory
+import com.niki914.zafiro.api.util.runCatchingCancellable
 
 /**
  * SAF 的 `content://` uri → agent 能按路径读的真实路径。
@@ -95,7 +96,7 @@ internal object DocumentPathResolver {
                     MediaStore.Files.getContentUri("external"),
                     downloadId
                 )
-                    ?: runCatching {
+                    ?: runCatchingCancellable {
                         val legacyUri = ContentUris.withAppendedId(
                             Uri.parse("content://downloads/public_downloads"),
                             downloadId,
@@ -117,7 +118,7 @@ internal object DocumentPathResolver {
     @Suppress("DEPRECATION")
     fun resolveWorkspaceTree(uri: Uri): String? {
         if (uri.scheme != ContentResolver.SCHEME_CONTENT || !DocumentsContract.isTreeUri(uri)) return null
-        val treeId = runCatching { DocumentsContract.getTreeDocumentId(uri) }.getOrNull() ?: return null
+        val treeId = runCatchingCancellable { DocumentsContract.getTreeDocumentId(uri) }.getOrNull() ?: return null
         return workspaceTreePath(uri.authority, treeId, Environment.getExternalStorageDirectory()?.path)
     }
 
@@ -178,12 +179,12 @@ internal object DocumentPathResolver {
         contentResolver: ContentResolver,
         baseUri: Uri,
         id: Long,
-    ): String? = runCatching {
+    ): String? = runCatchingCancellable {
         val uri = ContentUris.withAppendedId(baseUri, id)
         queryDataColumn(contentResolver, uri)
     }.getOrNull()
 
-    private fun queryDataColumn(contentResolver: ContentResolver, uri: Uri): String? = runCatching {
+    private fun queryDataColumn(contentResolver: ContentResolver, uri: Uri): String? = runCatchingCancellable {
         contentResolver.query(
             uri,
             arrayOf(MediaStore.MediaColumns.DATA),

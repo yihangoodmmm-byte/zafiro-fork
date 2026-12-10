@@ -93,8 +93,8 @@
     <string name="ui_conversation_history_error_title">会話履歴を読み込めませんでした</string>
     <string name="ui_conversation_history_untitled">無題の会話</string>
     <string name="ui_conversation_history_delete_dialog_title">会話の削除</string>
-    <string name="ui_conversation_history_delete_dialog_text">この会話を削除してもよろしいですか？この操作は取り消せません。\n\n%1$s</string>
-    <string name="ui_conversation_history_batch_delete_dialog_text">選択した %1$d 件の会話を削除してもよろしいですか？この操作は取り消せません。</string>
+    <string name="ui_conversation_history_delete_dialog_text">この会話とすべての分岐をゴミ箱に移動しますか？\n\n%1$s</string>
+    <string name="ui_conversation_history_batch_delete_dialog_text">選択した %1$d 件の会話とその分岐をゴミ箱に移動しますか？</string>
     <string name="ui_conversation_history_delete_dialog_confirm">削除</string>
     <string name="ui_conversation_history_delete_dialog_cancel">キャンセル</string>
     <string name="ui_conversation_history_delete_error">会話の削除に失敗しました：%1$s</string>
@@ -683,4 +683,18 @@
     <string name="chat_resend_here">ここから再送</string>
     <string name="chat_rollback_here">ここまで戻す</string>
     <string name="chat_continue_answer">続ける</string>
+
+    <string name="ui_history_trash_title">ゴミ箱</string>
+    <string name="ui_history_trash_close">ゴミ箱を閉じる</string>
+    <string name="ui_history_trash_retention">削除した会話は %1$d 日間保持されます。</string>
+    <string name="ui_history_trash_error">ゴミ箱の操作を完了できませんでした。</string>
+    <string name="ui_history_trash_reload">ゴミ箱を更新</string>
+    <string name="ui_history_trash_empty">ゴミ箱は空です。</string>
+    <string name="ui_history_trash_restore">復元</string>
+    <string name="ui_history_trash_purge">完全に削除</string>
+    <string name="ui_history_trash_purge_prompt">「%1$s」とそのすべての分岐を完全に削除しますか？元に戻せません。</string>
+    <string name="project_conflict_title">ディスク上のファイルが変更されました</string>
+    <string name="project_conflict_prompt">下書きは残っています。上書きで保存、再読み込みで破棄します。編集を続けるにはこの通知を閉じてください。</string>
+    <string name="project_conflict_reload">再読み込み</string>
+    <string name="project_conflict_overwrite">上書き保存</string>
 </resources>

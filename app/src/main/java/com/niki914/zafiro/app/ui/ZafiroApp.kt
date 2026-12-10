@@ -341,8 +341,9 @@ private fun ZafiroNavigationShell(
             HomeChatViewModel::class.java.name,
             HomeChatViewModel::class.java,
         ]
+        val groupIds = ConversationRepo.branchGroupIds(id)
         homeViewModel.deleteConversationNow(id)
-        if (activeConversationId == id) {
+        if (activeConversationId == id || activeConversationId?.let { it in groupIds } == true) {
             activeConversationId = null
         }
     }

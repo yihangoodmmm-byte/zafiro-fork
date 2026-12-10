@@ -9,9 +9,12 @@ import com.niki914.okia.message.Message
 import com.niki914.zafiro.api.model.Attachment
 import com.niki914.zafiro.api.model.FileRef
 import com.niki914.zafiro.api.text.FilesBlock
+import com.niki914.zafiro.api.util.runCatchingCancellable
 import com.niki914.zafiro.app.R
-import com.niki914.zafiro.chat.agentic.TeamTaskStore
 import com.niki914.zafiro.app.conversation.ConversationRepo.getConversation
+import com.niki914.zafiro.chat.agentic.TeamTaskStore
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.json.Json
@@ -39,6 +42,11 @@ data class ForkResult(
     val files: List<FileRef> = emptyList(),
 )
 
+internal const val CONVERSATION_TRASH_KEEP_DAYS = 30
+private const val TRASH_RETENTION_MS = CONVERSATION_TRASH_KEEP_DAYS * 24L * 60 * 60 * 1000
+
+internal data class TrashedConversation(val summary: ConversationSummary, val deletedAt: Long)
+
 object ConversationRepo {
     private const val LOG_TAG = "niki914_zafiro_ConversationRepo"
     private const val SNAPSHOT_VERSION = 1
@@ -64,10 +72,10 @@ object ConversationRepo {
                 database = buildConversationDatabase(context.applicationContext)
                 // Robolectric 4.13 + AGP 9 下 getString 对任意 ID 报 Bad identifier
                 // （T3 实测，非本字符串问题）；生产真机资源正常，测试 fallback 硬编码
-                forkTitleFormat = runCatching {
+                forkTitleFormat = runCatchingCancellable {
                     context.getString(R.string.conversation_fork_title)
                 }.getOrDefault(forkTitleFormat)
-                rewindTitleFormat = runCatching {
+                rewindTitleFormat = runCatchingCancellable {
                     context.getString(R.string.conversation_rewind_title)
                 }.getOrDefault(rewindTitleFormat)
             }
@@ -399,13 +407,32 @@ object ConversationRepo {
         dao().updateConfigId(conversationId = conversationId, configId = configId)
     }
 
-    /** 删除会话及其整个重新生成分支组（组内所有版本一起消失）。 */
     suspend fun deleteConversation(id: String) {
-        val row = dao().getConversation(id)
-        val rootId = row?.rootId?.takeIf { it.isNotBlank() } ?: id
-        val branchIds = dao().listBranchGroupIds(rootId).ifEmpty { listOf(id) }
-        branchIds.forEach { TeamTaskStore.deleteSession(it) }
-        dao().deleteBranchGroup(rootId)
+        val row = dao().getConversation(id) ?: return
+        dao().trashBranchGroup(row.rootId.ifBlank { row.id }, System.currentTimeMillis())
+    }
+
+    internal fun observeTrash(): Flow<List<TrashedConversation>> = dao().observeTrash().map { rows ->
+        rows.mapNotNull { row -> row.trashedAt?.let { TrashedConversation(row.toSummary(), it) } }
+    }
+
+    internal suspend fun restoreTrash(rootId: String): Boolean =
+        dao().restoreBranchGroup(rootId, System.currentTimeMillis() - TRASH_RETENTION_MS) > 0
+
+    internal suspend fun purgeTrash(rootId: String): Boolean =
+        cleanPurgedTeamState(dao().purgeTrashedBranchGroup(rootId))
+
+    internal suspend fun expireTrash() {
+        cleanPurgedTeamState(dao().purgeExpiredTrash(System.currentTimeMillis() - TRASH_RETENTION_MS))
+    }
+
+    private suspend fun cleanPurgedTeamState(ids: List<String>): Boolean {
+        for (id in ids) {
+            runCatchingCancellable { TeamTaskStore.deleteSession(id) }.onFailure {
+                Logger.w(LOG_TAG, "Could not remove purged session state for $id", it)
+            }
+        }
+        return ids.isNotEmpty()
     }
 
     /** 分支组内全部会话 id（删除前需逐个销毁运行中的 Agent）。 */
@@ -440,7 +467,9 @@ object ConversationRepo {
 
     /** Room 行 → OKIA 会话树快照（leafId null 由 OKIA 恢复为最后一条，§5.3）。 */
     private suspend fun readSnapshot(id: String, storedLeafId: String?): SessionSnapshot {
+        val context = currentCoroutineContext()
         val entries = dao().listEntries(id).mapNotNull { entity ->
+            context.ensureActive()
             entity.toConversationEntry()
         }
         return SessionSnapshot(
@@ -452,7 +481,7 @@ object ConversationRepo {
     }
 
     private fun ConversationEntryEntity.toConversationEntry(): ConversationEntry? {
-        val message = runCatching {
+        val message = runCatchingCancellable {
             json.decodeFromString(Message.serializer(), messageJson)
         }.getOrNull() ?: return null
         return ConversationEntry(

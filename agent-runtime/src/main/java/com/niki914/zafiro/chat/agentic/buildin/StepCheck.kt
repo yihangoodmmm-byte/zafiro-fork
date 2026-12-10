@@ -1,5 +1,6 @@
 package com.niki914.zafiro.chat.agentic.buildin
 
+import com.niki914.zafiro.api.util.runCatchingCancellable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -40,7 +41,7 @@ enum class StepCheck {
         private val pythonChecks = setOf(PythonCompleted, PythonFailed, PythonTimedOut)
 
         private fun parseObject(raw: String): JsonObject? =
-            runCatching { Json.parseToJsonElement(raw) as? JsonObject }.getOrNull()
+            runCatchingCancellable { Json.parseToJsonElement(raw) as? JsonObject }.getOrNull()
 
         internal fun withoutReceipt(toolName: String, raw: String): String {
             if (fromResult(toolName, raw).let { it == null || it in pythonChecks }) return raw

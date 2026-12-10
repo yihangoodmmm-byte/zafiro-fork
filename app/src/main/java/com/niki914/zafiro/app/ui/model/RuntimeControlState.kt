@@ -4,7 +4,10 @@ import com.niki914.zafiro.api.AgentManager
 import com.niki914.zafiro.service.findService
 import com.niki914.logging.Logger
 import com.niki914.uikit.base.ComposeMVIViewModel
+import com.niki914.zafiro.api.AgentManager
+import com.niki914.zafiro.api.util.runCatchingCancellable
 import com.niki914.zafiro.repo.XRepo
+import com.niki914.zafiro.service.findService
 import com.niki914.zafiro.settings.model.RepetitionSensitivity
 
 sealed interface RuntimeControlDialog {
@@ -70,7 +73,7 @@ class RuntimeControlViewModel :
 
     private suspend fun loadSettings() {
         updateState { copy(isLoading = true) }
-        runCatching {
+        runCatchingCancellable {
             val idleTimeoutSeconds = XRepo.llmIdleTimeoutSeconds()
             val retryMaxAttempts = XRepo.llmRetryMaxAttempts()
             val keepScreenOn = XRepo.keepScreenOn()

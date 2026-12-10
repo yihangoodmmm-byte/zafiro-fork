@@ -1,6 +1,7 @@
 package com.niki914.zafiro.repo
 
 import android.content.Context
+import com.niki914.zafiro.api.util.runCatchingCancellable
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -34,7 +35,7 @@ class StorageApi internal constructor(
             val dir = resolveDir(repo.context(), kind)
             if (!dir.exists()) return@withContext
             dir.listFiles()?.forEach { child ->
-                runCatching {
+                runCatchingCancellable {
                     if (child.isDirectory) child.deleteRecursively() else child.delete()
                 }
             }
@@ -52,7 +53,7 @@ class StorageApi internal constructor(
 
     private fun dirSize(dir: File): Long {
         if (!dir.exists()) return 0L
-        return runCatching {
+        return runCatchingCancellable {
             dir.walkTopDown().filter { it.isFile }.sumOf { it.length() }
         }.getOrDefault(0L)
     }

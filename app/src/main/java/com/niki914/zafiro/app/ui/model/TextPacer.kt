@@ -46,19 +46,19 @@ internal class TextPacer(
             } else {
                 maxOf((now - lastFrameMs) / 1000f, FRAME_MS / 1000f)
             }
-            val step = advance(
+            val next = advance(
                 current = released.toFloat(),
                 target = targetChars.toFloat(),
                 elapsedSeconds = elapsedS,
             ).toInt()
-            if (step <= 0) {
+            if (next <= released) {
                 delayFn(FRAME_MS)
                 lastFrameMs = System.currentTimeMillis()
                 firstFrame = false
                 continue
             }
             val from = released
-            released = (released + step).coerceAtMost(targetChars)
+            released = next.coerceAtMost(targetChars)
             onRelease(from, released)
             if (released < targetChars) {
                 delayFn(FRAME_MS)

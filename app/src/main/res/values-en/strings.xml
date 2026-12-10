@@ -94,8 +94,8 @@
     <string name="ui_conversation_history_error_title">Unable to load conversation history</string>
     <string name="ui_conversation_history_untitled">Untitled conversation</string>
     <string name="ui_conversation_history_delete_dialog_title">Delete conversation</string>
-    <string name="ui_conversation_history_delete_dialog_text">Delete this conversation? This cannot be undone.\n\n%1$s</string>
-    <string name="ui_conversation_history_batch_delete_dialog_text">Delete %1$d selected conversations? This cannot be undone.</string>
+    <string name="ui_conversation_history_delete_dialog_text">Move this conversation and all its branches to Trash?\n\n%1$s</string>
+    <string name="ui_conversation_history_batch_delete_dialog_text">Move %1$d selected conversations and their branches to Trash?</string>
     <string name="ui_conversation_history_delete_dialog_confirm">Delete</string>
     <string name="ui_conversation_history_delete_dialog_cancel">Cancel</string>
     <string name="ui_conversation_history_delete_error">Failed to delete conversation: %1$s</string>
@@ -686,4 +686,18 @@
     <string name="chat_resend_here">Resend from here</string>
     <string name="chat_rollback_here">Roll back here</string>
     <string name="chat_continue_answer">Continue</string>
+
+    <string name="ui_history_trash_title">Trash</string>
+    <string name="ui_history_trash_close">Close trash</string>
+    <string name="ui_history_trash_retention">Deleted conversations are kept for %1$d days.</string>
+    <string name="ui_history_trash_error">The trash operation could not be completed.</string>
+    <string name="ui_history_trash_reload">Refresh trash</string>
+    <string name="ui_history_trash_empty">Trash is empty.</string>
+    <string name="ui_history_trash_restore">Restore</string>
+    <string name="ui_history_trash_purge">Delete permanently</string>
+    <string name="ui_history_trash_purge_prompt">Permanently delete “%1$s” and all its branches? This cannot be undone.</string>
+    <string name="project_conflict_title">File changed on disk</string>
+    <string name="project_conflict_prompt">Your draft is still here. Overwrite saves your draft; reload discards it. Close this prompt to keep editing.</string>
+    <string name="project_conflict_reload">Reload</string>
+    <string name="project_conflict_overwrite">Overwrite</string>
 </resources>

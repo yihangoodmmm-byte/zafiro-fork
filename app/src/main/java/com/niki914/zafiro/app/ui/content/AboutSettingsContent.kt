@@ -28,6 +28,7 @@ import com.niki914.uikit.infra.component.settings.SettingsSectionLayout
 import com.niki914.uikit.infra.component.settings.SettingsSectionSpec
 import com.niki914.uikit.infra.component.settings.SettingsSpecPageContent
 import com.niki914.uikit.infra.nav.pageViewModel
+import com.niki914.zafiro.api.util.runCatchingCancellable
 import com.niki914.zafiro.app.BuildConfig
 import com.niki914.zafiro.app.R
 import com.niki914.zafiro.app.ui.model.AboutSettingsEffect
@@ -51,7 +52,7 @@ fun AboutSettingsContent() {
     LaunchedEffect(viewModel, uriHandler) {
         viewModel.uiEffect.collect { effect ->
             // 单个 effect 抛异常不能杀掉收集协程，否则后续 effect 全部无人接收（表现为点一次后再也点不动）
-            runCatching {
+            runCatchingCancellable {
                 when (effect) {
                     is AboutSettingsEffect.OpenUri -> uriHandler.openUri(effect.uri)
                     is AboutSettingsEffect.OpenFeedbackIssue -> {

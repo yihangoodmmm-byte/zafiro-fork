@@ -5,6 +5,7 @@ import com.niki914.zafiro.chat.responseTokenUsage
 import com.niki914.logging.Logger
 import com.niki914.okia.message.ContentBlock
 import com.niki914.okia.message.Message
+import com.niki914.okia.message.StopReason
 import com.niki914.okia.message.contextTokens
 import com.niki914.zafiro.api.Agent
 import com.niki914.zafiro.api.Approver
@@ -15,21 +16,22 @@ import com.niki914.zafiro.api.model.ApprovalRequest
 import com.niki914.zafiro.api.model.Attachment
 import com.niki914.zafiro.api.model.ChatTurnOptions
 import com.niki914.zafiro.api.model.ContextUsage
-import com.niki914.zafiro.api.model.SessionTokenTotals
 import com.niki914.zafiro.api.model.Conversation
 import com.niki914.zafiro.api.model.ConversationId
 import com.niki914.zafiro.api.model.Draft
 import com.niki914.zafiro.api.model.DraftImage
+import com.niki914.zafiro.api.model.SessionTokenTotals
 import com.niki914.zafiro.api.model.TurnId
 import com.niki914.zafiro.api.model.TurnOutcome
 import com.niki914.zafiro.api.model.isRunning
+import com.niki914.zafiro.api.util.runCatchingCancellable
 import com.niki914.zafiro.business.agent.AgentImpl.Companion.STATUS_TEXT_THROTTLE_MS
 import com.niki914.zafiro.chat.AgentSessionEngine
 import com.niki914.zafiro.chat.LlmErrorCode
 import com.niki914.zafiro.chat.LlmStreamEvent
+import com.niki914.zafiro.chat.responseTokenUsage
 import com.niki914.zafiro.service.findService
 import com.niki914.zafiro.service.requireService
-import com.niki914.zafiro.api.util.runCatchingCancellable
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineExceptionHandler
@@ -609,7 +611,7 @@ class AgentImpl(
 
     /** Pending 草稿项 → 落盘 → 归约成 Ready；失败即移除该项（消费方从状态看到它消失）。 */
     private suspend fun ingest(pending: DraftImage.Pending) {
-        val ingested = runCatching { engine.ingestUserImage(pending.uri) }.getOrNull()
+        val ingested = runCatchingCancellable { engine.ingestUserImage(pending.uri) }.getOrNull()
         updateDraft { current ->
             val rest =
                 current.images.filterNot { it is DraftImage.Pending && it.uri == pending.uri }

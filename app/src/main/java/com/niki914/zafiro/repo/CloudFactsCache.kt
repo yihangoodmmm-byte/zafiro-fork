@@ -2,6 +2,7 @@ package com.niki914.zafiro.repo
 
 import com.niki914.logging.Logger
 import com.niki914.store.StoreDescriptorRegistry
+import com.niki914.zafiro.api.util.runCatchingCancellable
 import com.niki914.zafiro.repo.SettingsJsonCodecUtils.long
 import com.niki914.zafiro.repo.SettingsJsonCodecUtils.obj
 import com.niki914.zafiro.repo.SettingsJsonCodecUtils.parseObject
@@ -170,11 +171,11 @@ class CloudFactsApi internal constructor(
             Logger.d(LOG_TAG, "openrouter warm skipped freshAt=${current.fetchedAtMillis}")
             return
         }
-        val fresh = runCatching { OpenRouterCatalogApi.fetch() }
+        val fresh = runCatchingCancellable { OpenRouterCatalogApi.fetch() }
             .onFailure { Logger.w(LOG_TAG, "openrouter warm failed: ${it.message}") }
             .getOrNull() ?: return
         // 启动预热是 fire-and-forget：落盘失败也不能抛（未捕获协程异常会崩 app）
-        runCatching { saveOpenRouter(fresh) }
+        runCatchingCancellable { saveOpenRouter(fresh) }
             .onFailure { Logger.w(LOG_TAG, "openrouter cache write failed: ${it.message}") }
         Logger.i(
             LOG_TAG,

@@ -57,6 +57,8 @@ data class ConversationEntity(
     /** 分叉发生在源会话的哪一个 Turn 下标；自身为根时为 null。 */
     @ColumnInfo(name = "fork_turn")
     val forkTurn: Int? = null,
+    @ColumnInfo(name = "trashed_at")
+    val trashedAt: Long? = null,
 )
 
 /**

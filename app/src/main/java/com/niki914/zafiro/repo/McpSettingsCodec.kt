@@ -88,6 +88,4 @@ internal object McpSettingsCodec {
     private const val URL_KEY = "url"
     private const val HEADERS_KEY = "headers"
     private const val ENABLED_FOR_AGENTS_KEY = "enabled_for_agents"
-    private const val DESCRIPTION_KEY = "description"
-    private const val INPUT_SCHEMA_KEY = "input_schema"
 }

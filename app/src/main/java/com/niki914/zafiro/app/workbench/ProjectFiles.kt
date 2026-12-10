@@ -3,6 +3,7 @@ package com.niki914.zafiro.app.workbench
 import java.io.File
 import java.io.IOException
 import java.nio.ByteBuffer
+import java.nio.channels.FileChannel
 import java.nio.file.FileAlreadyExistsException
 import java.nio.file.Files
 import java.nio.file.LinkOption
@@ -124,7 +125,11 @@ internal class ProjectFiles private constructor(val root: File) {
         val path = target.toPath()
         val temporary = Files.createTempFile(path.parent, ".zafiro-edit-", ".tmp")
         try {
-            Files.write(temporary, bytes, StandardOpenOption.WRITE, LinkOption.NOFOLLOW_LINKS)
+            FileChannel.open(temporary, StandardOpenOption.WRITE, LinkOption.NOFOLLOW_LINKS).use { channel ->
+                val buffer = ByteBuffer.wrap(bytes)
+                while (buffer.hasRemaining()) channel.write(buffer)
+                channel.force(true)
+            }
             val originalMode = Files.getFileAttributeView(path, PosixFileAttributeView::class.java, LinkOption.NOFOLLOW_LINKS)
                 ?.readAttributes()?.permissions()
             if (originalMode != null && originalMode != Files.getPosixFilePermissions(temporary, LinkOption.NOFOLLOW_LINKS)) {
@@ -133,6 +138,13 @@ internal class ProjectFiles private constructor(val root: File) {
             // Recheck after writing the temporary file to narrow the window for external edits.
             if (!matchesExisting(resolve(relative), matches)) fail(ProjectFileProblem.Changed)
             Files.move(temporary, path, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
+            // Some storage providers cannot open or sync directories.
+            try {
+                FileChannel.open(path.parent, StandardOpenOption.READ).use { it.force(true) }
+            } catch (_: IOException) {
+            } catch (_: UnsupportedOperationException) {
+            } catch (_: SecurityException) {
+            }
         } finally {
             Files.deleteIfExists(temporary)
         }

@@ -18,22 +18,24 @@ import com.niki914.xposed.api.util.ContextProvider
 import com.niki914.zafiro.api.AgentControl
 import com.niki914.zafiro.api.model.ApprovalDecision
 import com.niki914.zafiro.api.model.ApprovalRequest
+import com.niki914.zafiro.api.util.runCatchingCancellable
 import com.niki914.zafiro.business.permission.Permission
 import com.niki914.zafiro.business.permission.PermissionManager
 import com.niki914.zafiro.business.permission.PermissionResult
 import com.niki914.zafiro.business.permission.PermissionState
+import com.niki914.zafiro.chat.agentic.ScreenOperationCoordinator
 import com.niki914.zafiro.chat.agentic.accessibility.AccessibilityController.currentVersion
 import com.niki914.zafiro.chat.agentic.accessibility.AccessibilityController.ensureAccessibility
 import com.niki914.zafiro.chat.agentic.accessibility.AccessibilityController.ensureService
 import com.niki914.zafiro.chat.agentic.accessibility.AccessibilityController.nodeCache
 import com.niki914.zafiro.chat.agentic.accessibility.AccessibilityController.refreshNodeCache
-import com.niki914.zafiro.chat.agentic.ScreenOperationCoordinator
 import com.niki914.zafiro.chat.agentic.buildin.BuiltinToolResult
 import com.niki914.zafiro.chat.agentic.buildin.ScreenOperationError
 import com.niki914.zafiro.chat.agentic.shell.TerminalCommandOutcome
 import com.niki914.zafiro.chat.agentic.shell.TerminalOpenOutcome
 import com.niki914.zafiro.chat.agentic.shell.TerminalSessionPool
 import com.niki914.zafiro.service.requireService
+import kotlin.coroutines.resume
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -41,7 +43,6 @@ import kotlinx.coroutines.withTimeoutOrNull
 import java.security.SecureRandom
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
-import kotlin.coroutines.resume
 import android.graphics.Rect as AndroidRect
 
 /**
@@ -258,7 +259,7 @@ object AccessibilityController {
         val needsAccess = permissions.status(Permission.ACCESSIBILITY) != PermissionState.GRANTED
         val needsOverlay = permissions.status(Permission.OVERLAY) != PermissionState.GRANTED
         if (needsAccess || needsOverlay) {
-            val agentControl = runCatching { requireService<AgentControl>() }.getOrNull()
+            val agentControl = runCatchingCancellable { requireService<AgentControl>() }.getOrNull()
             val decision = agentControl?.decideApproval(ApprovalRequest.ScreenControlConsent)
                 ?: ApprovalDecision.Deny
             if (decision != ApprovalDecision.Allow) {

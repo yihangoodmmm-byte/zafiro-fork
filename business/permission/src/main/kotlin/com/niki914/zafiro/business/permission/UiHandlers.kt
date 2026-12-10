@@ -7,6 +7,7 @@ import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import com.niki914.logging.Logger
+import com.niki914.zafiro.api.util.runCatchingCancellable
 import com.niki914.zafiro.business.application.ApplicationService
 import com.niki914.zafiro.business.application.RuntimeDialogResult
 import kotlinx.coroutines.CancellationException
@@ -140,7 +141,7 @@ internal class JumpSettingsHandler(
         }
         val intent = defaultIntent(permission)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        runCatching { activity.startActivity(intent) }.onFailure {
+        runCatchingCancellable { activity.startActivity(intent) }.onFailure {
             Logger.d(TAG, "request($permission): startActivity threw -> FAILED")
             return PermissionState.FAILED
         }

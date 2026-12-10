@@ -5,6 +5,7 @@ import com.niki914.okia.tooling.ToolCallContext
 import com.niki914.okia.tooling.ToolDescriptor
 import com.niki914.okia.tooling.ToolExecutor
 import com.niki914.okia.tooling.ToolKind
+import com.niki914.zafiro.api.util.runCatchingCancellable
 import com.niki914.zafiro.chat.agentic.WorkflowPlanReport.Phase
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -21,7 +22,7 @@ internal class WorkflowPlanTool : ToolExecutor {
         if (call.argumentsJson.length > WorkflowPlanReport.MAX_REPORT_CHARS) {
             return reject("Workflow input is too long. Shorten the evidence and send a complete snapshot.")
         }
-        val input = runCatching { Json.parseToJsonElement(call.argumentsJson) }
+        val input = runCatchingCancellable { Json.parseToJsonElement(call.argumentsJson) }
             .getOrNull() as? JsonObject ?: return reject("Expected a JSON object.")
         val action = (input["action"] as? JsonPrimitive)?.takeIf { it.isString }?.content
         return lock.withLock {

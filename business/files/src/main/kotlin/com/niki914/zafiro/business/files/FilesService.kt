@@ -4,6 +4,7 @@ import android.net.Uri
 import android.os.Environment
 import com.niki914.zafiro.api.model.FileRef
 import com.niki914.zafiro.api.model.WorkspaceDirectory
+import com.niki914.zafiro.api.util.runCatchingCancellable
 import com.niki914.zafiro.business.application.ApplicationService
 import com.niki914.zafiro.business.permission.Permission
 import com.niki914.zafiro.business.permission.PermissionManager
@@ -65,7 +66,7 @@ class FilesServiceImpl : FilesService {
 
     override fun resolve(uri: String): FileRef? {
         val parsedUri = Uri.parse(uri)
-        val resolver = runCatching { appService.getApplication().contentResolver }.getOrNull()
+        val resolver = runCatchingCancellable { appService.getApplication().contentResolver }.getOrNull()
         return DocumentPathResolver.resolve(parsedUri, resolver)?.let(::FileRef)
     }
 

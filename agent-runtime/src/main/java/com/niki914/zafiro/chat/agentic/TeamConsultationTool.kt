@@ -1,11 +1,11 @@
 package com.niki914.zafiro.chat.agentic
 
-import java.io.IOException
 import com.niki914.okia.message.ToolCallOutcome
 import com.niki914.okia.tooling.ToolCallContext
 import com.niki914.okia.tooling.ToolDescriptor
 import com.niki914.okia.tooling.ToolExecutor
 import com.niki914.okia.tooling.ToolKind
+import com.niki914.zafiro.api.util.runCatchingCancellable
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -14,6 +14,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.put
+import java.io.IOException
 
 internal class TeamConsultationTool(
     private val board: TeamTaskBoard,
@@ -23,7 +24,7 @@ internal class TeamConsultationTool(
 
     override suspend fun execute(call: ToolCallContext): ToolCallOutcome {
         if (call.argumentsJson.length > 12_000) return ToolCallOutcome.Failure("Input too long")
-        val input = runCatching { Json.parseToJsonElement(call.argumentsJson) }.getOrNull() as? JsonObject
+        val input = runCatchingCancellable { Json.parseToJsonElement(call.argumentsJson) }.getOrNull() as? JsonObject
             ?: return ToolCallOutcome.Failure("Expected a JSON object")
         return try {
             val result = when (input.text("action")) {

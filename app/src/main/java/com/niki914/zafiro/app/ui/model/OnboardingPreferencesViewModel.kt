@@ -2,6 +2,7 @@ package com.niki914.zafiro.app.ui.model
 
 import androidx.annotation.StringRes
 import com.niki914.uikit.base.ComposeMVIViewModel
+import com.niki914.zafiro.api.util.runCatchingCancellable
 import com.niki914.zafiro.app.R
 import com.niki914.zafiro.business.permission.Permission
 import com.niki914.zafiro.business.permission.PermissionManager
@@ -92,7 +93,7 @@ class OnboardingPreferencesViewModel :
 
     private suspend fun refreshPermissions() {
         val pm = requireService<PermissionManager>()
-        val persisted = runCatching { XRepo.executionRules.get(LocalSettingsDefaults.DEFAULT_EXECUTION_RULE_ID) }
+        val persisted = runCatchingCancellable { XRepo.executionRules.get(LocalSettingsDefaults.DEFAULT_EXECUTION_RULE_ID) }
             .getOrNull()
         updateState {
             copy(

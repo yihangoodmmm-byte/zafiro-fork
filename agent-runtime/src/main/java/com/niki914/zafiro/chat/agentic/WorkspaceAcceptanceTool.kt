@@ -5,6 +5,7 @@ import com.niki914.okia.tooling.ToolCallContext
 import com.niki914.okia.tooling.ToolDescriptor
 import com.niki914.okia.tooling.ToolExecutor
 import com.niki914.okia.tooling.ToolKind
+import com.niki914.zafiro.api.util.runCatchingCancellable
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -21,7 +22,7 @@ import java.nio.file.attribute.BasicFileAttributes
 internal class WorkspaceAcceptanceTool(private val workspace: String) : ToolExecutor {
     override suspend fun execute(call: ToolCallContext): ToolCallOutcome {
         if (call.argumentsJson.length > 4096) return ToolCallOutcome.Failure("Acceptance input is too long.")
-        val args = runCatching { Json.parseToJsonElement(call.argumentsJson) }.getOrNull() as? JsonObject
+        val args = runCatchingCancellable { Json.parseToJsonElement(call.argumentsJson) }.getOrNull() as? JsonObject
             ?: return ToolCallOutcome.Failure("Expected an object.")
         fun text(key: String) = (args[key] as? JsonPrimitive)?.takeIf { it.isString }?.content
         val path = text("path") ?: return ToolCallOutcome.Failure("Set path.")

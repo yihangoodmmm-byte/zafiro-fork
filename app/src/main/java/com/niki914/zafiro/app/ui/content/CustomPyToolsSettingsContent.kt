@@ -20,6 +20,7 @@ import com.niki914.uikit.infra.component.settings.SettingsRowSpec
 import com.niki914.uikit.infra.component.settings.SettingsSectionLayout
 import com.niki914.uikit.infra.component.settings.SettingsSectionSpec
 import com.niki914.uikit.infra.component.settings.SettingsSpecPageContent
+import com.niki914.zafiro.api.util.runCatchingCancellable
 import com.niki914.zafiro.app.R
 import com.niki914.zafiro.app.ui.PageChromeContribution
 import com.niki914.zafiro.app.ui.RegisterPageChrome
@@ -103,17 +104,20 @@ fun CustomPyToolsSettingsContent(
                     }
                     scope.launch {
                         isSaving = true
-                        runCatching {
-                            XRepo.customPyTools.setEnabled(item.name, action.checked)
-                        }.onSuccess {
-                            items = updatedItems
-                            statusMessage = null
-                        }.onFailure { throwable ->
-                            statusMessage = saveFailedTemplate.format(
-                                throwable.message ?: throwable::class.java.simpleName
-                            )
+                        try {
+                            runCatchingCancellable {
+                                XRepo.customPyTools.setEnabled(item.name, action.checked)
+                            }.onSuccess {
+                                items = updatedItems
+                                statusMessage = null
+                            }.onFailure { throwable ->
+                                statusMessage = saveFailedTemplate.format(
+                                    throwable.message ?: throwable::class.java.simpleName
+                                )
+                            }
+                        } finally {
+                            isSaving = false
                         }
-                        isSaving = false
                     }
                 }
 

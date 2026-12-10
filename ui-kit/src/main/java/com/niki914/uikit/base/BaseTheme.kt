@@ -3,6 +3,7 @@ package com.niki914.uikit.base
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
+import android.graphics.Color
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ColorScheme
@@ -39,7 +40,7 @@ fun BaseTheme(
     // 系统栏样式跟随应用主题（唯一来源，运行时切主题即时生效）。
     // enableEdgeToEdge 默认按【系统】昼夜决定纱罩与导航栏图标颜色；应用内主题与系统
     // 不一致时（系统浅色 + 应用深色），返回键导航的设备上会被系统对比度强制渲染成
-    // 一条突兀的浅色导航栏底带。这里统一改为透明底 + 按应用主题控制图标亮暗；
+    // 浅色导航栏底带。透明底与图标亮暗均由应用主题控制；
     // 26-28 没有对比度开关，透明底会让三键导航键不可见，退回半透明纱罩。
     val view = LocalView.current
     if (!view.isInEditMode) { // 避免在预览模式下执行
@@ -54,9 +55,9 @@ fun BaseTheme(
             if (paintWindowBackground) {
                 window.decorView.setBackgroundColor(colorScheme.background.toArgb())
             }
-            window.statusBarColor = android.graphics.Color.TRANSPARENT
+            window.statusBarColor = Color.TRANSPARENT
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                window.navigationBarColor = android.graphics.Color.TRANSPARENT
+                window.navigationBarColor = Color.TRANSPARENT
                 window.isNavigationBarContrastEnforced = false
             } else {
                 window.navigationBarColor =

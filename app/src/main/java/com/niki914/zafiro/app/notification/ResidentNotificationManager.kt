@@ -8,11 +8,12 @@ import com.niki914.zafiro.api.AgentControl
 import com.niki914.zafiro.api.Approver
 import com.niki914.zafiro.api.model.ApprovalDecision
 import com.niki914.zafiro.api.model.ApprovalRequest
+import com.niki914.zafiro.api.util.runCatchingCancellable
 import com.niki914.zafiro.runtime.service.AgentRuntimeService
 import com.niki914.zafiro.service.requireService
+import kotlin.coroutines.resume
 import kotlinx.coroutines.CancellableContinuation
 import kotlinx.coroutines.suspendCancellableCoroutine
-import kotlin.coroutines.resume
 import java.util.UUID
 import java.util.concurrent.atomic.AtomicReference
 
@@ -64,7 +65,7 @@ object ResidentNotificationManager {
     fun start(context: Context) {
         Logger.i(TAG, "Starting resident notification")
         if (!approverRegistered) {
-            val agentControl = runCatching { requireService<AgentControl>() }.getOrNull()
+            val agentControl = runCatchingCancellable { requireService<AgentControl>() }.getOrNull()
             agentControl?.addApprover(residentApprover)
             approverRegistered = true
         }
@@ -82,7 +83,7 @@ object ResidentNotificationManager {
     fun stop(context: Context) {
         Logger.i(TAG, "Stopping resident notification")
         if (approverRegistered) {
-            val agentControl = runCatching { requireService<AgentControl>() }.getOrNull()
+            val agentControl = runCatchingCancellable { requireService<AgentControl>() }.getOrNull()
             agentControl?.removeApprover(residentApprover)
             approverRegistered = false
         }
@@ -99,7 +100,7 @@ object ResidentNotificationManager {
     }
 
     internal fun resetForTest() {
-        val agentControl = runCatching { requireService<AgentControl>() }.getOrNull()
+        val agentControl = runCatchingCancellable { requireService<AgentControl>() }.getOrNull()
         if (approverRegistered) {
             agentControl?.removeApprover(residentApprover)
             approverRegistered = false

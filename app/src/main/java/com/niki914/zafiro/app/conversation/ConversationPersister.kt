@@ -97,8 +97,9 @@ object ConversationPersister {
                     conversationId()?.let { id ->
                         try {
                             ConversationRepo.touchConversation(id)
-                            ConversationRepo.setHasUnread(id, true)
-                            TurnNotificationManager.onTurnEvent(id, state)
+                            if (ConversationRepo.setHasUnread(id, true)) {
+                                TurnNotificationManager.onTurnEvent(id, state)
+                            }
                         } catch (t: Throwable) {
                             if (t is CancellationException) throw t
                             Logger.w(LOG_TAG, "trackActivity failed for id=$id: ${t.message}", t)

@@ -5,6 +5,7 @@ import com.niki914.logging.Logger
 import com.niki914.uikit.base.ComposeMVIViewModel
 import com.niki914.zafiro.api.McpService
 import com.niki914.zafiro.api.McpServiceStatus
+import com.niki914.zafiro.api.util.runCatchingCancellable
 import com.niki914.zafiro.chat.agentic.buildin.BuiltinToolRegistry
 import com.niki914.zafiro.repo.XRepo
 import com.niki914.zafiro.service.requireService
@@ -229,7 +230,7 @@ class McpServiceSettingsViewModel :
             }
         }
 
-        val customPyTools = runCatching { XRepo.customPyTools.list() }
+        val customPyTools = runCatchingCancellable { XRepo.customPyTools.list() }
             .getOrDefault(emptyList())
             .filter { !it.name.startsWith("mcp__") }
             .sortedBy { it.name }

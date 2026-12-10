@@ -1,5 +1,6 @@
 package com.niki914.zafiro.repo
 
+import com.niki914.zafiro.api.util.runCatchingCancellable
 import com.niki914.zafiro.settings.model.RuntimeLoadedSkill
 import com.niki914.zafiro.settings.model.RuntimeSkillMetadata
 import com.niki914.zafiro.settings.model.RuntimeSkillValidation
@@ -93,7 +94,7 @@ class SkillApi internal constructor(
                     emptyList()
                 }
                 val openAsset: (String) -> InputStream? = { name ->
-                    runCatching { context.assets.open("$assetDir/$name") }.getOrNull()
+                    runCatchingCancellable { context.assets.open("$assetDir/$name") }.getOrNull()
                 }
                 reseedSkill(targetDir, files, openAsset)
             }
@@ -155,7 +156,7 @@ class SkillApi internal constructor(
         }
 
         private fun hashFile(file: File): String? {
-            return runCatching {
+            return runCatchingCancellable {
                 val digest = MessageDigest.getInstance("SHA-256")
                 file.inputStream().use { input ->
                     val buffer = ByteArray(8 * 1024)

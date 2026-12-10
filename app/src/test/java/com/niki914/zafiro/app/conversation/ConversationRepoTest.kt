@@ -1,5 +1,5 @@
 // 保护：会话仓储的持久化读写契约——建档/读回、leaf 与进度落盘、fork 派生、
-// 重新生成分支分组与列表收敛、删除级联、configId 往返，以及列表 Flow 随会话变更重新发射。
+// 重新生成分支分组与列表收敛、回收站恢复、configId 往返，以及列表 Flow 随会话变更重新发射。
 package com.niki914.zafiro.app.conversation
 
 import android.content.Context
@@ -363,7 +363,7 @@ class ConversationRepoTest {
     }
 
     @Test
-    fun deleteConversation_hardDeletesRecord() = runTest {
+    fun restoreTrash_retainsMessagesWithoutExposingDeletedHistory() = runTest {
         val id = ConversationRepo.createConversation("session-1", "hi")
         val entries = linearEntries(Message.User(listOf(ContentBlock.Text("q1"))))
         ConversationRepo.insertEntries(id, entries)
@@ -371,6 +371,9 @@ class ConversationRepoTest {
         ConversationRepo.deleteConversation(id)
 
         assertNull(ConversationRepo.getConversation(id))
+        val deleted = ConversationRepo.observeTrash().first().single()
+        assertTrue(ConversationRepo.restoreTrash(deleted.summary.rootId))
+        assertEquals(entries.map { it.id }, ConversationRepo.getConversation(id)?.snapshot?.entries?.map { it.id })
     }
 
     @Test

@@ -1,5 +1,6 @@
 package com.niki914.zafiro.chat.agentic
 
+import com.niki914.zafiro.api.util.runCatchingCancellable
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -97,13 +98,13 @@ data class WorkflowPlanReport(
         private const val SOURCE = "model_reported"
         private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
 
-        internal fun readUpdate(input: JsonObject): WorkflowPlanReport? = runCatching {
+        internal fun readUpdate(input: JsonObject): WorkflowPlanReport? = runCatchingCancellable {
             json.decodeFromJsonElement(serializer(), input).normalized()
         }.getOrNull()
 
         fun fromToolResult(raw: String?): WorkflowPlanReport? {
             if (raw == null || raw.length > MAX_REPORT_CHARS) return null
-            return runCatching { json.decodeFromString(serializer(), raw) }
+            return runCatchingCancellable { json.decodeFromString(serializer(), raw) }
                 .getOrNull()?.takeIf { it.validationError() == null }
         }
     }

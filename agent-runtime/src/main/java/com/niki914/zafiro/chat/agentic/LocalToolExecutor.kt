@@ -1,10 +1,12 @@
 package com.niki914.zafiro.chat.agentic
 
 import com.niki914.logging.Logger
+import com.niki914.okia.message.ContentBlock
 import com.niki914.okia.message.ToolCallOutcome
 import com.niki914.okia.tooling.ToolCallContext
 import com.niki914.okia.tooling.ToolExecutor
 import com.niki914.zafiro.api.AgentControl
+import com.niki914.zafiro.api.util.runCatchingCancellable
 import com.niki914.zafiro.chat.LocalTool
 import com.niki914.zafiro.chat.ResolvedTools
 import com.niki914.zafiro.chat.agentic.buildin.BuiltinToolExecutor
@@ -13,19 +15,18 @@ import com.niki914.zafiro.chat.agentic.buildin.StepCheck
 import com.niki914.zafiro.chat.agentic.buildin.TextToolResult
 import com.niki914.zafiro.chat.agentic.buildin.TextToolResultCodec
 import com.niki914.zafiro.chat.agentic.python.CustomPyToolExecutor
-import com.niki914.zafiro.chat.agentic.stream.LocalToolResultClassifier
-import kotlinx.coroutines.CancellationException
+import com.niki914.zafiro.chat.agentic.stream.ParsedToolResult
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.contentOrNull
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.longOrNull
 
 /**
  * OKIA ToolExecutor 适配：把 Zafiro 本地工具（builtin + py）的执行接到
- * OKIA 工具循环。执行永不抛异常，总是产出 ToolCallOutcome（§5.5 契约）：
+ * OKIA 工具循环。取消与线程中断向上传播，工具结果映射为 ToolCallOutcome：
  * - 结果 JSON（BuiltinToolResult / CustomPyToolExecutor 输出）按 "ok" 字段拆解
  *   Success / Failure；文本协议结果（TextResultBuiltinTool）经
  *   TextToolResultCodec 拆解
@@ -49,7 +50,7 @@ class LocalToolExecutor(
     private companion object {
         const val LOG_TAG = "niki914_zafiro_LocalToolExecutor"
         const val PY_META_TOOLS_NAME = "py_meta_tools"
-        const val CUSTOM_PY_TOOL_NAME_PATTERN = """^[a-z][a-z0-9_]{0,63}$"""
+        val CUSTOM_PY_TOOL_NAME_PATTERN = Regex("""^[a-z][a-z0-9_]{0,63}$""")
     }
 
     private val callLedger = ToolCallLedger(tenantId.ifBlank { "executor-local" })
@@ -73,7 +74,7 @@ class LocalToolExecutor(
             null
         }
         val raw = if (context != null) {
-            kotlinx.coroutines.withContext(context) {
+            withContext(context) {
                 executeLocal(name = call.name, argumentsJson = call.argumentsJson)
             }
         } else {
@@ -148,17 +149,16 @@ class LocalToolExecutor(
     // ── 结果 → ToolCallOutcome 拆解 ────────────────────────────────────────
 
     private fun decodeOutcome(raw: String): ToolCallOutcome {
-        val json = try {
-            Json.parseToJsonElement(raw).jsonObject
-        } catch (_: Exception) {
-            null
-        }
+        val json = parseObject(raw)
         if (json != null) {
             // JSON 结构化错误判定复用统一解码器（error.code / ok=false / 非零
             // exit_code，覆盖 Hermes 风格 terminal 结果）；无错误标记 = 成功
-            val failure = LocalToolResultClassifier.failureMessage(raw)
-            return if (failure != null) {
-                ToolCallOutcome.Failure(message = failure, content = raw)
+            val parsed = ParsedToolResult.decodeJson(raw, json)
+            return if (parsed.status == TextToolResult.Status.Failure) {
+                ToolCallOutcome.Failure(
+                    message = parsed.message ?: parsed.code ?: "Tool failed.",
+                    content = raw,
+                )
             } else {
                 // 检查工具结果是否包含图片引用（如 view_image）
                 val images = extractImagesFromResult(json)
@@ -176,70 +176,62 @@ class LocalToolExecutor(
                 )
             }
         }
-        // 未知格式：保守成功，原文回喂模型（沿用旧运行时行为）
+        // 未知格式保留原文，由模型读取。
         return ToolCallOutcome.Success(content = raw)
     }
 
+    private fun parseObject(raw: String): JsonObject? =
+        runCatchingCancellable { Json.parseToJsonElement(raw) as? JsonObject }.getOrNull()
+
     // ── 图片引用提取 ──────────────────────────────────────────────────────────
 
-    /** 从 JSON 结果中提取图片引用（如果工具返回了 image 字段）。 */
-    /** 从 JSON 结果中提取图片引用列表（如果工具返回了 image 字段）。 */
-    private fun extractImagesFromResult(json: JsonObject?): List<com.niki914.okia.message.ContentBlock.Image> {
-        if (json == null) return emptyList()
+    /** 从 image 或 data.image 字段中提取图片引用。 */
+    private fun extractImagesFromResult(json: JsonObject): List<ContentBlock.Image> {
         // 支持 {"image": {"path": ..., "mime_type": ...}} 格式
         val imageObj = json["image"] as? JsonObject
             ?: (json["data"] as? JsonObject)?.get("image") as? JsonObject
             ?: return emptyList()
-        val path = (imageObj["path"] as? kotlinx.serialization.json.JsonPrimitive)?.contentOrNull
+        val path = (imageObj["path"] as? JsonPrimitive)?.contentOrNull
             ?: return emptyList()
         val mimeType =
-            (imageObj["mime_type"] as? kotlinx.serialization.json.JsonPrimitive)?.contentOrNull
+            (imageObj["mime_type"] as? JsonPrimitive)?.contentOrNull
                 ?: "image/jpeg"
-        return listOf(com.niki914.okia.message.ContentBlock.Image(path, mimeType))
+        return listOf(ContentBlock.Image(path, mimeType))
     }
 
     // ── py_meta_tools write 回合内注册（D20）────────────────────────────────
 
     private suspend fun registerInlinePyIfWritten(call: ToolCallContext, raw: String) {
-        val result = try {
-            Json.parseToJsonElement(raw).jsonObject
-        } catch (_: Exception) {
-            return
-        }
-        if (result["ok"]?.jsonPrimitive?.booleanOrNull != true) return
+        val result = parseObject(raw) ?: return
+        if ((result["ok"] as? JsonPrimitive)?.booleanOrNull != true) return
         val data = result["data"] as? JsonObject ?: return
-        val args = try {
-            Json.parseToJsonElement(call.argumentsJson).jsonObject
-        } catch (_: Exception) {
-            return
-        }
-        if (args["action"]?.jsonPrimitive?.contentOrNull != "write") return
-        val name = data["name"]?.jsonPrimitive?.contentOrNull?.trim().orEmpty()
-        if (!name.matches(Regex(CUSTOM_PY_TOOL_NAME_PATTERN))) return
-        val code = args["code"]?.jsonPrimitive?.contentOrNull.orEmpty()
+        val args = parseObject(call.argumentsJson) ?: return
+        if ((args["action"] as? JsonPrimitive)?.contentOrNull != "write") return
+        val name = (data["name"] as? JsonPrimitive)?.contentOrNull?.trim().orEmpty()
+        if (!name.matches(CUSTOM_PY_TOOL_NAME_PATTERN)) return
+        val code = (args["code"] as? JsonPrimitive)?.contentOrNull.orEmpty()
         if (code.isBlank()) return
-        val enabled = data["enabled"]?.jsonPrimitive?.booleanOrNull ?: true
+        val enabled = (data["enabled"] as? JsonPrimitive)?.booleanOrNull ?: true
         if (!enabled) {
             inlineCustomPyTools.remove(name)
             return
         }
         val tool = LocalTool.Py(
             name = name,
-            description = data["description"]?.jsonPrimitive?.contentOrNull.orEmpty(),
+            description = (data["description"] as? JsonPrimitive)?.contentOrNull.orEmpty(),
             code = code,
-            inputSchemaJson = data["schema_json"]?.jsonPrimitive?.contentOrNull,
-            timeoutMs = data["timeout_ms"]?.jsonPrimitive?.longOrNull ?: 30_000L,
+            inputSchemaJson = (data["schema_json"] as? JsonPrimitive)?.contentOrNull,
+            timeoutMs = (data["timeout_ms"] as? JsonPrimitive)?.longOrNull ?: 30_000L,
         )
         if (currentTools()?.builtinTools.orEmpty().any { it.name == name }) {
             Logger.w(LOG_TAG, "custom tool conflicts with builtin name=$name")
             return
         }
         // host 注册回调（LLMController → OkiaConfig.toolRegistry）
-        try {
+        runCatchingCancellable {
             onCustomPyToolWritten(tool)
             inlineCustomPyTools[name] = tool
-        } catch (throwable: Throwable) {
-            if (throwable is CancellationException) throw throwable
+        }.onFailure { throwable ->
             Logger.w(
                 LOG_TAG,
                 "onCustomPyToolWritten failed name=$name error=${throwable.message}"
