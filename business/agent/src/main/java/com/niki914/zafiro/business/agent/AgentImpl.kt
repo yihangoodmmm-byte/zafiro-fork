@@ -5,7 +5,6 @@ import com.niki914.zafiro.chat.responseTokenUsage
 import com.niki914.logging.Logger
 import com.niki914.okia.message.ContentBlock
 import com.niki914.okia.message.Message
-import com.niki914.okia.message.StopReason
 import com.niki914.okia.message.contextTokens
 import com.niki914.zafiro.api.Agent
 import com.niki914.zafiro.api.Approver
@@ -29,7 +28,6 @@ import com.niki914.zafiro.business.agent.AgentImpl.Companion.STATUS_TEXT_THROTTL
 import com.niki914.zafiro.chat.AgentSessionEngine
 import com.niki914.zafiro.chat.LlmErrorCode
 import com.niki914.zafiro.chat.LlmStreamEvent
-import com.niki914.zafiro.chat.responseTokenUsage
 import com.niki914.zafiro.service.findService
 import com.niki914.zafiro.service.requireService
 import kotlinx.coroutines.CancellationException
