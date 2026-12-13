@@ -10,6 +10,7 @@ import com.niki914.zafiro.app.R
 import com.niki914.zafiro.chat.agentic.ToolExecutionPreflight
 import com.niki914.zafiro.settings.model.RepetitionSensitivity
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.io.File
@@ -63,6 +64,7 @@ object XRepo {
         store = XIpcDomainSettingsStore(null)
         installedStoreForTest = false
         // 响应式 flow 是进程内单例状态：重置回声明默认值，测试互不污染。
+        pinnedConversationsField.flow.value = emptyList()
         keepScreenOnField.flow.value = true
         alwaysShowMessageActionsField.flow.value = true
         alwaysShowDetailedToolOutputField.flow.value = false
@@ -383,7 +385,6 @@ object XRepo {
     private val chatTurnOptionsField = PlainAppStateField(
         select = {
             ChatTurnOptions(
-                workspacePath = chatWorkspacePath.takeUnless(String::isBlank),
                 workflowEnabled = chatWorkflowEnabled,
                 reasoningGuideEnabled = chatReasoningGuideEnabled,
                 reasoningEffort = ChatReasoningEffort.fromWire(chatReasoningEffort),
@@ -391,7 +392,6 @@ object XRepo {
         },
         update = {
             copy(
-                chatWorkspacePath = it.workspacePath.orEmpty(),
                 chatWorkflowEnabled = it.workflowEnabled,
                 chatReasoningGuideEnabled = it.reasoningGuideEnabled,
                 chatReasoningEffort = it.reasoningEffort?.wireValue.orEmpty(),
@@ -403,6 +403,16 @@ object XRepo {
 
     internal suspend fun setChatTurnOptions(options: ChatTurnOptions) =
         chatTurnOptionsField.set(options)
+
+    internal suspend fun chatWorkspace(key: String): String? = readAppStateField { chatWorkspaces[key] }
+
+    internal suspend fun setChatWorkspace(key: String, path: String?) =
+        writeAppStateField(path) {
+            copy(chatWorkspaces = if (it == null) chatWorkspaces - key else chatWorkspaces + (key to it))
+        }
+
+    internal suspend fun assignDraftWorkspace(key: String, path: String) =
+        writeAppStateField(path) { copy(chatWorkspaces = chatWorkspaces - "" + (key to it)) }
 
     /** Keep Alive 设置的进程内热更新通道：读时回填初值，写时同步。 */
     private val keepScreenOnField = ReactiveAppStateField(
@@ -512,6 +522,24 @@ object XRepo {
 
     suspend fun setFloatingBallAutoExpand(value: Boolean) =
         floatingBallAutoExpandField.set(value)
+
+    private val reduceMotionField = ReactiveAppStateField(
+        default = false,
+        select = { reduceMotion },
+        update = { copy(reduceMotion = it) },
+    )
+    val reduceMotionSetting: StateFlow<Boolean> get() = reduceMotionField.flow
+
+    suspend fun setReduceMotion(value: Boolean) = reduceMotionField.set(value)
+
+    private val interfaceHapticsField = ReactiveAppStateField(
+        default = true,
+        select = { interfaceHapticsEnabled },
+        update = { copy(interfaceHapticsEnabled = it) },
+    )
+    val interfaceHapticsSetting: StateFlow<Boolean> get() = interfaceHapticsField.flow
+
+    suspend fun setInterfaceHapticsEnabled(value: Boolean) = interfaceHapticsField.set(value)
 
     /** Markdown 排版缩放比例的进程内热更新通道：基准 1.0f。 */
     private val markdownScaleField = ReactiveAppStateField(
@@ -652,10 +680,13 @@ object XRepo {
 
     suspend fun setThemeMode(mode: String) = themeModeField.set(mode)
 
-    private val pinnedConversationsField = PlainAppStateField(
+    private val pinnedConversationsField = ReactiveAppStateField(
+        default = emptyList<PinnedConversation>(),
         select = { pinnedConversations },
         update = { copy(pinnedConversations = it) },
     )
+
+    internal val pinnedConversationUpdates: StateFlow<List<PinnedConversation>> get() = pinnedConversationsField.flow
 
     internal suspend fun pinnedConversations(): List<PinnedConversation> =
         pinnedConversationsField.get()
@@ -671,11 +702,17 @@ object XRepo {
     ) {
         val id = conversationId.trim()
         if (id.isEmpty()) return
-        updateJson(StoreDescriptorRegistry.APP_STATE_ID) { json ->
-            val state = AppStateSettingsCodec.parse(json)
+        writeMutex.withLock {
+            val context = context()
+            val storeId = StoreDescriptorRegistry.APP_STATE_ID
+            val state = AppStateSettingsCodec.parse(store.readJson(context, storeId))
             val remaining = state.pinnedConversations.filterNot { it.id == id }
             val updated = if (pinned) remaining + PinnedConversation(id, now) else remaining
-            AppStateSettingsCodec.encode(state.copy(pinnedConversations = updated))
+            if (updated != state.pinnedConversations) {
+                val json = AppStateSettingsCodec.encode(state.copy(pinnedConversations = updated))
+                writeJsonLocked(context, storeId, json)
+            }
+            pinnedConversationsField.flow.value = updated
         }
     }
 

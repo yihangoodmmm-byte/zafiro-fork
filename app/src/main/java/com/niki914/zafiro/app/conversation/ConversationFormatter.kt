@@ -15,6 +15,8 @@ import com.niki914.zafiro.api.model.Conversation
 import com.niki914.zafiro.api.model.ConversationId
 import com.niki914.zafiro.api.model.ConversationTurn
 import com.niki914.zafiro.api.model.ToolInvocation
+import com.niki914.zafiro.api.model.TOOL_INTERRUPTED_REASON
+import com.niki914.zafiro.api.model.TOOL_RESULT_UNKNOWN_REASON
 import com.niki914.zafiro.api.model.ToolOutcome
 import com.niki914.zafiro.api.model.TurnBlock
 import com.niki914.zafiro.api.text.FilesBlock
@@ -82,7 +84,7 @@ object ConversationFormatter {
     )
 
     /** 没有配对 `ToolResult` 的工具调用：恢复后记为失败，且无失败原因。 */
-    private const val UNPAIRED_TOOL_REASON = ""
+
 
     fun titleFromFirstInput(firstUserInput: String): String {
         return firstUserInput.trim().take(MAX_TITLE_LENGTH)
@@ -332,7 +334,7 @@ object ConversationFormatter {
                             argumentsJson = block.argumentsJson,
                         ),
                         // 有配对 ToolResult 时由 applyToolOutcome 覆盖；没有 = 回合被打断
-                        outcome = ToolOutcome.Failed(message = UNPAIRED_TOOL_REASON),
+                        outcome = ToolOutcome.Failed(message = TOOL_RESULT_UNKNOWN_REASON),
                     ),
                 )
 
@@ -384,7 +386,7 @@ object ConversationFormatter {
         }
 
         is ToolCallOutcome.Interrupted -> ToolOutcome.Failed(
-            message = "Interrupted",
+            message = TOOL_INTERRUPTED_REASON,
             resultText = content
         )
 

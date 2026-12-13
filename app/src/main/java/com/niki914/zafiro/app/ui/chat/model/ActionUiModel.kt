@@ -1,6 +1,7 @@
 package com.niki914.zafiro.app.ui.chat.model
 
 import androidx.annotation.StringRes
+import com.niki914.zafiro.app.R
 import com.niki914.zafiro.app.ui.model.ToolPresentation
 
 enum class ActionContainerTone {
@@ -29,5 +30,20 @@ data class ActionUiModel(
     val onToggle: () -> Unit = {},
     @param:StringRes val stepCheckRes: Int? = null,
     val isInterrupted: Boolean = false,
+    val statusLabelRes: Int? = null,
+    val isGroupSummary: Boolean = false,
+    val thinkingLength: Int = 0,
+    val hasGroupAnomaly: Boolean = false,
 )
 
+
+internal enum class ToolAnomaly { Failed, Denied, Interrupted, Unknown }
+
+internal val ActionUiModel.toolAnomaly: ToolAnomaly?
+    get() = when {
+        statusLabelRes == R.string.batch06_denied -> ToolAnomaly.Denied
+        statusLabelRes == R.string.batch06_unknown -> ToolAnomaly.Unknown
+        isInterrupted -> ToolAnomaly.Interrupted
+        isFailed -> ToolAnomaly.Failed
+        else -> null
+    }

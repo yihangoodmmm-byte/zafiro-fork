@@ -20,15 +20,16 @@ import com.niki914.zafiro.repo.SavedLlmConfig
 import com.niki914.zafiro.repo.TokenCountText
 import com.niki914.zafiro.repo.XRepo
 import com.niki914.zafiro.settings.model.LlmProtocol
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.emptyFlow
-import kotlinx.coroutines.launch
-import javax.net.ssl.SSLException
 import java.net.SocketTimeoutException
 import java.net.URI
 import java.net.UnknownHostException
 import java.util.UUID
+import javax.net.ssl.SSLException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.launch
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
 enum class ConfigureScene {
     /** 首次引导：保存即创建第一份配置并置 active。 */
@@ -201,6 +202,8 @@ sealed interface ConfigureIntent {
     data object Save : ConfigureIntent
     data object ShowModelCatalogSheet : ConfigureIntent
     data object HideModelCatalogSheet : ConfigureIntent
+    data object EnterModelManually : ConfigureIntent
+    data object EditCatalogApiKey : ConfigureIntent
     data class SelectCatalogModel(val modelIds: List<String>) : ConfigureIntent
 
     /** 确认端点不匹配弹窗：点击更新。 */
@@ -376,6 +379,14 @@ class ConfigureViewModel internal constructor(
             ConfigureIntent.ShowModelCatalogSheet -> fetchCatalog()
 
             ConfigureIntent.HideModelCatalogSheet -> resetCatalog()
+            ConfigureIntent.EnterModelManually -> {
+                resetCatalog()
+                sendEffect(ConfigureEffect.FocusModel)
+            }
+            ConfigureIntent.EditCatalogApiKey -> {
+                resetCatalog()
+                sendEffect(ConfigureEffect.FocusApiKey)
+            }
 
             is ConfigureIntent.SelectCatalogModel -> updateState {
                 copy(
@@ -586,10 +597,21 @@ class ConfigureViewModel internal constructor(
         updateState { copy(modelCatalog = emptyList(), modelCatalogStatus = null, showModelCatalogSheet = false) }
     }
 
-    private fun fetchCatalog() {
+    private suspend fun fetchCatalog() {
+        if (currentState.isSaving) return
         resetCatalog()
+        if (currentState.apiKeyInput.isBlank()) {
+            updateState { copy(apiKeyErrorResId = R.string.ui_settings_configure_error_required) }
+            sendEffect(ConfigureEffect.FocusApiKey)
+            return
+        }
         val state = currentState
         val endpoint = state.resolvedEndpoint()
+        if (endpoint.toHttpUrlOrNull() == null) {
+            updateState { copy(endpointErrorResId = R.string.setup_invalid_endpoint) }
+            sendEffect(ConfigureEffect.FocusEndpoint)
+            return
+        }
         val protocol = LlmProtocol.fromWire(state.protocolWireId)
         val modelsUrl = EndpointInference.modelsUrl(endpoint, protocol)
         updateState { copy(showModelCatalogSheet = true, modelCatalogStatus = R.string.catalog_diagnostic_pending) }
@@ -785,6 +807,7 @@ class ConfigureViewModel internal constructor(
                 },
             )
         }
+        resetCatalog()
         if (pending.origin == EndpointMismatch.Origin.Save) {
             save()
         }
@@ -844,7 +867,8 @@ class ConfigureViewModel internal constructor(
 
             ConfigureFieldTarget.Endpoint -> {
                 updateState {
-                    copy(endpointErrorResId = R.string.ui_settings_configure_error_required)
+                    copy(endpointErrorResId = if (endpointInput.isBlank()) R.string.ui_settings_configure_error_required
+                    else R.string.setup_invalid_endpoint)
                 }
                 sendEffect(ConfigureEffect.FocusEndpoint)
                 return false
@@ -989,7 +1013,8 @@ private fun ConfigureUiState.firstInvalidField(): ConfigureFieldTarget? {
         // 与填写顺序一致：API Key → Model → Endpoint → Proxy → MaxTokens → ContextWindow
         apiKeyInput.trim().isBlank() -> ConfigureFieldTarget.ApiKey
         modelInput.trim().isBlank() -> ConfigureFieldTarget.Model
-        endpointOverrideEnabled && endpointInput.trim().isBlank() -> ConfigureFieldTarget.Endpoint
+        (endpointOverrideEnabled && endpointInput.isBlank()) ||
+            resolvedEndpoint().toHttpUrlOrNull() == null -> ConfigureFieldTarget.Endpoint
         isValidProxy(proxyInput).not() -> ConfigureFieldTarget.Proxy
         isValidMaxTokens(maxTokensInput).not() -> ConfigureFieldTarget.MaxTokens
         isValidContextWindow(contextWindowInput).not() -> ConfigureFieldTarget.ContextWindow

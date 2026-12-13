@@ -1,0 +1,16 @@
+<resources>
+    <string name="qw_find">在会话中搜索</string>
+    <string name="qw_no_matches">没有匹配回合</string>
+    <string name="qw_collapse">收起</string>
+    <string name="qw_share">分享回答</string>
+    <string name="qw_share_file">回答较长，将以文本文件分享</string>
+    <string name="qw_share_error">无法分享回答</string>
+    <string name="qw_version">版本 %1$d</string>
+    <string name="qw_version_current">版本 %1$d（当前）</string>
+    <plurals name="qw_more_lines">
+        <item quantity="other">还有 %1$d 行</item>
+    </plurals>
+    <plurals name="qw_thinking_chars">
+        <item quantity="other">%1$d 字</item>
+    </plurals>
+</resources>

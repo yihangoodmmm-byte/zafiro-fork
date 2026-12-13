@@ -3,17 +3,19 @@ package com.niki914.zafiro.app.ui.model
 import com.niki914.uikit.base.ComposeMVIViewModel
 import com.niki914.zafiro.repo.XRepo
 
-/**
- * 外观与语言页。主题模式与配色由 [ThemeController] 持有（全局内存快照），本 VM 只管语言：
- * 语言需要落盘 + 应用 locales，跟主题的驱动方式不同。
- */
 data class ThemeSettingsUiState(
     val languageTag: String = "",
+    val themeDialogVisible: Boolean = false,
     val languageDialogVisible: Boolean = false,
 )
 
 sealed interface ThemeSettingsIntent {
     data object Load : ThemeSettingsIntent
+    data object OpenThemeDialog : ThemeSettingsIntent
+    data object DismissThemeDialog : ThemeSettingsIntent
+    data class SelectTheme(val mode: ThemeMode) : ThemeSettingsIntent
+    data class SetReduceMotion(val enabled: Boolean) : ThemeSettingsIntent
+    data class SetInterfaceHaptics(val enabled: Boolean) : ThemeSettingsIntent
     data object OpenLanguageDialog : ThemeSettingsIntent
     data object DismissLanguageDialog : ThemeSettingsIntent
     data class SelectLanguage(val tag: String) : ThemeSettingsIntent
@@ -31,6 +33,14 @@ class ThemeSettingsViewModel :
     override suspend fun handleIntent(intent: ThemeSettingsIntent) {
         when (intent) {
             ThemeSettingsIntent.Load -> loadLanguage()
+            ThemeSettingsIntent.OpenThemeDialog -> updateState { copy(themeDialogVisible = true) }
+            ThemeSettingsIntent.DismissThemeDialog -> updateState { copy(themeDialogVisible = false) }
+            is ThemeSettingsIntent.SelectTheme -> {
+                updateState { copy(themeDialogVisible = false) }
+                ThemeController.setMode(intent.mode)
+            }
+            is ThemeSettingsIntent.SetReduceMotion -> XRepo.setReduceMotion(intent.enabled)
+            is ThemeSettingsIntent.SetInterfaceHaptics -> XRepo.setInterfaceHapticsEnabled(intent.enabled)
             ThemeSettingsIntent.OpenLanguageDialog ->
                 updateState { copy(languageDialogVisible = true) }
 

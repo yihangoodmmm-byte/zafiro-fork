@@ -1,0 +1,3 @@
+<resources>
+    <string name="qw_git_scope">Git には作成者に関係なく、ステージ済みと未ステージの未コミット変更が表示されます。ターンの振り返りはスナップショットで観測したファイルのみが対象です。</string>
+</resources>

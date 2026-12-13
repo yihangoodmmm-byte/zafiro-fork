@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="library_active_warning">其中包含当前对话，移入后会打开空白对话。</string>
+    <string name="library_all">全选</string>
+    <string name="library_approval">待审批</string>
+    <string name="library_back">返回</string>
+    <string name="library_current">当前</string>
+    <string name="library_done">关闭</string>
+    <string name="library_failed">操作未完成，请重试。</string>
+    <string name="library_impact">将移入 %1$d 组对话，共 %2$d 个版本。正在执行的任务会停止，%3$d 天内可从回收站恢复对话。</string>
+    <string name="library_move">移入回收站</string>
+    <string name="library_move_failed">有对话未能移入回收站，请重试。</string>
+    <string name="library_moved">已移入回收站：%1$d 组</string>
+    <string name="library_none">取消全选</string>
+    <string name="library_not_selected">未选中</string>
+    <string name="library_options">“%1$s”的更多操作</string>
+    <string name="library_rename_group">新标题会用于这组对话的所有版本。</string>
+    <string name="library_restored">已恢复对话</string>
+    <string name="library_retry">重试</string>
+    <string name="library_select">选择对话</string>
+    <string name="library_selected">已选中</string>
+    <string name="library_undo">撤销</string>
+    <string name="library_versions">%1$d 个版本</string>
+</resources>

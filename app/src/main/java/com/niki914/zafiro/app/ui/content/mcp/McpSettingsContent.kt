@@ -16,6 +16,7 @@ import com.niki914.uikit.infra.component.settings.SettingsSectionLayout
 import com.niki914.uikit.infra.component.settings.SettingsSectionSpec
 import com.niki914.uikit.infra.component.settings.SettingsSpecPageContent
 import com.niki914.uikit.infra.nav.pageViewModel
+import com.niki914.okia.mcp.McpDiscoveryState
 import com.niki914.zafiro.app.R
 import com.niki914.zafiro.app.ui.PageChromeContribution
 import com.niki914.zafiro.app.ui.RegisterPageChrome
@@ -51,6 +52,7 @@ fun McpSettingsContent(
         viewModel.sendIntent(McpSettingsIntent.Load)
     }
     val pageDescription = when {
+        uiState.inlineError != null -> stringResource(R.string.batch06_mcp_settings_error)
         uiState.isLoading || uiState.items.isNotEmpty() -> stringResource(R.string.mcp_page_description)
         else -> stringResource(R.string.mcp_page_empty_description)
     }
@@ -63,6 +65,10 @@ fun McpSettingsContent(
 
     SettingsSpecPageContent(spec = spec) { action ->
         when (action) {
+            is SettingsRowAction.Click -> if (action.id == "mcp.reload") {
+                viewModel.sendIntent(McpSettingsIntent.Load)
+            }
+
             is SettingsRowAction.Navigate -> {
                 val index = mcpServerIndexFromRowId(action.id) ?: return@SettingsSpecPageContent
                 val item = uiState.items.getOrNull(index) ?: return@SettingsSpecPageContent
@@ -84,6 +90,7 @@ fun McpSettingsContent(
     }
 }
 
+@Composable
 private fun mcpSettingsSpec(
     uiState: McpSettingsUiState,
     pageDescription: String,
@@ -104,6 +111,17 @@ private fun mcpSettingsSpec(
                     SettingsRowSpec.ToggleNavigation(
                         id = mcpServerRowId(index),
                         title = item.name,
+                        summary = stringResource(when {
+                            !item.enabled -> R.string.batch06_disabled
+                            else -> when (item.discovery?.state) {
+                                McpDiscoveryState.Available -> if ((item.discovery?.discoveredToolCount ?: 0) > 0)
+                                    R.string.batch06_mcp_available else R.string.batch06_mcp_empty
+                                McpDiscoveryState.Failed -> R.string.batch06_mcp_failed
+                                McpDiscoveryState.UsingStaleCache -> R.string.batch06_mcp_stale
+                                McpDiscoveryState.Discovering -> R.string.batch06_mcp_checking
+                                McpDiscoveryState.Idle, null -> R.string.batch06_mcp_unchecked
+                            }
+                        }),
                         checked = item.enabled,
                         enabled = !uiState.isSaving,
                     )
@@ -116,7 +134,12 @@ private fun mcpSettingsSpec(
 
     return SettingsPageSpec(
         description = pageDescription,
-        sections = sections,
+        sections = sections + if (uiState.isLoading) emptyList() else listOf(
+            SettingsSectionSpec(rows = listOf(SettingsRowSpec.Action(
+                id = "mcp.reload", title = stringResource(R.string.batch06_reload_status),
+                enabled = !uiState.isSaving,
+            ))),
+        ),
     )
 }
 

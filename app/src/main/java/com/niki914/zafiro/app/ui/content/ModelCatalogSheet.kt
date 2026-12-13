@@ -2,13 +2,13 @@ package com.niki914.zafiro.app.ui.content
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.TextButton
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -35,6 +35,9 @@ fun ModelCatalogSheet(
     onDismissRequest: () -> Unit,
     onSelect: (List<String>) -> Unit,
     status: Int? = null,
+    onRetry: () -> Unit,
+    onManualEntry: () -> Unit,
+    onEditApiKey: () -> Unit,
 ) {
     // 提前返回是有意的：query 随组合一起销毁，关单再开时搜索框是干净的（原行为）。
     if (!visible) return
@@ -66,6 +69,14 @@ fun ModelCatalogSheet(
         },
     ) { _ ->
         Column {
+            if (status != null && catalog.isNotEmpty()) {
+                Text(
+                    text = stringResource(status),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
+                )
+            }
             if (filtered.isEmpty()) {
                 Text(
                     text = stringResource(status?.takeIf { catalog.isEmpty() }
@@ -89,11 +100,25 @@ fun ModelCatalogSheet(
                     }
                 }
             }
-            TextButton(
-                onClick = { onSelect(selected.toList()) },
-                enabled = selected.isNotEmpty(),
-                modifier = Modifier.padding(horizontal = 24.dp),
-            ) { Text(stringResource(R.string.catalog_adopt_models)) }
+            if (catalog.isNotEmpty()) {
+                TextButton(
+                    onClick = { onSelect(selected.toList()) },
+                    enabled = selected.isNotEmpty(),
+                    modifier = Modifier.padding(horizontal = 24.dp),
+                ) { Text(stringResource(R.string.catalog_adopt_models)) }
+            } else {
+                if (status != R.string.catalog_diagnostic_pending) {
+                    val authFailed = status == R.string.catalog_diagnostic_auth
+                    TextButton(
+                        onClick = if (authFailed) onEditApiKey else onRetry,
+                        modifier = Modifier.padding(horizontal = 24.dp),
+                    ) { Text(stringResource(if (authFailed) R.string.setup_edit_key else R.string.setup_retry)) }
+                }
+                TextButton(
+                    onClick = onManualEntry,
+                    modifier = Modifier.padding(horizontal = 24.dp),
+                ) { Text(stringResource(R.string.setup_manual)) }
+            }
         }
     }
 }

@@ -12,6 +12,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.unit.dp
 import com.niki914.logging.Logger
 import com.niki914.uikit.base.BaseTheme
@@ -77,7 +79,11 @@ class TextActionActivity : ComponentActivity() {
 
     private fun showActionSheet(actions: List<RuntimeTextAction>, selectedText: String) {
         setContent {
+            val reduceMotion by XRepo.reduceMotionSetting.collectAsState()
+            val interfaceHaptics by XRepo.interfaceHapticsSetting.collectAsState()
             BaseTheme(
+                reduceMotion = reduceMotion,
+                interfaceHaptics = interfaceHaptics,
                 darkTheme = ThemeController.prefs.resolveDarkTheme(isSystemInDarkTheme()),
                 paintWindowBackground = false,
             ) {

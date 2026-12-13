@@ -1,0 +1,8 @@
+<resources>
+    <string name="personal_prompt_new">Save personal template</string>
+    <string name="personal_prompt_name">Short name (1–24 lowercase letters a–z)</string>
+    <string name="personal_prompt_body">Template text</string>
+    <string name="personal_prompt_pin">Pin</string>
+    <string name="personal_prompt_save">Save</string>
+    <string name="personal_prompt_pinned">/%1$s · Pinned</string>
+</resources>

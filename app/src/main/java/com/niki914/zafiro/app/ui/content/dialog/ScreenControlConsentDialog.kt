@@ -1,8 +1,16 @@
 package com.niki914.zafiro.app.ui.content.dialog
 
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.ui.unit.dp
+import com.niki914.zafiro.api.model.ApprovalRequest
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -15,8 +23,10 @@ import com.niki914.zafiro.app.R
  */
 @Composable
 internal fun ScreenControlConsentDialog(
+    request: ApprovalRequest.ScreenControlConsent,
     onAgree: () -> Unit,
     onDeny: () -> Unit,
+    onStop: (() -> Unit)? = null,
 ) {
     LiquidDialog(
         visible = true,
@@ -31,11 +41,19 @@ internal fun ScreenControlConsentDialog(
             )
         },
         text = {
-            Text(
-                text = stringResource(R.string.screen_control_consent_body),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            Column(Modifier.heightIn(max = 320.dp).verticalScroll(rememberScrollState())) {
+                request.toolName?.let { Text(stringResource(R.string.batch06_approval_tool, it)) }
+                request.operation?.let { operation -> SelectionContainer { Text(operation) } }
+                Text(
+                    text = stringResource(R.string.batch06_screen_effect) + "\n\n" +
+                        stringResource(R.string.screen_control_consent_body),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                onStop?.let { stop ->
+                    TextButton(onClick = stop) { Text(stringResource(R.string.agent_resident_action_stop)) }
+                }
+            }
         },
         actions = {
             MaterialTintLiquidButton(

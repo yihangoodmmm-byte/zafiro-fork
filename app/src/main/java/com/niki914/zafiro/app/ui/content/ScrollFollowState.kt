@@ -1,47 +1,42 @@
 package com.niki914.zafiro.app.ui.content
 
+import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.interaction.InteractionSource
-import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.filterIsInstance
+import kotlinx.coroutines.flow.first
 
-/**
- * 手势信任的贴底跟随状态机（外层聊天列表与内层 thinking/工具结果文本共用）。
- * 用户开始拖拽立即暂停跟随——流式新内容不抢占滚动；
- * 滚动完全停止后按 [isAtEnd] 判定是否恢复跟随。
- * 返回 MutableState：发送消息等场景可主动置回 true 恢复跟随。
- */
+/** 列表与工具文本共用。松手后等惯性滚动结束再决定是否贴底，新拖动会取消这次等待。 */
 @Composable
 internal fun rememberScrollFollowState(
     interactionSource: InteractionSource,
     isScrollInProgress: () -> Boolean,
     isAtEnd: () -> Boolean,
 ): MutableState<Boolean> {
-    val follow = remember { mutableStateOf(true) }
-    var hasPendingUserScrollDecision by remember { mutableStateOf(false) }
-    val isUserDragging by interactionSource.collectIsDraggedAsState()
-
-    LaunchedEffect(isUserDragging) {
-        if (isUserDragging) {
-            follow.value = false
-            hasPendingUserScrollDecision = true
-        }
-    }
+    val follow = remember(interactionSource) { mutableStateOf(true) }
+    val scrolling by rememberUpdatedState(isScrollInProgress)
+    val atEnd by rememberUpdatedState(isAtEnd)
     LaunchedEffect(interactionSource) {
-        snapshotFlow { isScrollInProgress() }
-            .collectLatest { isScrollInProgress ->
-                if (!isScrollInProgress && hasPendingUserScrollDecision) {
-                    follow.value = isAtEnd()
-                    hasPendingUserScrollDecision = false
+        interactionSource.interactions.filterIsInstance<DragInteraction>().collectLatest { drag ->
+            when (drag) {
+                is DragInteraction.Start -> follow.value = false
+                is DragInteraction.Stop, is DragInteraction.Cancel -> {
+                    withFrameNanos { }
+                    snapshotFlow { scrolling() }.first { moving -> !moving }
+                    follow.value = atEnd()
                 }
+                else -> Unit
             }
+        }
     }
     return follow
 }

@@ -1,6 +1,5 @@
 package com.niki914.zafiro.app.ui.content
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -9,6 +8,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -24,6 +24,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
@@ -39,6 +40,7 @@ import com.niki914.zafiro.api.model.ChatReasoningEffort
 import com.niki914.zafiro.app.R
 import com.niki914.zafiro.app.ui.model.SavedConfigSummary
 import com.niki914.zafiro.app.ui.model.home.HomeChatUiState
+import com.niki914.zafiro.app.ui.model.home.ModelEntry
 import com.niki914.zafiro.settings.model.LlmProtocol
 
 /**
@@ -172,34 +174,53 @@ internal fun HomeQuickSwitchIsland(
 ) {
     val uiState = uiStateProvider()
     val activeConfig = uiState.displayConfig
-    val title = activeConfig?.let { it.modelId.ifBlank { it.name } } ?: stringResource(R.string.chat_composer_setup_model)
+    val title = when (uiState.modelEntry) {
+        ModelEntry.Ready -> activeConfig?.let { it.modelId.ifBlank { it.name } }.orEmpty()
+        ModelEntry.Setup -> stringResource(R.string.chat_composer_setup_model)
+        ModelEntry.Choose -> stringResource(R.string.ui_onboard_configure_model_catalog_open)
+        ModelEntry.Retry -> stringResource(R.string.start_retry)
+        ModelEntry.Loading -> stringResource(R.string.start_loading)
+    }
     val hasConfigs = uiState.savedConfigs.isNotEmpty()
 
     Box(modifier) {
         Row(
             modifier = Modifier
                 .clip(RoundedCornerShape(percent = 50))
-                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
                 .clickable(
-                    enabled = !uiState.isLoadingConversation,
+                    enabled = !uiState.isLoadingConversation && uiState.modelEntry != ModelEntry.Loading,
+                    role = Role.Button,
                     onClick = onClick,
                 )
-                .padding(horizontal = 10.dp, vertical = 6.dp),
+                .heightIn(min = 48.dp)
+                .padding(horizontal = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             Text(
                 text = title,
                 modifier = Modifier.weight(1f, fill = false),
-                style = MaterialTheme.typography.titleSmall,
+                style = MaterialTheme.typography.labelLarge,
+                color = if (activeConfig == null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            if (hasConfigs) {
+            uiState.turnOptions.reasoningEffort?.takeIf { activeConfig != null }?.let { effort ->
+                Text(
+                    text = homeReasoningEffortLabel(effort),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.primary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.widthIn(max = 56.dp),
+                )
+            }
+            if (hasConfigs && uiState.modelEntry != ModelEntry.Retry) {
                 Icon(
                     imageVector = Icons.Default.KeyboardArrowDown,
                     contentDescription = stringResource(R.string.ui_home_quick_switch),
-                    modifier = Modifier.padding(start = 2.dp),
+                    modifier = Modifier.size(18.dp),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }

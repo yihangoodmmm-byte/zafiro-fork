@@ -1,0 +1,8 @@
+<resources>
+    <string name="personal_prompt_new">Guardar plantilla personal</string>
+    <string name="personal_prompt_name">Nombre corto (1–24 letras minúsculas a–z)</string>
+    <string name="personal_prompt_body">Texto de la plantilla</string>
+    <string name="personal_prompt_pin">Fijar</string>
+    <string name="personal_prompt_save">Guardar</string>
+    <string name="personal_prompt_pinned">/%1$s · Fijada</string>
+</resources>

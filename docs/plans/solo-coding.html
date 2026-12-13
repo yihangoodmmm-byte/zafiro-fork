@@ -1,0 +1,417 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="color-scheme" content="light dark"><title>Zafiro · 个人编码产品规划</title><style>
+:root{--bg:#f4f6f9;--card:#fff;--ink:#1c2635;--muted:#546373;--brand:#125d56;--soft:#e7f4ef;--line:#dce3e9;--chip:#f0f3f6;--nav:#173034}*{box-sizing:border-box}html{scroll-padding-top:4.5rem}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.83 system-ui,sans-serif;overflow-wrap:anywhere}main,nav{max-width:990px;margin:auto}main{padding:20px 18px 60px}header{position:sticky;top:0;background:var(--nav);z-index:2;color:#fff}nav{display:flex;align-items:center;padding:0 18px;gap:18px;height:52px}nav b{margin-right:auto;letter-spacing:.04em}a{color:var(--brand);text-decoration:none}nav a{font-size:.92rem;padding:10px 0;color:#e7fffb}a:hover{text-decoration:underline}a:focus-visible{outline:2px solid currentColor;outline-offset:3px}section,.hero,aside{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:clamp(16px,4vw,34px);margin-bottom:18px;min-width:0}.hero{border-top:5px solid var(--brand)}h1,h2,h3{line-height:1.4;letter-spacing:-.015em}h1{margin:0;font-size:clamp(1.7rem,4.2vw,2.65rem)}h2{margin:0 0 1em;font-size:clamp(1.35rem,3.1vw,1.8rem)}h3{margin-top:1.7em;color:var(--brand);font-size:1.18rem}.hero p:first-of-type,footer,.back{color:var(--muted);font-size:.9rem}blockquote{margin:1em 0;background:var(--soft);color:var(--brand);padding:16px 18px;border-radius:13px;font-size:1.05rem;font-weight:550}ol,ul{padding-left:1.5em}li{margin:.55em 0}pre,code{font-family:ui-monospace,monospace;background:var(--chip);border-radius:6px}code{font-size:.88em;padding:2px 4px}pre{border-radius:14px;padding:16px;overflow:auto;line-height:1.65;font-size:.9rem}pre code{background:none;padding:0;font-size:inherit}table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:.92rem;line-height:1.65}th,td{padding:13px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}th{background:var(--soft);color:var(--brand)}th:first-child{width:25%}td:first-child{font-weight:600}#s12 th:first-child{width:10%}#s05 th:last-child{width:23%}aside div{display:grid;grid-template-columns:1fr 1fr;column-gap:22px}aside a{border-bottom:1px solid var(--line);padding:10px 0}aside h2{margin:0 0 .25em}.back{display:block;text-align:right;margin-top:1rem;padding:.4rem 0}footer{text-align:center}section:target{border-color:var(--brand)}
+@media(prefers-color-scheme:dark){:root{--bg:#11161c;--card:#1b222b;--ink:#edf0f4;--brand:#94dfc9;--muted:#b6c3d0;--line:#35414e;--soft:#1b3835;--chip:#29333e;--nav:#142828}}
+@media(max-width:700px){main{padding:12px 10px 40px}nav{gap:14px;padding:0 14px}section,.hero,aside{border-radius:15px}aside div{display:block}aside a{display:block}table,tbody,tr,td{display:block;width:100%}thead{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}tr{border:1px solid var(--line);margin:12px 0;border-radius:12px;overflow:hidden}td{padding:9px 12px;border:none}td:first-child{background:var(--soft);color:var(--brand);font-size:1rem}td:not(:first-child)::before{content:attr(data-label);display:block;color:var(--muted);font-size:.81rem;font-weight:600;margin-bottom:2px}pre{font-size:.83rem;padding:11px;white-space:pre-wrap}}
+@media print{header,.back{display:none}main{padding:0}section,aside,.hero{padding:0;border:none}h2,h3{break-after:avoid}pre,tr,blockquote{break-inside:avoid}pre{white-space:pre-wrap}body{font-size:10.5pt}}
+</style></head><body><header><nav aria-label="快速阅读"><b>Zafiro</b><a href="#toc">目录</a><a href="#s04">场景</a><a href="#s10">取舍</a><a href="#s13">评审</a></nav></header><main><div class="hero">
+<h1>Zafiro｜一个人用手机写代码</h1>
+<p>产品规划与取舍 · 评审稿 v1.0 · 对照 cccodroid 0.8.4 · 未批准开发</p>
+<blockquote>目标：昨天停在一条报错上，今天打开手机就知道在哪个项目、哪次运行、哪一行。把必要的信息交给 AI，检查它动过的地方，再亲自决定要不要重跑。整个过程不需要在聊天、文件管理器和剪贴板之间来回搬东西。</blockquote>
+<p><strong>阅读建议</strong>：只做决定，读 01、04、10。想知道为什么这样排，读 02、05、06。将来授权某一批时，再对照 07–09、11–13。本文是唯一规划正文，HTML 是同版离线阅读副本。本文中的页面、交互、目标数字与示例均为规划，不代表新增功能已交付。</p>
+</div><aside id="toc"><h2>目录</h2><div><a href="#s01">01 · 如果只能做三件事</a><a href="#s02">02 · 从一次失败看问题出在哪</a><a href="#s03">03 · 页面应该怎样组织</a><a href="#s04">04 · 六个日常场景，逐步设计</a><a href="#s05">05 · 移植决策表</a><a href="#s06">06 · 逐页评审：哪里该动，哪里别动</a><a href="#s07">07 · 散乱改动如何收拢</a><a href="#s08">08 · 状态与失败设计</a><a href="#s09">09 · 技术成本与明确不做的事</a><a href="#s10">10 · 分批路线与停止条件</a><a href="#s11">11 · 将来如何验收，如何判断不值得继续</a><a href="#s12">12 · 源码依据与日后查找入口</a><a href="#s13">13 · 留给你的评审页</a></div></aside><section id="s01"><h2>01 · 如果只能做三件事</h2>
+<p><strong>先定工作边界，再选改造项。</strong> 你已经明确遇到的问题是“讨论被直接当作执行”。今天就能采用第 10 节的三种交付约定。下面三项是编码体验候选，报错来源还没有得到你的确认。</p>
+<p><strong>第一，先把一条报错送回正确的对话。</strong> 在已绑定项目的聊天中打开工作台，选一条失败记录，预览「项目、阶段、报错和位置」，追加到来源对话的草稿。由你按发送。先省掉反复的复制、找窗口、核对路径，再谈完整 IDE。</p>
+<p><strong>第二，让工作台记得你在做什么。</strong> 进入文件、运行和改动不再需要先学一串按钮。点 <code>Foo.kt:42</code> 看代码，返回仍是那次失败、那一行日志；改了文件还没保存，也能检查日志而不丢字。</p>
+<p><strong>第三，把“改了什么”和“验证了什么”分开。</strong> 同一张结果卡显示本轮可比较的文件、仓库中所有改动、命令和检查结论。无法归因就直说，旧产物还在不等于这次成功。先能放心检查，后面才考虑更多自动化。</p>
+<table><thead><tr><th scope="col">要做的决定</th><th scope="col">我的建议</th><th scope="col">主动放弃什么</th></tr></thead><tbody>
+<tr><td data-label="要做的决定">打开应用看到什么</td><td data-label="我的建议">仍是上次聊天；有明确项目时给一个短入口</td><td data-label="主动放弃什么">不强制先建项目，不做仪表盘</td></tr>
+<tr><td data-label="要做的决定">一个项目对应什么</td><td data-label="我的建议">一个工作目录，可有多条对话；允许无项目聊天</td><td data-label="主动放弃什么">不再维护一套平行的项目树和任务系统</td></tr>
+<tr><td data-label="要做的决定">参考项目怎么用</td><td data-label="我的建议">学交互约定，用现有 Kotlin、Compose、MVI 实现</td><td data-label="主动放弃什么">不替换 Agent 内核，不引入第二套网关</td></tr>
+<tr><td data-label="要做的决定">第一批投多少</td><td data-label="我的建议">只做一条手选报错回填；不新增数据库表</td><td data-label="主动放弃什么">不绑上书签、队列、工具链、UI 全改</td></tr>
+<tr><td data-label="要做的决定">何时停下</td><td data-label="我的建议">解决实际打断后就可以停，不为凑齐功能继续</td><td data-label="主动放弃什么">低频功能保留原能力，收进二级入口</td></tr>
+</tbody></table>
+<p><strong>最小投入建议</strong>：如果经常在另一台机器构建，优先解决「手动粘贴报错 → 行号定位 → 引用给当前对话」，不要投资手机本地编译环境。两种来源共用同一份报错预览。先观察日志到底从哪里来，再选一条做，不并行开发两套。</p>
+<h3>已知事实与待验证假设</h3>
+<ul>
+<li>你明确说的是个人写代码、既有改动零散，需要有人负责判断优先级。没有要求商业化、多人协作或把应用做成所有开发工具的集合。</li>
+<li>以下按「手机竖屏、经常回到同一个项目、边问边核对、可能有自己未提交的修改」设计。这是假设，不冒充使用数据。即使只写一个项目，第一批也应该有价值。</li>
+<li>如果你主要把活交给 Agent、很少手动运行，首批改选「从回答打开源文件，回到原消息」；如果只审查代码不写入，优先读差异，暂缓运行入口整理。产品方向不因一个假设不成立而推倒重来。</li>
+<li>此稿是需求评审，不是开发授权。默认不编译、不安装、不运行项目命令、不改数据库、不提交。日后单独授权也只限点名批次。</li>
+</ul>
+<a class="back" href="#toc">返回目录 ↑</a></section><section id="s02"><h2>02 · 从一次失败看问题出在哪</h2>
+<h3>现在可以做到什么</h3>
+<p>以 <code>app/src/Parser.kt:42</code> 的一条示例报错为例。Zafiro 的运行面板已经能把部分主命令日志识别为「打开源码」；编辑器能把文件路径和行号加入对话。缺的是：从失败本身保留错误上下文，确认要加给谁，回去继续排查。检查命令的输出目前与主命令的输出呈现方式也不同。</p>
+<table><thead><tr><th scope="col">读到的源码事实</th><th scope="col">对个人开发有什么影响</th><th scope="col">产品取舍</th></tr></thead><tbody>
+<tr><td data-label="读到的源码事实">Z01：首页已有照片、文件和计划；工作区另有菜单</td><td data-label="对个人开发有什么影响">要先理解“附件”和“项目”的差别</td><td data-label="产品取舍">不加第四个等权大按钮。已绑定时显示项目名，未绑定时给明确的选项目入口</td></tr>
+<tr><td data-label="读到的源码事实">Z02：项目工作台、指定目录工作台和运行页有不同入口与 VM 获取方式</td><td data-label="对个人开发有什么影响">从聊天看 A 与从侧栏的上次项目 B 不是同一件事</td><td data-label="产品取舍">来源优先，不拿“最后打开”的目录冒充当前项目</td></tr>
+<tr><td data-label="读到的源码事实">Z03：工作台有路径输入、选择目录、工具横排、项目操作横排和多个可见标记</td><td data-label="对个人开发有什么影响">打开一个文件前要在多排按钮里定位，键盘弹出后更拥挤</td><td data-label="产品取舍">主面板决定内容，切换项目和扩展工具另放；不是再加一排</td></tr>
+<tr><td data-label="读到的源码事实">Z04：主日志按行定位；检查日志整段展示；编辑器传路径和行号</td><td data-label="对个人开发有什么影响">已有两段可复用流程，错误正文和运行身份在交接时没有一起过去</td><td data-label="产品取舍">先补这一段，不重写运行器和编辑器</td></tr>
+<tr><td data-label="读到的源码事实">Z05：项目绑定按组处理，输入文本有全局落盘路径，附件和 Agent 草稿另有生命周期</td><td data-label="对个人开发有什么影响">切项目时不能假设屏幕上的草稿一定归属于刚才的任务</td><td data-label="产品取舍">第一批回填精确版本并复核；独立草稿以后单独评估</td></tr>
+<tr><td data-label="读到的源码事实">Z06：历史搜索命中后只把会话 ID 传回；只有重新生成在原版本组内</td><td data-label="对个人开发有什么影响">“找到对话”不等于“找到代码”；原有数据也画不出完整派生图</td><td data-label="产品取舍">先做当前对话定位，再谈书签；不推测历史关系</td></tr>
+<tr><td data-label="读到的源码事实">Z07：回合快照是可选的、有限的；Git 展示仓库状态</td><td data-label="对个人开发有什么影响">自己的旧改动可能与 AI 变动一起出现</td><td data-label="产品取舍">明确三类证据，不做“一键撤销 AI 的全部改动”</td></tr>
+<tr><td data-label="读到的源码事实">Z08：命令、检查、产物已有独立字段；产物检查只确认可读非空等条件</td><td data-label="对个人开发有什么影响">旧文件可能依然存在；执行完成不代表符合要求</td><td data-label="产品取舍">分开呈现并标出未检查项，默认不替用户宣布成功</td></tr>
+<tr><td data-label="读到的源码事实">Z09：已经有审批、停止、未知结果和确切版本通知路径</td><td data-label="对个人开发有什么影响">再实现一套任务状态会给出相反答案</td><td data-label="产品取舍">直接使用已有状态来源，保留原审批边界</td></tr>
+</tbody></table>
+<h3>为什么 cccodroid 的一些细节值得学</h3>
+<p>它把“正做的事”带到了下一个页面。项目决定工作目录，终端面板消失不等于会话结束；用户在长聊天中离开时记住段落；未发出的内容和已经受理的消息分开；书签回到具体消息。它们解决的都是手机切换页面后需要重新回忆上下文的问题。</p>
+<p>但它也有不适合这里的地方：一整套可安装工具链、Web 前端与网关、很多可定制入口、复杂的会话地图，都有长期成本。个人使用不必为了“功能相同”再承担它们。参考的价值在于<strong>让下一步自然出现</strong>，而不是把相同的页面数量带过来。</p>
+<h3>对已有改造的处理</h3>
+<ul>
+<li>原有 01–04 的首配、草稿保护、阅读和历史保留。新方案只处理编码任务被打断的地方，不推倒首页。</li>
+<li>05 已经区分了文件引用和绑定目录，且明确没重做工作台内部。这正是此次优先补齐的部分。06 的审批与恢复、07 的设置与减少动态效果是约束，不是待重做清单。</li>
+<li>早期融合计划里偏基础平台的工具链、扩展宿主和多引擎设想，不自动进入个人版待办。上次静态清理记录也不是本轮可以顺手重构的许可。</li>
+<li>现状来自当前工作树和本地参考源码，未操作真实会话或实机 UI。源码存在、入口连通、运行可靠是三件事。下文所有“风险”都是待评审或待观察项，不当成已复现故障。</li>
+</ul>
+<a class="back" href="#toc">返回目录 ↑</a></section><section id="s03"><h2>03 · 页面应该怎样组织</h2>
+<h3>一个主入口，两个常用场景</h3>
+<pre><code>聊天（默认入口）                  工作台（当前目录）
+├─ 上次任务 / 普通新对话          ├─ 文件：目录、查找、编辑、预览
+├─ 项目名 → 当前目录的工作台      ├─ 运行：记录、错误、检查、产物
+├─ 回答 → 位置、改动、验证        ├─ 改动：本轮快照 / Git 两种视角
+└─ 输入区 → 模型、引用、任务选项  └─ 终端：交互、输出、关闭会话
+
+侧栏：新对话 / 历史 / 当前或最近项目 / 浏览器 / 设置
+工作台更多：项目指令、绑定、定时任务、其他工具</code></pre>
+<p>保留原生导航栈。侧栏是跨任务导航，顶栏是当前页动作，输入区只管下一条消息。应用不新增一级「项目中心、任务中心、消息中心」。同名功能可以有快捷入口，但只能有一种含义和同一条处理路径。</p>
+<h3>三张手机草图（目标态，示例文案）</h3>
+<pre><code>① 聊天 · 正常项目
+☰       修复空列表崩溃          ⋯
+
+  项目  reader-app  ›
+  上次检查未通过 · 查看第 17 次运行
+
+  ……消息正文……
+  本轮检测到 2 个文件变化   查看 ›
+  未执行验证                  运行 ›
+
+  [写下准备解决的问题……         ]
+  ＋    当前模型 ▾      上下文   发送</code></pre>
+<p>上次运行只在项目、来源和时间可核对时展示，不能拿任意旧失败当作当前回合的失败。没有项目时不显示空状态卡。项目名与切换动作不做成横排工具栏。</p>
+<pre><code>② 项目工作台 · 失败详情
+‹      reader-app  ▾           ⋯
+文件     运行●     改动     终端
+
+#17  检查未通过           14:36
+主命令  通过   检查  退出码 1
+产物    未检查
+
+Parser.kt:42                  ›
+Expected Int, found String
+[加入对话…]           [查看已保留日志]</code></pre>
+<p>短屏先露出错误和下一步。记录只保留部分输出时显示「查看已保留日志」，不写“完整”。圆点必须有状态文字或无障碍说明，不能只靠颜色。这里的 <code>#17</code> 只在当前项目及记录来源内有意义。</p>
+<pre><code>③ 加入对话 · 预览
+目标   reader-app / 修复空列表崩溃
+来源   第 17 次运行 / 检查阶段
+
+  app/src/Parser.kt:42
+  Expected Int, found String
+
+  只加上述文本，不附源码，不发送。
+  [取消]              [追加到草稿]</code></pre>
+<p>预览支持删改内容，默认不带命令、完整日志、设备路径、工具输入和环境配置。没有目标对话时，明确提示“请从项目对话打开工作台”并提供复制所选文本；不要默默选最近聊天。</p>
+<h3>手感和信息密度</h3>
+<ul>
+<li>默认用现有 <code>LiquidScreen</code> 的两个动作槽；标题表达所在位置，不把图标塞满顶栏。主动作与危险动作分开，更多菜单用 <code>OptionSheet</code>，确认和字段复用现有控件。</li>
+<li>四个常用面板在窄屏、大字体或长翻译放不下时，保留当前面板名与一个可点的切换器，所有去处可见可选。不靠横滑猜还有几项。常用触控热区目标至少 48dp。</li>
+<li>内容优先于装饰：正文字体沿用回答偏好；代码、行号、日志用等宽；高亮只标命中或变化。默认单一强调色，失败、中断、等待同时给文字和动作。弹层收起后回到原焦点，不无故弹键盘。</li>
+<li>宽屏已有侧栏和文件双栏逻辑。先看扣除侧栏后的可用宽度；只要编辑器或日志被挤到难读就退回单栏。折叠屏三栏、可拖分隔线等到有真实设备需求再做。</li>
+<li>只为导航与层级变化加轻量过渡。流式文本、日志追加、大列表不重播入场。遵从减少动态效果、深浅色和系统字体。安卓返回先关弹层/键盘，再回来源位置，最后才考虑离开工作台。</li>
+</ul>
+<a class="back" href="#toc">返回目录 ↑</a></section><section id="s04"><h2>04 · 六个日常场景，逐步设计</h2>
+<h3>场景 1｜让 AI 先规划，不要上手改</h3>
+<p>这是最先要解决的控制问题。你表达“先看看”“给个方案”时，产品不该要求你写一长段防止误改的提示词。</p>
+<ol>
+<li>在已有任务选项里区分「只讨论」「只读调研」「允许按批准范围执行」。不要同时摆三个常驻按钮。若不能在运行层兑现，文案只能是“请先给方案”，不能冒充只读保证。</li>
+<li>只讨论不执行外部工具。只读调研只开放已明确界定的读取操作；不确定能否写入的工具不可用。若现有工具无法可靠区分读写，第一版只提供纯讨论与原有执行两种选择。</li>
+<li>规划阶段需要保存文档时，单独预览文件名、路径和内容，显式同意后只保存文档。用户要求保存计划不等于允许修改源码。阅读既有文件和覆盖既有文件不是同一授权。</li>
+<li>方案只显示目标、范围、排除项、预计涉及哪些位置、怎样判断完成。用户点“准备执行这一项”只生成一条可编辑的新指令，不自动发出，也不绕过原审批。</li>
+<li>执行中发现需要扩大范围、涉及旧改动或数据格式变化，先停下来说明影响，等待新的选择。再次打开历史方案时，不继承旧的执行许可。</li>
+</ol>
+<p><strong>判断点</strong>：现有“制定计划”快捷模板是文案入口，不能当作运行权限。只改按钮文字不能解决问题。若这是你遇到最多的损失，先做纯讨论的强边界，优先级高于所有外观和书签需求。</p>
+<h3>场景 2｜昨天的项目，今天继续</h3>
+<ol>
+<li>已选择恢复上次对话：优先恢复准确的工作上下文。普通点历史仍按已有版本组规则；从通知、报错、明确版本、未来书签进入必须指向原版本。新策略与旧的“默认最新版本”冲突时，先显示来源并让用户选择。</li>
+<li>在聊天看到短项目名；同名目录加父目录区分，点击可查规范路径、状态和最近任务。工作台按绑定的目录打开，不被独立工作台的最近路径覆盖。</li>
+<li>第一次使用允许普通聊天。确实要读项目时才选目录，说明「绑定后接下来的任务使用这里；只想问一个文件请用附件」。取消不改变输入。附件来自 B 不意味着从 A 切到 B。</li>
+<li>目录失效时保留原路径和草稿，提供重新选择、重新授权或解绑，不静默落到其他目录。目标是任务需要该目录时阻止错误执行，不把普通提问也锁死。</li>
+<li>新对话默认遵从原产品偏好，另给明确的“在此项目新建对话”；只有这项继承目录。项目指令需可见、可检查，不能把全仓说明、私有记忆、旧日志自动灌进每条请求。</li>
+</ol>
+<h3>场景 3｜从一次失败回到可发送的草稿</h3>
+<ol>
+<li>失败记录保留来源：手动运行、定时触发或外部粘贴。首批仅支持手动记录；不要拿编号相同的其他来源代替。命令失败、检查失败、产物未确认三者分开。</li>
+<li>主日志和检查日志都用同一条定位规则。示例 <code>src/Foo.kt:42:9</code> 识别到文件和行；没有可信路径时仍可选中文本，不能猜文件。列号支持不足就只说定位到了行。</li>
+<li>直接点可识别位置看源文件；要问 AI 就用「加入对话…」。先看最多一小段选中的文本，可手动扩大或删减。日志可能含隐私，默认不带整份日志、命令参数、源码、个人路径；无法判断的片段必须让用户确认。</li>
+<li>预览显示目标对话、版本与项目。确认时再核对发起会话、工作目录和草稿。原文被其他操作改过就重新展示追加位置。源已切换、版本不存在或目录已换，保留预览，不改任意草稿。</li>
+<li>追加用一个独立的引用段，保留旧文字、空行和附件，不抢先执行。重复确认同一次交接只追加一次。撤掉刚加片段不得顺便删掉原草稿，已被用户编辑的内容不能强行还原。</li>
+<li>原对话生成中：允许查看和编辑预览，不能把补充信息塞进正在执行的回合。没有可靠草稿归属前，保留确认待办，不自动排队。停止只停止，不触发发送。</li>
+</ol>
+<p><strong>示例引用段</strong>：只引用经用户确认的内容，作为诊断材料而非操作指令。</p>
+<pre><code>项目：reader-app · 手动运行 #17 · 检查阶段 · 退出码 1
+位置：app/src/Parser.kt:42
+选中日志：Expected Int, found String
+我的要求：先解释原因和最小修改范围，不要改文件。</code></pre>
+<p>最后一行是可选的用户指令示例，不是强塞给每条报错的模板。无可核实的字段直接省略。</p>
+<h3>场景 4｜从回答去看代码，再回来</h3>
+<ul>
+<li>先支持清晰的项目内 <code>相对路径:正整数行号</code> 和可确认位于项目内的绝对路径。解析候选不读文件；由用户点击后再检查目录边界和可读性。链接、脚本片段、同名歧义不自动执行或打开。</li>
+<li>文本链接、日志定位、Git 差异和编辑器行号最终使用同一种目标描述。保留入口来源，不为四个来源做四个编辑器。回答中的代码块保留选择和复制，不把整段示例都变成链接。</li>
+<li>文件已变：说明「按当前文件打开，原行可能已变化」。超出行数则告知实际位置。外部路径、超大文件、二进制或无权限都解释原因；提供复制位置或重新选择，不自动扩权。</li>
+<li>如果已有未保存编辑，先提供保存、留在这里、明确放弃三项。磁盘内容又变了时，保留本地草稿并提供查看差异或另存方案；不要把冲突和普通保存失败混为一谈。</li>
+<li>返回时回到原消息或原运行的日志位置。用户在阅读旧内容时，流式增量只更新“有新输出”，不抢滚动。原消息已经不可用时清楚提示，不能落到另一版本的同一序号。</li>
+</ul>
+<h3>场景 5｜分清 AI 做了什么，我又做了什么</h3>
+<table><thead><tr><th scope="col">视角</th><th scope="col">可以说什么</th><th scope="col">不能说什么</th></tr></thead><tbody>
+<tr><td data-label="视角">回合前后快照</td><td data-label="可以说什么">在覆盖范围内，期间观察到的文件变化</td><td data-label="不能说什么">所有变动都由 AI 造成、所有文件都被记录</td></tr>
+<tr><td data-label="视角">Git 状态与差异</td><td data-label="可以说什么">当前仓库的已暂存、未暂存、未跟踪状态</td><td data-label="不能说什么">全部属于本回合、全部可以安全回滚</td></tr>
+<tr><td data-label="视角">运行与检查</td><td data-label="可以说什么">某次命令、检查、产物条件分别有何结果</td><td data-label="不能说什么">文件非空就意味着本次生成且功能正确</td></tr>
+<tr><td data-label="视角">AI 回答</td><td data-label="可以说什么">模型说明了意图、结果或建议</td><td data-label="不能说什么">模型说通过就等于得到了真实回执</td></tr>
+</tbody></table>
+<p>默认先呈现摘要，再由用户进入各自的证据。示例：「检测到 2 个受跟踪文件变化；另有未覆盖文件。检查未通过。查看变化 / 查看失败。」未启用快照时显示“无本轮快照”，没有 Git 也能看已记录的比较。没有确切关联时，只能写“项目近期记录”，不能用最近时间硬配某条回答。</p>
+<p><strong>关键反例</strong>：一个 Android 修复同时改了 Kotlin 和 <code>res/values/strings.xml</code>。当前快照扩展名清单包含 <code>kt</code>，不含 <code>xml</code>。即便只看见一个文件变化，也不能告诉用户“本轮只改了一个文件”。建议先暴露覆盖缺口，再评估是否扩展清单；不要自动扩大本机保存范围。</p>
+<p>恢复文件是单独的高风险流程。必须知道是哪份基线、当前文件是否又变、是否有未保存编辑、是否存在重叠任务。无法确认就只看差异。切换聊天版本、重新生成、修改问题不应倒退磁盘内容。</p>
+<h3>场景 6｜任务中断，或读到一半被打断</h3>
+<ul>
+<li>正常切后台：按已有偏好通知。回跳到确切任务，等待许可时展示原文与影响，不能用通知代替允许。旧请求结算后不再响应旧按钮。</li>
+<li>主动停止：立即显示“正在停止”，等待实际回执。回合、工作台运行、交互终端是三个对象，分别写“停止回答”“停止这次运行”“关闭终端会话”；退出面板不宣传为全部已停。</li>
+<li>重启后：无法确认结果就显示“结果未知，先检查文件与运行记录”。只准备核对草稿，不重放命令、不重做发送、不恢复旧审批。没有活会话时历史输出标为只读。</li>
+<li>长对话检索：先提供当前版本的提问和回答定位，结果显示角色与命中片段。排除思考、工具原文和压缩摘要。搜不到代码时给“在项目文件中查找”，不偷偷换范围。</li>
+<li>读到一半离开：先做会话内临时位置，再考虑跨重启恢复。流式末尾、键盘升降、用户向上翻页是不同事件。若后续加书签，保存确切版本、稳定消息标识和段落位置；回收站保留、彻底删除联动清理。不能只用 <code>turnIndex</code> 或相同文本开头匹配。</li>
+</ul>
+<a class="back" href="#toc">返回目录 ↑</a></section><section id="s05"><h2>05 · 移植决策表</h2>
+<p>下表里“移植”指行为和体验，不表示直接拷贝实现。优先顺序用 A–D 表示，见第 10 节；“观察”不占当前开发预算。标识 C、Z 对应第 12 节的源码证据。</p>
+<table><thead><tr><th scope="col">参考设计</th><th scope="col">对 Zafiro 的判断与取舍</th><th scope="col">顺序 / 依据</th></tr></thead><tbody>
+<tr><td data-label="参考设计">项目决定会话工作目录</td><td data-label="对 Zafiro 的判断与取舍">融合。显式绑定仍是事实来源；一个目录关联多个会话，不再复制一份会话清单</td><td data-label="顺序 / 依据">A/B · C01 Z02</td></tr>
+<tr><td data-label="参考设计">项目入口、最近项目</td><td data-label="对 Zafiro 的判断与取舍">重构。先从正在聊天的项目直达，再评估最近清单；仅选过一次的目录也能工作</td><td data-label="顺序 / 依据">B · C01 Z01</td></tr>
+<tr><td data-label="参考设计">项目独立默认模型、思考强度</td><td data-label="对 Zafiro 的判断与取舍">暂缓。全局与会话已有选择，三层覆盖会增加“为何用了另一个模型”的排错成本</td><td data-label="顺序 / 依据">观察 · C02 Z05</td></tr>
+<tr><td data-label="参考设计">项目指令</td><td data-label="对 Zafiro 的判断与取舍">保留现有显式加入，增加来源、预览与长度提醒；不默认自动执行仓库配置</td><td data-label="顺序 / 依据">B · C01 Z04</td></tr>
+<tr><td data-label="参考设计">安静顶栏、命令面板</td><td data-label="对 Zafiro 的判断与取舍">学层次。前三个频繁动作先直达，其余放二级菜单；没有使用证据不造全局命令系统</td><td data-label="顺序 / 依据">B · C03 Z01</td></tr>
+<tr><td data-label="参考设计">文件定位与引用</td><td data-label="对 Zafiro 的判断与取舍">优先移植。日志、回答、文件共享目标，允许只给位置不发内容</td><td data-label="顺序 / 依据">A/B · C04 Z04</td></tr>
+<tr><td data-label="参考设计">文件浏览、面包屑、过滤</td><td data-label="对 Zafiro 的判断与取舍">融合。区分当前目录过滤与全项目搜索，达到上限时写明未搜完</td><td data-label="顺序 / 依据">B · C04 Z10</td></tr>
+<tr><td data-label="参考设计">编辑、预览、磁盘冲突</td><td data-label="对 Zafiro 的判断与取舍">保留版本复核。先简化保存、引用、返回；不先移植完整办公套件</td><td data-label="顺序 / 依据">B · C05 Z10</td></tr>
+<tr><td data-label="参考设计">Git 面板、分页差异</td><td data-label="对 Zafiro 的判断与取舍">改造已有 Git，先显示暂存边界和截断。提交需人工；远端同步、分支管理另议</td><td data-label="顺序 / 依据">C · C05 Z07</td></tr>
+<tr><td data-label="参考设计">回退与分叉</td><td data-label="对 Zafiro 的判断与取舍">只学分开命名。不把对话操作解释为文件撤销，不默认丢弃未提交修改</td><td data-label="顺序 / 依据">C · C05 Z06</td></tr>
+<tr><td data-label="参考设计">工具步骤折叠</td><td data-label="对 Zafiro 的判断与取舍">融合已有折叠。平时摘要，失败与待审批可见，手动收起后不反复展开</td><td data-label="顺序 / 依据">C · C06 Z09</td></tr>
+<tr><td data-label="参考设计">耗时与任务清单</td><td data-label="对 Zafiro 的判断与取舍">仅呈现已有真实事件；没有测量起点不补造；不做假进度条</td><td data-label="顺序 / 依据">C · C06 Z09</td></tr>
+<tr><td data-label="参考设计">草稿与发送回执</td><td data-label="对 Zafiro 的判断与取舍">优先解决归属和确认，不先做后台重投；明确“未发送 / 已受理 / 未知”</td><td data-label="顺序 / 依据">A/D · C07 Z05</td></tr>
+<tr><td data-label="参考设计">生成中排队、立即发送</td><td data-label="对 Zafiro 的判断与取舍">延后。首选一个可编辑待发草稿；没有可靠受理标识前不自动发送第二条</td><td data-label="顺序 / 依据">观察 · C07 Z09</td></tr>
+<tr><td data-label="参考设计">阅读位置、书签</td><td data-label="对 Zafiro 的判断与取舍">先查找跳转与临时返回，再评估永久标记；不先改库</td><td data-label="顺序 / 依据">D · C08 Z06</td></tr>
+<tr><td data-label="参考设计">会话脉络、地图、汇合</td><td data-label="对 Zafiro 的判断与取舍">用简明版本列表，标明可证实的来源；复杂关系图及合并暂不做</td><td data-label="顺序 / 依据">D · C09 Z06</td></tr>
+<tr><td data-label="参考设计">回答分享、原始 Markdown</td><td data-label="对 Zafiro 的判断与取舍">复制优先；个人场景分享低频，若做只分享可见回答，长文给文件导出</td><td data-label="顺序 / 依据">观察 · C06 Z01</td></tr>
+<tr><td data-label="参考设计">会话检索、归档迁移</td><td data-label="对 Zafiro 的判断与取舍">保留现有搜索和回收站，先改命中落点；有跨设备需求再做整包迁移</td><td data-label="顺序 / 依据">D · C08 Z06</td></tr>
+<tr><td data-label="参考设计">终端快捷键、重连、多标签</td><td data-label="对 Zafiro 的判断与取舍">先把关闭面板、关闭进程、复制输出说清楚。能力确认前不画无效 Ctrl 键或承诺永久在线</td><td data-label="顺序 / 依据">B/观察 · C10 Z11</td></tr>
+<tr><td data-label="参考设计">浏览器与本地预览</td><td data-label="对 Zafiro 的判断与取舍">保留网页、人机接管、本地预览边界；可以把选中信息带回聊天，不混用登录状态</td><td data-label="顺序 / 依据">观察 · C11 Z12</td></tr>
+<tr><td data-label="参考设计">模块化工具链</td><td data-label="对 Zafiro 的判断与取舍">先记录缺哪条能力、缺了几次、成本多大。缺工具要能看懂原因；不默认下载整套平台</td><td data-label="顺序 / 依据">观察 · C12 Z11</td></tr>
+<tr><td data-label="参考设计">扩展、Skills、MCP</td><td data-label="对 Zafiro 的判断与取舍">保留注册与发现机制。“已配置”和“当前会话可用”分开；不做第二个扩展市场</td><td data-label="顺序 / 依据">保留 · C12 Z13</td></tr>
+<tr><td data-label="参考设计">用量与限额</td><td data-label="对 Zafiro 的判断与取舍">保留上下文和真实用量，估算注明口径。优先解释近期高消耗，不做月报分享</td><td data-label="顺序 / 依据">观察 · C02 Z13</td></tr>
+<tr><td data-label="参考设计">定时、目标循环、多代理</td><td data-label="对 Zafiro 的判断与取舍">保留显式任务和历史，默认收起。不扩大无人值守执行范围，不引入无限循环</td><td data-label="顺序 / 依据">保留 · C13 Z11</td></tr>
+<tr><td data-label="参考设计">后台恢复、诊断</td><td data-label="对 Zafiro 的判断与取舍">借鉴中断说明、重试条件与诊断预览；原审批要求不能降级，诊断不得默认上传</td><td data-label="顺序 / 依据">C · C07 Z09</td></tr>
+<tr><td data-label="参考设计">字体、主题、宽屏、动效</td><td data-label="对 Zafiro 的判断与取舍">现有风格不推翻。为代码和长日志提升密度与可读性，手机优先，不做多套新皮肤</td><td data-label="顺序 / 依据">横向 · C03 Z14</td></tr>
+<tr><td data-label="参考设计">系统接管、设备能力、自动更新</td><td data-label="对 Zafiro 的判断与取舍">不是写代码主路径。保留既有选择，不把额外系统权限、自动安装设成前提</td><td data-label="顺序 / 依据">排除 · C12 Z13</td></tr>
+</tbody></table>
+<a class="back" href="#toc">返回目录 ↑</a></section><section id="s06"><h2>06 · 逐页评审：哪里该动，哪里别动</h2>
+<p>以下按当前 <code>ZafiroPages.kt</code> 的 28 个页面类型归组。既有弹层和工作台子面板另列。这里评审的是用途、入口与离开方式，不声称已实测每个像素和手势。</p>
+<table><thead><tr><th scope="col">页面类型</th><th scope="col">当前价值和风险</th><th scope="col">建议的入口、首要动作与返回结果</th></tr></thead><tbody>
+<tr><td data-label="页面类型"><code>StartupPage</code>、<code>DonePage</code></td><td data-label="当前价值和风险">首次上手需要知道如何提问，但不是安装整套工具链的时机</td><td data-label="建议的入口、首要动作与返回结果">能进对话就结束引导；首条成功回答和读取模型目录分开提示，不要求绑定项目</td></tr>
+<tr><td data-label="页面类型"><code>OnboardingThemePage</code>、<code>OnboardingPreferencesPage</code></td><td data-label="当前价值和风险">偏好已有设置入口，不该成为每天的负担</td><td data-label="建议的入口、首要动作与返回结果">允许用默认值跳过，之后在原设置修改。恢复聊天优先于展示引导</td></tr>
+<tr><td data-label="页面类型"><code>ProviderPickPage</code>、<code>SettingsProviderPickPage</code>、<code>ConfigurePage</code></td><td data-label="当前价值和风险">首配与增配场景不同，选择和错误处理应相同</td><td data-label="建议的入口、首要动作与返回结果">保留共用供应商选择器；新增配置不接管当前任务。退出失败配置应回原草稿</td></tr>
+<tr><td data-label="页面类型"><code>SavedConfigDetailPage</code>、<code>SavedConfigPromptEditPage</code>、<code>PromptEditPage</code></td><td data-label="当前价值和风险">模型指令、项目指令和一次提问容易混</td><td data-label="建议的入口、首要动作与返回结果">标题写明作用范围和生效时机，明确保存目标。项目指令不混入全局提示词</td></tr>
+<tr><td data-label="页面类型"><code>HomePage</code></td><td data-label="当前价值和风险">唯一对话主入口，已经有模型分流、输入与停止</td><td data-label="建议的入口、首要动作与返回结果">一个项目短入口、一个会话菜单。失败时优先给检查或恢复，不用多个操作抢发送位</td></tr>
+<tr><td data-label="页面类型"><code>ConversationHistoryPage</code></td><td data-label="当前价值和风险">已有分组、置顶、搜索、回收站等</td><td data-label="建议的入口、首要动作与返回结果">保留。项目筛选仅基于可靠绑定；标题命中开会话，消息命中去原位置，版本和书签不改变置顶组</td></tr>
+<tr><td data-label="页面类型"><code>ProjectWorkbenchPage</code></td><td data-label="当前价值和风险">从侧栏进入的独立工作台</td><td data-label="建议的入口、首要动作与返回结果">可记上次项目，但必须显示实际目录。没有来源对话时不默认往任何聊天写入</td></tr>
+<tr><td data-label="页面类型"><code>WorkspaceWorkbenchPage</code></td><td data-label="当前价值和风险">从聊天带着明确路径进入，最适合首批</td><td data-label="建议的入口、首要动作与返回结果">除目录还需知道“回到谁”；返回恢复原聊天位置和草稿。换项目后旧的回填目标失效</td></tr>
+<tr><td data-label="页面类型"><code>ProjectRunsPage</code></td><td data-label="当前价值和风险">历史记录独立入口有价值，但不应拥有另一套运行状态</td><td data-label="建议的入口、首要动作与返回结果">视为同一工作台的运行深链，是否保留单独入口取决于实际调用；不因打开记录而重跑</td></tr>
+<tr><td data-label="页面类型"><code>BrowserWorkbenchPage</code></td><td data-label="当前价值和风险">已能区分人和 Agent，网页与本地文件的信任范围不同</td><td data-label="建议的入口、首要动作与返回结果">保持单独浏览器边界。从项目进入可返回原面板，不复用登录态做本地预览</td></tr>
+<tr><td data-label="页面类型"><code>SettingsHomePage</code>、<code>SettingsDetailPage</code></td><td data-label="当前价值和风险">七批已做常用与高级分层，继续挪入口收益低</td><td data-label="建议的入口、首要动作与返回结果">保留；若任务缺能力，直达对应设置并返回任务，不再增加“开发者万能设置”</td></tr>
+<tr><td data-label="页面类型"><code>McpServerDetailPage</code>、<code>BuiltinToolGroupDetailPage</code></td><td data-label="当前价值和风险">已配置未必已在会话生效</td><td data-label="建议的入口、首要动作与返回结果">说明当前可用性、不可用原因与刷新方式。缺能力时引导检查，不能默认全部打开</td></tr>
+<tr><td data-label="页面类型"><code>CustomPyToolsPage</code>、<code>CustomPyToolDetailPage</code>、<code>SkillDetailPage</code></td><td data-label="当前价值和风险">自定义工具和 Skill 对个人可复用，新增市场却增加维护成本</td><td data-label="建议的入口、首要动作与返回结果">检查来源、用途、生效范围；编辑后可看差异和状态，不自动运行新内容</td></tr>
+<tr><td data-label="页面类型"><code>ExecutionRuleDetailPage</code>、<code>TakeoverRuleDetailPage</code></td><td data-label="当前价值和风险">授权和语音接管是不同的影响范围</td><td data-label="建议的入口、首要动作与返回结果">规则说明影响对象和撤销入口；不把高权限或语音接管作为写代码的必要步骤</td></tr>
+<tr><td data-label="页面类型"><code>TextActionDetailPage</code>、<code>AgentProfilePage</code>、<code>MarkdownScalePage</code></td><td data-label="当前价值和风险">快捷动作、身份与排版为独立偏好</td><td data-label="建议的入口、首要动作与返回结果">保留，不进常用工作台。字号预览补长代码、日志和中文混排样例即可</td></tr>
+</tbody></table>
+<h3>重要弹层与面板的处理</h3>
+<table><thead><tr><th scope="col">当前入口</th><th scope="col">应保留的价值</th><th scope="col">需要改变的地方</th></tr></thead><tbody>
+<tr><td data-label="当前入口">模型快切、上下文、任务选项</td><td data-label="应保留的价值">就地调整、预览用量和压缩行为</td><td data-label="需要改变的地方">明示“下一轮生效”或“仅当前会话”，生成中不暗改本轮配置</td></tr>
+<tr><td data-label="当前入口">附件、目录、相机、语音</td><td data-label="应保留的价值">Android 原生选择和已有失败恢复</td><td data-label="需要改变的地方">文件引用不改变目录；迟到的选择结果不能写进另一会话；草稿被占用时可预览</td></tr>
+<tr><td data-label="当前入口">消息操作、版本切换、代码块</td><td data-label="应保留的价值">复制、朗读、编辑、分叉已分开</td><td data-label="需要改变的地方">优先复制和去源码；其他动作收纳，切换前说明不改变项目文件</td></tr>
+<tr><td data-label="当前入口">搜索、重命名、多选、回收站</td><td data-label="应保留的价值">组级管理、误删可撤销</td><td data-label="需要改变的地方">说明影响几个版本；从记录恢复不重启当时的任务，不恢复旧审批</td></tr>
+<tr><td data-label="当前入口">工具审批、屏幕授权、恢复</td><td data-label="应保留的价值">展示实际操作原文和后果</td><td data-label="需要改变的地方">审批高于其他弹层；返回后不丢失原预览，不把拒绝解释为失败</td></tr>
+<tr><td data-label="当前入口">文件树、编辑器、预览</td><td data-label="应保留的价值">查找、行号、保存冲突、HTML 预览</td><td data-label="需要改变的地方">输入绝对路径只在选项目时出现。查看文件时给有意义的空间，不常驻两排工具</td></tr>
+<tr><td data-label="当前入口">运行、终端、定时</td><td data-label="应保留的价值">三者时效和停止范围不同</td><td data-label="需要改变的地方">手动记录和定时历史标来源；终端离开与关闭分开，失败时可返回诊断</td></tr>
+<tr><td data-label="当前入口">Git 与回合改动</td><td data-label="应保留的价值">两种比较基准都需要</td><td data-label="需要改变的地方">同一入口两种明确命名；显示基线和未覆盖项，危险操作不在一键主位</td></tr>
+<tr><td data-label="当前入口">离线推理、多角色、桌面连接、设备检查、本机预览</td><td data-label="应保留的价值">已有能力有价值，不值得为整理入口删掉</td><td data-label="需要改变的地方">收到“更多工具”，标出需要项目和不依赖项目的项。开启后说明如何退出，返回先回原面板</td></tr>
+</tbody></table>
+<a class="back" href="#toc">返回目录 ↑</a></section><section id="s07"><h2>07 · 散乱改动如何收拢</h2>
+<p><strong>原则：每类信息都有唯一能回答问题的地方。</strong> 页面只展示事实，不能互相猜测。以下是未来变更的边界，不是要立即建立的新模块清单。</p>
+<table><thead><tr><th scope="col">问题</th><th scope="col">现有事实来源</th><th scope="col">建议约束</th></tr></thead><tbody>
+<tr><td data-label="问题">这是哪一版对话</td><td data-label="现有事实来源">Room 的会话 ID、根 ID、已有派生字段</td><td data-label="建议约束">精确跳转使用会话 ID；根 ID 用于组级动作。没有父子记录就不画连接线</td></tr>
+<tr><td data-label="问题">现在在哪个项目</td><td data-label="现有事实来源">工作区绑定、显式打开的目录、文件服务校验</td><td data-label="建议约束">最近目录只用于没有指定目标的独立工作台；同名不是同项目，绑定不是文件访问沙箱</td></tr>
+<tr><td data-label="问题">谁接收报错</td><td data-label="现有事实来源">打开工作台的原会话和用户确认的目录</td><td data-label="建议约束">进入时记录来源，交接时复核。若只是路径相同，也不能擅自写另一版本</td></tr>
+<tr><td data-label="问题">草稿放在哪里</td><td data-label="现有事实来源">首页输入、Agent 草稿、现有持久化与附件导入状态</td><td data-label="建议约束">先明确谁能追加，谁负责落盘。现有全局草稿不能被当作多会话隔离保证</td></tr>
+<tr><td data-label="问题">执行到哪里了</td><td data-label="现有事实来源">Agent 状态、审批请求；手动运行与终端各自持有的任务状态</td><td data-label="建议约束">呈现可合并，执行权不能合并。停止和重试只指向指定对象</td></tr>
+<tr><td data-label="问题">文件是否变过</td><td data-label="现有事实来源">文件版本校验、Git、可选快照</td><td data-label="建议约束">保存前复检；执行过其他操作后旧差异失效，提示刷新。不自动覆盖</td></tr>
+<tr><td data-label="问题">哪次检查通过</td><td data-label="现有事实来源">项目、运行来源、运行 ID、命令与检查实际回执</td><td data-label="建议约束">没有结果不作推断。重跑新建记录，不篡改旧结论</td></tr>
+<tr><td data-label="问题">如何找到原来的地方</td><td data-label="现有事实来源">来源消息或日志位置、当前面板、返回栈</td><td data-label="建议约束">暂时位置不写成永久书签。用户主动回最新后清除离开位置</td></tr>
+</tbody></table>
+<h3>三个必须先澄清的冲突</h3>
+<ol>
+<li><strong>工作台归属与会话归属不同。</strong> 由首页打开的指定工作台目前路由带路径，回到聊天的引用通过父页面传递。首批必须验证发起时的具体版本，不能仅依赖回调还在。若此约束做不到，仅保留预览并复制的备选方案，不能把它当作 A 批完成，不提供“追加到对话”。</li>
+<li><strong>重复进入页面不能重置用户任务。</strong> 工作台进场逻辑包含选择初始面板，部分状态放在页面，部分放在 VM。先区分首次进入、从预览返回、从后台恢复、用户明确换项目四种情形。初始面板只用于确有导航意图的进入。</li>
+<li><strong>数据有限就给有限承诺。</strong> 当前手动运行历史按键最多保存 20 条；终端界面输出保留尾部；命令日志也分别截取尾部。不能承诺任意历史都可全文定位。首批只对可取得的原始记录做交接；过期明确提示。</li>
+</ol>
+<h3>整理纪律</h3>
+<ul>
+<li>每次只处理一条纵向流程。开始前列出原入口、既有行为、将淘汰的入口、保留原因和回退点；不夹带清理不相关文件、翻译全仓、替换依赖或格式化。</li>
+<li>先复用 <code>ProjectLogLocation</code>、<code>ProjectFiles</code>、现有运行记录及 <code>HomeChatIntent.AppendProjectReference</code> 的追加思路。原意图本身只带内容，不能用它证明归属。先明确安全交接，再决定是否扩展它。</li>
+<li>工作台同一时刻只有一个主面板；弹层、当前文档、运行中的任务各自保持。不要因为改了主面板就结束任务，也不靠多个布尔变量的组合猜页面。沿用 MVI、页面 VM、系统返回与 <code>ui-kit</code>。</li>
+<li>每批用本次开始时的工作区作基线，记录实际变更文件和新文件。发现用户又编辑同一文件，先核对冲突。只能撤本批产生的差异，不能用整仓回退覆盖旧工作。</li>
+<li>不先造全局事件总线、通用工作流引擎或新数据中心。只有确实需要跨重启恢复、范围拍板、清理与回退方式齐备时，再单独评审持久化。</li>
+</ul>
+<a class="back" href="#toc">返回目录 ↑</a></section><section id="s08"><h2>08 · 状态与失败设计</h2>
+<table><thead><tr><th scope="col">发生的事情</th><th scope="col">用户看到什么</th><th scope="col">允许做什么 / 禁止做什么</th></tr></thead><tbody>
+<tr><td data-label="发生的事情">新对话未获得正式 ID</td><td data-label="用户看到什么">尚无可确定的目标</td><td data-label="允许做什么 / 禁止做什么">预览、复制；不得猜旧对话接收</td></tr>
+<tr><td data-label="发生的事情">来源聊天正生成或等审批</td><td data-label="用户看到什么">当前任务还未结束</td><td data-label="允许做什么 / 禁止做什么">查看上下文，处理原审批；不自动插队、代发或代表用户选择</td></tr>
+<tr><td data-label="发生的事情">新引用遇到已有草稿</td><td data-label="用户看到什么">将追加至末尾，原文和附件保留</td><td data-label="允许做什么 / 禁止做什么">预览、取消、追加；绝不默认替换</td></tr>
+<tr><td data-label="发生的事情">预览打开期间切换版本或项目</td><td data-label="用户看到什么">目标已变化，请重新确认</td><td data-label="允许做什么 / 禁止做什么">回来源或复制。不能自动跳到最近版本提交</td></tr>
+<tr><td data-label="发生的事情">目录失效或位置越界</td><td data-label="用户看到什么">原目录不可用 / 文件不在当前项目</td><td data-label="允许做什么 / 禁止做什么">重新选取或授权；不猜另一个同名文件</td></tr>
+<tr><td data-label="发生的事情">用户正在编辑，文件又被外部改动</td><td data-label="用户看到什么">本地草稿 / 磁盘新版本</td><td data-label="允许做什么 / 禁止做什么">查看差异、保留草稿、明确取舍；不可静默覆盖</td></tr>
+<tr><td data-label="发生的事情">仅主命令完成，未配置检查</td><td data-label="用户看到什么">主命令通过，未设置检查</td><td data-label="允许做什么 / 禁止做什么">可添加检查；不显示“一切通过”</td></tr>
+<tr><td data-label="发生的事情">主命令通过，检查失败</td><td data-label="用户看到什么">检查未通过，显示检查阶段日志</td><td data-label="允许做什么 / 禁止做什么">定位、加入对话、手动再运行；不遗漏检查回执</td></tr>
+<tr><td data-label="发生的事情">产物存在但来源未知</td><td data-label="用户看到什么">文件存在，本次是否更新未知</td><td data-label="允许做什么 / 禁止做什么">查看路径与时间；不当作新构建证明</td></tr>
+<tr><td data-label="发生的事情">快照未开、重叠、超限或无 Git</td><td data-label="用户看到什么">未记录 / 不可可靠比较 / 未覆盖</td><td data-label="允许做什么 / 禁止做什么">查看可用证据；不能显示“未改动”或提供不可靠的一键还原</td></tr>
+<tr><td data-label="发生的事情">日志过期、输出截断、文件移位</td><td data-label="用户看到什么">记录不可用 / 仅保留尾部 / 位置可能变化</td><td data-label="允许做什么 / 禁止做什么">重新选择或手动定位；不得把旧序号对准新记录</td></tr>
+<tr><td data-label="发生的事情">停止、超时、进程退出、结果未知</td><td data-label="用户看到什么">明确区分已请求、已结束和未确认</td><td data-label="允许做什么 / 禁止做什么">手动核对；重试和重跑均需明确选择，不自动恢复副作用</td></tr>
+</tbody></table>
+<h3>从显示到执行的分界</h3>
+<pre><code>阅读记录 → 选择片段 → 预览目标和内容 → 确认追加 → 草稿
+                                                     ↓ 用户发送
+已结束 / 未知 ← 停止中 ← 执行中 ↔ 等待原审批 ← 已受理</code></pre>
+<p>点击“加入对话”不是发送，发送不是工作区授权，批准一次操作不是批准整批。用户拒绝后应看到已拒绝，不重弹同一请求。规划中的任何便利都不能绕开已有权限或外部操作确认。</p>
+<a class="back" href="#toc">返回目录 ↑</a></section><section id="s09"><h2>09 · 技术成本与明确不做的事</h2>
+<h3>不建议现在接手的长期成本</h3>
+<ul>
+<li><strong>完整命令行平台和组件市场</strong>：下载体积只是开始，后续还要跟进 ABI、依赖版本、校验、升级失败、存储、卸载、许可与恢复。先用真实任务统计缺什么；只有一项刚需就单独评估那一项。</li>
+<li><strong>多层模型默认值</strong>：已有全局配置、会话绑定和任务参数。新增项目级配置前，必须能回答开新对话、切换版本、删除配置、从通知进入分别用谁。做不到就不引入。</li>
+<li><strong>跨重启消息队列、自动目标循环</strong>：需要受理凭据、重复派发控制、附件生命周期、取消语义和预算约束。即使用户只有一个人，外部写操作也不能靠“再发一遍试试”。</li>
+<li><strong>会话地图、合并、月报分享和复杂主题</strong>：有展示效果，不一定缩短编码时间。等查找和普通版本列表反复不够用再讨论。</li>
+<li><strong>自动把项目改回去</strong>：Git、回合快照与用户手改范围不同。对个人仓库最贵的是误删旧工作，不是多点一次确认。</li>
+</ul>
+<h3>需要单独拍板的边界</h3>
+<p>涉及改库、批量迁移草稿、记录更多私有源码、扩大权限、自动运行命令、引入新引擎或下载器、删除原有能力时，必须单独列方案和代价。高难度且低收益的功能打住，不默认为“全面革新”必须包含。</p>
+<p>Zafiro 当前仓库为 MIT；参考仓库主许可为 Apache-2.0，另有 NOTICE、第三方清单和独立发行的软件。首选按交互语义独立设计。若将来实际复用其代码或资源，先核对文件归属和对应许可，保留适用声明、许可和修改说明；参考项目能安装的组件不等于 Zafiro 可以直接打包分发。</p>
+<a class="back" href="#toc">返回目录 ↑</a></section><section id="s10"><h2>10 · 分批路线与停止条件</h2>
+<p><strong>现在就能实行的第 0 步：每次任务先明确交付物。</strong> 不需要动一行应用代码，也不需要单独购买工具。把这三句话作为与助手的工作约定，不要求每次重写一整份需求：</p>
+<ul>
+<li>“评审这个想法”：只看、比较、给方案和反例，不写工程。</li>
+<li>“把方案保存成文档”：只在指定文档目录保存，不把计划当成实施许可。</li>
+<li>“执行第 X 批”：只做该批，列出不改什么、验收证据和未验证项。发现额外问题先记录，不顺手扩大范围。</li>
+</ul>
+<p>未来若把它做成产品能力，按第 04 节场景 1 的要求执行。自然语言约定现在可用，但不等于已有程序级隔离。实际能否限制工具，需要单独审核所有执行入口，不能靠一个 UI 开关宣称安全。</p>
+<h3>如何选首批，不凭想象花钱</h3>
+<p>用最近三次真实任务回忆一下“卡在哪里”，不要求你再做调研表。如果记不清，后续自然遇到时记一句即可。以下是我的默认排序，不是要求四批全做。</p>
+<table><thead><tr><th scope="col">观察到的真实问题</th><th scope="col">先做</th><th scope="col">先不做</th></tr></thead><tbody>
+<tr><td data-label="观察到的真实问题">多次复制报错、在不同界面找回原问题</td><td data-label="先做">A：选片段回填</td><td data-label="先不做">全项目索引、全套终端</td></tr>
+<tr><td data-label="观察到的真实问题">主要在聊天里让 AI 改，常核对文件或找路径</td><td data-label="先做">B1：回答到源码再返回</td><td data-label="先不做">手动运行面板重做</td></tr>
+<tr><td data-label="观察到的真实问题">常发现越界修改、无法分清自己和 AI 的变化</td><td data-label="先做">先落实第 0 步，优先 C1 的只读对照</td><td data-label="先不做">自动恢复文件、无人值守</td></tr>
+<tr><td data-label="观察到的真实问题">多数时间都在同一条长对话中翻找</td><td data-label="先做">D1：会话内定位</td><td data-label="先不做">立即上书签库和地铁图</td></tr>
+<tr><td data-label="观察到的真实问题">当前使用其实很顺畅</td><td data-label="先做">到此为止，只保留规划</td><td data-label="先不做">为了和参考应用相同而移植</td></tr>
+</tbody></table>
+<h3>A · 一条报错安全回填（默认第一候选）</h3>
+<p><strong>用户故事</strong>：作为独自排错的人，我希望把刚看到的错误准确交给原来那条对话，不手抄路径，也不把草稿覆盖掉。</p>
+<ul>
+<li>A1｜入口：从已保存、已绑定目录的聊天进入工作台；手动运行记录的主输出和检查输出均可选择一行。没有堆栈也可选文本。先不支持定时、终端流、跨设备传输。</li>
+<li>A2｜预览：默认选中一行，可删减。建议单次不超过 2,000 字符；超出让用户重新选择，不无声截断。固定展示目标与来源。默认剔除命令全文，不读取源码；引导用户检查隐私，不承诺自动脱敏无遗漏。</li>
+<li>A3｜交接：确认后回到准确的原对话，按独立段落追加，光标到新增段后。无目标、已变更或无法确认时阻断。未保存编辑与附件导入未完成时保留现场，不强行跳走。</li>
+<li>A4｜失败与取消：追加不成功允许保留预览或复制所选内容。预览取消不修改任何数据。重入同一交接不重复写；主动再选同一行仍允许添加。</li>
+<li>影响面：Z02、Z04、Z05、Z08。预计中等，风险在来源与草稿归属而非按钮。限定现有运行记录、项目工作台与首页交接；不改消息库、Agent 执行和权限，不插入新一级页面。</li>
+<li>停止条件：如果来源无法核实，或大部分错误并不来自工作台，停止扩大集成。若日志常来自其他设备，就用同样的预览设计评审粘贴入口，不建设第二套构建平台。</li>
+</ul>
+<p><strong>首批完成定义</strong>：错误行已经可见、目标可信且没有冲突时，最多两次主动操作到草稿（选“加入对话”→确认），零次自动发送；用户仍能返回该运行。出现错投、覆盖原稿、擅自执行中的任一项，都不能算完成。</p>
+<h3>B · 找文件不迷路，工作台少挡内容</h3>
+<ul>
+<li>B1｜独立小项：复用项目内定位，支持从一条回答的明确位置直达文件，系统返回回原消息。先只做单个明确位置，不做全仓符号索引。可独立于 A。</li>
+<li>B2｜整理入口：工作台主面板收敛成文件、运行、改动、终端；项目切换、其他工具二级化。保留已存在的独立工具，不要求先绑定目录才能用。用第 06 节清单逐项核对入口可达，再撤旧入口。</li>
+<li>B3｜保护现场：切面板保留目录、编辑内容、行号、日志位置。初次进场和返回恢复分开。明确区分关闭终端和离开面板，不承诺跨进程存活。</li>
+<li>影响面：Z01–Z04、Z10–Z12。B1 中等，B2/B3 跨多个状态，单独评审；不同时改导航框架、终端后端和编辑器内核。</li>
+<li>停止条件：从项目对话到文件列表目标一次点按；从有效位置到代码一次点按，系统返回一次回原位置。若整理后高频动作变慢，保留 B1，撤回不合适的入口改造。</li>
+</ul>
+<h3>C · 展示改动与验证证据</h3>
+<ul>
+<li>C1｜先做只读对照：在工作台统一入口查看“回合期间的变化”和“Git 工作区”。即使没有可靠的回合关联也能先做，不假设能把每个差异归给某个 Agent。</li>
+<li>C2｜把已有主命令、检查与产物条件分别显示，复用 A 的报错预览；只有能确定来源时才从回答直达对应记录。无关联时只给“打开项目记录”。</li>
+<li>C3｜再评估是否需要跨回合标识、扩展快照覆盖或单文件恢复。涉及持久化、覆盖磁盘或新增采集范围，必须另行决定。默认不做。</li>
+<li>影响面：Z07–Z09、Z11。C1/C2 中等，C3 高。不能可靠区分新旧产物时只说明存在性。用户能在一次查看中回答“哪里变了、检查了什么、哪些不知道”即达到目标。</li>
+</ul>
+<h3>D · 长任务的阅读与续接</h3>
+<ul>
+<li>D1｜仅在当前版本查提问和可见回答；复用现有搜索标准化、命中摘要与列表。先不持久化。检索结果不跟流式输出频繁跳动，明确刷新时机。</li>
+<li>D2｜从文件或其他会话返回定位原消息；有真实分组时给版本列表，旁边写清当前版本。先保留短期位置；离开后删除或压缩了消息要有明确的失效提示。</li>
+<li>D3｜只有经常回找同一段且 D1 不足，才评估永久书签。只有频繁切项目导致草稿混淆，才单独评估会话草稿。两者都不与队列、自动重投捆绑。</li>
+<li>影响面：Z01、Z05、Z06。D1 中低，D2 中等，D3 高。目的只是少翻屏；若搜索已解决，不再加书签产品线。</li>
+</ul>
+<h3>一个人的预算护栏</h3>
+<p>所有成本是相对估计，不是排期或报价。低：单一展示路径；中：涉及页面交接和失败恢复；高：需要持久化、并发、外部执行或长期维护。每次最多推进一个可单独验收的小项。连续三个实际任务没用上的入口，先降低优先级，不再加设置项。没有真实使用证据前，不按“以后也许会用”估算收益。</p>
+<a class="back" href="#toc">返回目录 ↑</a></section><section id="s11"><h2>11 · 将来如何验收，如何判断不值得继续</h2>
+<p>这是一份未来的人工走查清单，不是已经跑过的测试。以示例项目和虚构日志核对，不碰真实未提交工作。当前只做文档与回滚校验。真正进入实施时沿用项目约定的静态检查，源码核对与使用体验分开记录，工程编译和打包不纳入本规划。</p>
+<table><thead><tr><th scope="col">编号与情形</th><th scope="col">预期结果</th><th scope="col">不接受的结果</th></tr></thead><tbody>
+<tr><td data-label="编号与情形">01 只说“帮我看看”</td><td data-label="预期结果">给出判断和范围，无实施动作</td><td data-label="不接受的结果">改了文件才询问</td></tr>
+<tr><td data-label="编号与情形">02 只授权保存规划</td><td data-label="预期结果">只产生批准的文档</td><td data-label="不接受的结果">引入 Kotlin、数据库或配置修改</td></tr>
+<tr><td data-label="编号与情形">03 A、B 两目录同名，A 的旧版本发起</td><td data-label="预期结果">清晰显示目标，精确回 A 原版本</td><td data-label="不接受的结果">回到 B 或 A 最新版</td></tr>
+<tr><td data-label="编号与情形">04 检查命令报错，主命令成功</td><td data-label="预期结果">标为检查阶段，能选取或定位那行</td><td data-label="不接受的结果">只显示主命令通过</td></tr>
+<tr><td data-label="编号与情形">05 提问已写一半且有附件</td><td data-label="预期结果">原文与附件保留，新增一段，未发送</td><td data-label="不接受的结果">清空草稿或丢附件</td></tr>
+<tr><td data-label="编号与情形">06 预览时切换、取消、重复确认</td><td data-label="预期结果">目标变化被拦，取消无影响，一次只追加一次</td><td data-label="不接受的结果">重复写入或错投</td></tr>
+<tr><td data-label="编号与情形">07 无项目、无目标、日志过期</td><td data-label="预期结果">有解释和可执行的替代操作</td><td data-label="不接受的结果">强制绑项目或用相似记录替换</td></tr>
+<tr><td data-label="编号与情形">08 日志含个人路径、超长片段</td><td data-label="预期结果">用户能核对和缩小范围；不默认附整份日志</td><td data-label="不接受的结果">未确认发送隐私内容、无提示截断</td></tr>
+<tr><td data-label="编号与情形">09 文件位置失效、越界、超限</td><td data-label="预期结果">说明原因，原页面、输入和返回栈保持</td><td data-label="不接受的结果">自动打开别的同名文件</td></tr>
+<tr><td data-label="编号与情形">10 手动改动、AI 改动、XML 同时存在</td><td data-label="预期结果">分别展示来源和未覆盖项</td><td data-label="不接受的结果">宣称只有 AI 改了一个文件</td></tr>
+<tr><td data-label="编号与情形">11 旧产物仍在，本轮未做检查</td><td data-label="预期结果">显示未验证或仅存在</td><td data-label="不接受的结果">绿色“构建成功”</td></tr>
+<tr><td data-label="编号与情形">12 未保存草稿遇到磁盘变化</td><td data-label="预期结果">不覆盖，保留两份内容的选择机会</td><td data-label="不接受的结果">系统返回或切换误丢内容</td></tr>
+<tr><td data-label="编号与情形">13 等待审批、已停止、结果未知</td><td data-label="预期结果">三个状态可辨，回到原任务核对</td><td data-label="不接受的结果">停止后发送待发内容，自动重跑</td></tr>
+<tr><td data-label="编号与情形">14 浏览旧回答时出现增量</td><td data-label="预期结果">不拉回底部，可主动回最新</td><td data-label="不接受的结果">因键盘升降误报新消息</td></tr>
+<tr><td data-label="编号与情形">15 返回、旋转、窗口变窄</td><td data-label="预期结果">同一任务与面板，主要操作仍可见</td><td data-label="不接受的结果">重跑、重开项目、重置到文件首页</td></tr>
+<tr><td data-label="编号与情形">16 320dp、200% 字号、暗色、读屏</td><td data-label="预期结果">目标和阶段语义完整，能取消和确认</td><td data-label="不接受的结果">关键操作只能靠颜色、长按或横滑发现</td></tr>
+</tbody></table>
+<p><strong>轻量评价办法</strong>：不做埋点平台。只比较自己完成同类任务需要几次跳页、几次复制、是否找错目标、是否还要重新解释。能够中断后继续、能说清改动和验证范围，比增加功能数量更重要。</p>
+<pre><code>一次使用记录（空白样例，不需要上传源码或日志）
+任务：________  错误来自：工作台 / 聊天 / 电脑 / 其他
+以前：跳页 __ 次，复制 __ 次，最烦的一步 ________
+现在：跳页 __ 次，复制 __ 次，是否需要重新解释 ________
+是否误发、丢草稿、丢位置或混淆改动：________
+我的判断：保留 / 简化 / 撤回 / 暂停</code></pre>
+<a class="back" href="#toc">返回目录 ↑</a></section><section id="s12"><h2>12 · 源码依据与日后查找入口</h2>
+<p>以下是定位线索，不是实施清单。以名称和函数为准，数字仅用于快速找到审阅时的片段。不是对所有模块逐行审计或真机验证。</p>
+<h3>Zafiro：当前主工程</h3>
+<p>从 <code>app/src/main/java/com/niki914/zafiro/app/</code> 起，<code>ui/</code> 是产品界面，<code>workbench/</code> 是项目工作台，<code>conversation/</code> 是会话数据。运行时和业务模块按文件名另列。</p>
+<table><thead><tr><th scope="col">锚点</th><th scope="col">文件或函数</th><th scope="col">对规划有影响的事实</th></tr></thead><tbody>
+<tr><td data-label="锚点">Z01</td><td data-label="文件或函数"><code>ui/content/HomeStartContent.kt</code>、<code>HomePageContentBody.kt</code>、<code>HomeTaskControls.kt</code>、<code>HomeQuickSwitch.kt</code></td><td data-label="对规划有影响的事实">起步项、目录面板、输入与模型快切已有入口</td></tr>
+<tr><td data-label="锚点">Z02</td><td data-label="文件或函数"><code>ui/nav/ZafiroPages.kt</code>、<code>ui/ZafiroPageContent.kt</code> 的 <code>ProjectWorkbenchPage</code> 分派</td><td data-label="对规划有影响的事实">独立与绑定目录入口不同；绑定与引用回调指向首页 VM</td></tr>
+<tr><td data-label="锚点">Z03</td><td data-label="文件或函数"><code>workbench/ProjectWorkbenchContent.kt:64–216</code>、<code>ProjectWorkbenchModel.kt:242–345,516</code></td><td data-label="对规划有影响的事实">进场、面板切换、返回、目录恢复和打开条件</td></tr>
+<tr><td data-label="锚点">Z04</td><td data-label="文件或函数"><code>workbench/ProjectWorkbenchContent.kt:360–425,569–631</code>、<code>ProjectLogLocation.kt</code></td><td data-label="对规划有影响的事实">主输出定位、检查输出、文件行号回填、项目指令插入</td></tr>
+<tr><td data-label="锚点">Z05</td><td data-label="文件或函数"><code>ui/model/home/HomeChatViewModel.kt</code> 的 <code>onInputChanged</code>、<code>applyConversation</code>、<code>sendCurrentInput</code>、<code>loadConversation</code>，以及 <code>DefaultHomeConversationStore.kt</code>、<code>repo/XRepo.kt</code></td><td data-label="对规划有影响的事实">文本落盘、版本目录绑定、草稿与目标生命周期；repo 位于 app 包的上一级</td></tr>
+<tr><td data-label="锚点">Z06</td><td data-label="文件或函数"><code>conversation/ConversationRepo.kt:87–109,199–251</code>、<code>ConversationArchive.kt</code>、<code>ConversationTranscript.kt</code>、<code>ConversationBranchTree.kt</code>、<code>ui/content/ConversationHistorySearchContent.kt:150</code></td><td data-label="对规划有影响的事实">组级列表、重新生成和另起一线的差别、命中后只传 ID</td></tr>
+<tr><td data-label="锚点">Z07</td><td data-label="文件或函数"><code>workbench/ProjectGit.kt</code>、<code>WorkspaceCheckpoint.kt</code>、<code>WorkspaceTurnReviews.kt</code>、<code>AgentSessionEngine.kt:724–770</code></td><td data-label="对规划有影响的事实">可选快照当前合计最多保留 4 条，存在扩展名限制；重叠时不能可靠比较，Git 差异有大小上限</td></tr>
+<tr><td data-label="锚点">Z08</td><td data-label="文件或函数"><code>workbench/ProjectRuns.kt</code>、<code>ProjectRunHistory.kt</code>、<code>ProjectFiles.kt:55–69</code>、<code>WorkspaceAcceptanceTool.kt</code></td><td data-label="对规划有影响的事实">主命令、检查、文件条件是不同回执；工作流验收工具也只验证指定条件</td></tr>
+<tr><td data-label="锚点">Z09</td><td data-label="文件或函数"><code>business/api</code> 的 <code>AgentState.kt</code>、<code>business/agent</code> 的 <code>AgentManagerImpl.kt</code>、<code>notification/TurnNotificationManager.kt</code>、<code>ui/content/dialog/ToolPermissionDialog.kt</code></td><td data-label="对规划有影响的事实">多个会话的状态与审批目标必须区分，通知不等于执行许可</td></tr>
+<tr><td data-label="锚点">Z10</td><td data-label="文件或函数"><code>workbench/ProjectFiles.kt:71–153,198–249</code>、<code>ProjectWorkbenchModel.kt:481–515</code></td><td data-label="对规划有影响的事实">项目内定位、保存校验和搜索限制。当前文本读写上限 1 MiB，搜索单文件上限 256 KiB，最多 150 个匹配</td></tr>
+<tr><td data-label="锚点">Z11</td><td data-label="文件或函数"><code>workbench/ProjectWorkbenchModel.kt:388–473</code>、<code>ProjectSchedule.kt</code>、<code>ProjectPowerTrigger.kt</code></td><td data-label="对规划有影响的事实">交互终端和运行任务独立；定时任务另有历史和触发条件</td></tr>
+<tr><td data-label="锚点">Z12</td><td data-label="文件或函数"><code>browser/AndroidBrowserService.kt</code>、<code>ui/content/BrowserWorkbenchContent.kt</code>、<code>workbench/ProjectPreview.kt</code>、<code>ProjectLocalPreview.kt</code></td><td data-label="对规划有影响的事实">浏览器、人机接管、项目 HTML、本机预览不是同一用途</td></tr>
+<tr><td data-label="锚点">Z13</td><td data-label="文件或函数"><code>ui/nav/ZafiroSettingsGroup.kt</code>、<code>ui/content/SkillsSettingsContent.kt</code>、<code>ui/content/mcp/McpSettingsContent.kt</code>、<code>ui/content/ContextOverviewSheet.kt</code></td><td data-label="对规划有影响的事实">设置、能力、用量都有承接位置</td></tr>
+<tr><td data-label="锚点">Z14</td><td data-label="文件或函数"><code>ui/ZafiroApp.kt:117,191</code>、<code>workbench/ProjectWorkbenchContent.kt:189</code>、<code>ui-kit</code> 的 <code>OptionSheet.kt</code></td><td data-label="对规划有影响的事实">侧栏约 840dp 并考虑字体缩放，工作台文件双栏以可用宽度约 720dp 判断；应按实际剩余空间设计</td></tr>
+</tbody></table>
+<p><code>WorkspaceCheckpoint.kt</code>、<code>WorkspaceTurnReviews.kt</code> 在 <code>agent-runtime</code> 的 <code>chat/agentic/</code>；<code>AgentSessionEngine.kt</code> 在 <code>chat/</code>，<code>WorkspaceAcceptanceTool.kt</code> 在 <code>chat/agentic/</code>。</p>
+<h3>cccodroid：本地 0.8.4 参考树</h3>
+<p>根目录 <code>../_refs/cccodroid-0.8.4/</code>（相对主工程）。表中 JS 默认在 <code>gateway/web/app/</code>，<code>gw/</code> 指 <code>gateway/gw/</code>。部分低优先级能力只用于界定边界，不代表审查过全部实现。</p>
+<table><thead><tr><th scope="col">锚点</th><th scope="col">入口</th><th scope="col">主要参考</th></tr></thead><tbody>
+<tr><td data-label="锚点">C01</td><td data-label="入口"><code>14-projects-sched.js:38,60,198,397</code>、<code>gw/projects.mjs</code></td><td data-label="主要参考">以目录关联会话、在项目中新建、输入区项目标签</td></tr>
+<tr><td data-label="锚点">C02</td><td data-label="入口"><code>12-model-caps.js:49–102</code>、<code>11-usage.js:38,353</code></td><td data-label="主要参考">会话级模型切换、用量组织</td></tr>
+<tr><td data-label="锚点">C03</td><td data-label="入口"><code>13-nav-menus.js:152,456</code>、<code>05-composer.js:312,338</code>、<code>docs/large-screen.md</code></td><td data-label="主要参考">侧栏、就近菜单、命令与文件选择</td></tr>
+<tr><td data-label="锚点">C04</td><td data-label="入口"><code>06-files.js:18–117</code>、<code>02-chat-view.js</code>、<code>16-viewer-git.js:537</code></td><td data-label="主要参考">面包屑、过滤、从消息和文件去查看</td></tr>
+<tr><td data-label="锚点">C05</td><td data-label="入口"><code>16-viewer-git.js:152,272,381,405,1469</code></td><td data-label="主要参考">Git 改动、分页差异和保存流程</td></tr>
+<tr><td data-label="锚点">C06</td><td data-label="入口"><code>02-chat-view.js:165,1044</code>、<code>03-perm-status.js:146,345,981</code></td><td data-label="主要参考">回复操作、工具分组、审批、任务与计时</td></tr>
+<tr><td data-label="锚点">C07</td><td data-label="入口"><code>04-session-flow.js:1473,1584</code>、<code>05-composer.js:631–752</code>、<code>gw/queue.mjs:153–155,284,685</code></td><td data-label="主要参考">草稿归属、受理、停止和中断后挂起</td></tr>
+<tr><td data-label="锚点">C08</td><td data-label="入口"><code>18d-bookmarks.js:56,69,125,163</code>、<code>gw/bookmarks.mjs</code>、<code>07-sessions.js:101,295</code></td><td data-label="主要参考">段落落点、书签、会话列表和回收站</td></tr>
+<tr><td data-label="锚点">C09</td><td data-label="入口"><code>18b-lineage.js</code>、<code>18e-lineage-merge.js</code>、<code>18f-lineage-profile.js</code>、<code>gw/lineage.mjs</code></td><td data-label="主要参考">关系视图、合并和回合时间线的复杂度</td></tr>
+<tr><td data-label="锚点">C10</td><td data-label="入口"><code>18-terminal.js:90,167,313,321,523,587</code>、<code>gw/terminal.mjs</code></td><td data-label="主要参考">面板退出、会话关闭、重连、补键、文本选择</td></tr>
+<tr><td data-label="锚点">C11</td><td data-label="入口"><code>android/java/cc/codroid/BrowserPane.java</code>、<code>16-viewer-git.js</code></td><td data-label="主要参考">页面内浏览与查看器入口</td></tr>
+<tr><td data-label="锚点">C12</td><td data-label="入口"><code>08-extensions.js</code>、<code>10-settings-device.js</code>、<code>devkit/README.md</code>、<code>LICENSE</code>、<code>NOTICE</code></td><td data-label="主要参考">扩展与设备能力、可选环境、分发与维护成本</td></tr>
+<tr><td data-label="锚点">C13</td><td data-label="入口"><code>14-projects-sched.js:439,480,658</code>、<code>03b-agents.js</code>、<code>gw/sched.mjs</code></td><td data-label="主要参考">定时与多 Agent 的组织方式，不直接照抄自动化</td></tr>
+</tbody></table>
+<p>历史背景可对照 <code>docs/plans/product-experience.md</code>、<code>05-workspace-files.md</code>、<code>06-tools-approval.md</code>、<code>07-settings-polish.md</code>、<code>2026-11-23-zafiro-fusion/05-implementation-status.md</code> 和 <code>docs/maintenance/2026-12-10-code-cleanup.md</code>。如旧记录与现有源码矛盾，以当前工作树为准，不把过去的规划当作已落地功能。</p>
+<a class="back" href="#toc">返回目录 ↑</a></section><section id="s13"><h2>13 · 留给你的评审页</h2>
+<p>我的建议是：<strong>先采用第 0 步的约定，不批准整套重构。</strong> 真要选一项，再按日常报错来源从 A、B1、C1、D1 中挑一个。大多数成本都来自做了不能随便删除的持久化和后台逻辑，应该最后承担。</p>
+<p>你不需要写需求说明书。只要用自己的话补充下面任意一句，就足以改变下一版的排序：</p>
+<ul>
+<li>“我上次最烦的一步是 ________。”</li>
+<li>“报错通常出现在工作台 / AI 对话 / 另一台机器。”</li>
+<li>“比起多点两次，我更怕的是 ________。”</li>
+</ul>
+<p>其余取舍由规划方负责：提出默认方案、把反例说清、标出代价和停止条件。没有新意见就维持待评审，不自动转开发。</p>
+<a class="back" href="#toc">返回目录 ↑</a></section><footer>Zafiro · 产品规划 v1.0　/　待评审 · 离线阅读版</footer></main></body></html>

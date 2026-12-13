@@ -1,0 +1,12 @@
+<resources>
+    <string name="slash_heading">Частые запросы</string>
+    <string name="slash_plan_title">Предложить план</string>
+    <string name="slash_plan_body">Изучи текущую реализацию и опиши проблему, предлагаемые изменения, их влияние и способы проверки. Дай только план, не меняй файлы и дождись моего подтверждения.</string>
+    <string name="slash_review_title">Проверить изменения</string>
+    <string name="slash_review_body">Проверь только текущие изменения. Перечисли проблемы по степени влияния с указанием мест в файлах. Отдели факты от вопросов. Не меняй файлы.</string>
+    <string name="slash_fix_title">Разобрать ошибку</string>
+    <string name="slash_fix_body">Определи вероятную причину ошибки ниже, предложи минимальное исправление и шаги проверки. Пока не меняй файлы.</string>
+    <string name="slash_explain_title">Объяснить реализацию</string>
+    <string name="slash_explain_body">Проследи цепочку вызовов от точки входа и на примере объясни изменения состояния и возможные ошибки.</string>
+    <string name="slash_item">%1$s · %2$s</string>
+</resources>

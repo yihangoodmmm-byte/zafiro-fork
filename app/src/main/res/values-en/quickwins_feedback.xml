@@ -1,0 +1,37 @@
+<resources>
+    <string name="quickwin_waiting">Waiting for reply</string>
+    <string name="quickwin_thinking">Thinking</string>
+    <string name="quickwin_output">Responding</string>
+    <string name="quickwin_tool_running">Running a tool</string>
+    <string name="quickwin_elapsed">Turn time: %1$s</string>
+    <string name="quickwin_hours_minutes">%1$d h %2$d min</string>
+    <string name="quickwin_minutes_seconds">%1$d min %2$d s</string>
+    <string name="quickwin_running_action">Running: %1$s</string>
+    <string name="quickwin_generic_action">tool action</string>
+    <string name="quickwin_expand_group">Expand tool group</string>
+    <string name="quickwin_collapse_group">Collapse tool group</string>
+    <plurals name="quickwin_running_count">
+        <item quantity="one">%1$d running</item>
+        <item quantity="other">%1$d running</item>
+    </plurals>
+    <plurals name="quickwin_failed_count">
+        <item quantity="one">%1$d failed</item>
+        <item quantity="other">%1$d failed</item>
+    </plurals>
+    <plurals name="quickwin_denied_count">
+        <item quantity="one">%1$d denied</item>
+        <item quantity="other">%1$d denied</item>
+    </plurals>
+    <plurals name="quickwin_interrupted_count">
+        <item quantity="one">%1$d interrupted</item>
+        <item quantity="other">%1$d interrupted</item>
+    </plurals>
+    <plurals name="quickwin_unknown_count">
+        <item quantity="one">%1$d with unknown result</item>
+        <item quantity="other">%1$d with unknown results</item>
+    </plurals>
+    <plurals name="quickwin_anomaly_count">
+        <item quantity="one">%1$d anomaly</item>
+        <item quantity="other">%1$d anomalies</item>
+    </plurals>
+</resources>

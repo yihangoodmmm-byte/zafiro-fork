@@ -92,17 +92,7 @@ class ApplicationServiceImpl(
 
     override fun handleNavigationIntent(targetConversationId: String?) {
         if (!targetConversationId.isNullOrBlank()) {
-            val isFore = getActivity() != null
-            val shouldSwitch = homeChatActive || !isFore
-            if (shouldSwitch) {
-                Logger.i(TAG, "navigation intent: switching to conversation $targetConversationId")
-                _conversationSwitchRequests.trySend(targetConversationId)
-            } else {
-                Logger.i(
-                    TAG,
-                    "navigation intent: on secondary page, foregrounding without switching"
-                )
-            }
+            _conversationSwitchRequests.trySend(targetConversationId)
         }
     }
 

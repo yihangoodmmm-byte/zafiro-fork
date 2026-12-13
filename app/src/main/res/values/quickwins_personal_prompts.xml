@@ -1,0 +1,8 @@
+<resources>
+    <string name="personal_prompt_new">保存个人模板</string>
+    <string name="personal_prompt_name">短名（1–24 个小写英文字母）</string>
+    <string name="personal_prompt_body">模板正文</string>
+    <string name="personal_prompt_pin">置顶</string>
+    <string name="personal_prompt_save">保存</string>
+    <string name="personal_prompt_pinned">/%1$s · 已置顶</string>
+</resources>

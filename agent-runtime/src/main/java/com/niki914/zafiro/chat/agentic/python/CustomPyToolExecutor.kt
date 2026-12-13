@@ -32,7 +32,7 @@ class CustomPyToolExecutor(
         if (!decision.allowed) {
             return failureJson(
                 tool.name,
-                "COMMAND_BLOCKED",
+                decision.code.takeIf { it == "CONFIRM_DENIED" } ?: "COMMAND_BLOCKED",
                 decision.reason.ifBlank { "Code blocked by execution rule." },
             )
         }

@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="read_copy">コピー</string>
+    <string name="read_edit_prompt">質問を編集</string>
+    <string name="read_regenerate">回答を再生成</string>
+    <string name="read_options">回答のオプション</string>
+    <string name="read_fork">この回答から分岐</string>
+    <string name="read_branch_hint">編集または分岐しても元の会話は残り、新しい会話で続けられます。</string>
+    <string name="read_usage">このターンの使用量</string>
+    <string name="read_prev">前のバージョン</string>
+    <string name="read_next">次のバージョン</string>
+    <string name="read_version">バージョン %1$d / %2$d</string>
+    <string name="read_code">コード</string>
+    <string name="read_copy_code">コードをコピー</string>
+    <string name="read_wrap">行を折り返す</string>
+    <string name="read_collapsed">折りたたみ中</string>
+    <string name="read_expanded">展開中</string>
+    <string name="read_interrupted">中断</string>
+    <string name="read_latest">最新のメッセージへ</string>
+    <string name="read_change_failed">操作を完了できませんでした。会話を確認してやり直してください。</string>
+    <string name="chat_response_token_usage">回答 %1$d · 入力 %2$s · 出力 %3$d · %4$s トークン/秒</string>
+    <string name="chat_response_token_estimated">推定 · %1$s</string>
+    <string name="ui_voice_read">回答を読み上げる</string>
+    <string name="ui_voice_read_stop">読み上げ停止</string>
+    <string name="chat_restore_failed_input">入力欄に戻す</string>
+    <string name="chat_restore_draft_occupied">下書きがあるため上書きしませんでした。</string>
+</resources>

@@ -1,5 +1,6 @@
 package com.niki914.zafiro.app.ui.model.home
 
+import com.niki914.zafiro.api.model.AgentState
 import com.niki914.zafiro.api.model.ResponseTokenUsage
 import com.niki914.zafiro.api.model.ApprovalDecision
 import com.niki914.zafiro.api.model.ApprovalRequest
@@ -15,6 +16,7 @@ import com.niki914.zafiro.app.conversation.ForkKind
 import com.niki914.zafiro.app.conversation.ForkResult
 import com.niki914.zafiro.app.conversation.TurnBranchState
 import com.niki914.zafiro.app.ui.model.SavedConfigSummary
+import com.niki914.zafiro.business.files.WorkspaceAccess
 import com.niki914.zafiro.chat.LlmErrorCode
 import com.niki914.zafiro.chat.agentic.WorkflowPlanReport
 import com.niki914.zafiro.chat.agentic.buildin.StepCheck
@@ -28,6 +30,12 @@ internal interface HomeConversationStore {
     suspend fun setDraftText(value: String)
     suspend fun loadTurnOptions(): ChatTurnOptions = ChatTurnOptions()
     suspend fun saveTurnOptions(options: ChatTurnOptions) {}
+    suspend fun loadWorkspace(key: String): String? = null
+    suspend fun saveWorkspace(key: String, path: String?) {}
+    suspend fun assignDraftWorkspace(key: String, path: String) {
+        saveWorkspace(key, path)
+        saveWorkspace("", null)
+    }
     suspend fun bindConfig(conversationId: String)
     suspend fun updateConfigId(conversationId: String, configId: String)
     suspend fun deleteConversation(id: String)
@@ -50,6 +58,12 @@ internal interface HomeConversationStore {
     suspend fun branchGroupIds(conversationId: String): List<String>
 }
 
+
+data class AttachmentSource(val uri: String, val photo: Boolean, val cameraPath: String? = null)
+
+data class AttachmentImport(val total: Int, val completed: Int = 0)
+
+data class AttachmentFailure(val source: AttachmentSource, val name: String?, val reason: FileAttachReason)
 
 enum class ActionSource { User, Agent }
 
@@ -80,6 +94,7 @@ data class HomeToolStatus(
     val workflowReport: WorkflowPlanReport? = null,
     val stepCheck: StepCheck? = null,
     val isInterrupted: Boolean = false,
+    val statusLabelRes: Int? = null,
 )
 
 sealed interface HomeChatBlock {
@@ -116,7 +131,14 @@ data class HomeChatTurn(
     val responseUsage: List<ResponseTokenUsage> = emptyList(),
     val isCompactedDivider: Boolean = false,
     val isCompacting: Boolean = false,
-)
+) {
+    val hasReplyText: Boolean
+        get() = blocks.any { it is HomeChatBlock.Text && it.text.isNotBlank() }
+
+    /** 复制、朗读、编辑共用同一份正文，不拼入思考过程与工具输出。 */
+    fun replyText(): String = blocks.filterIsInstance<HomeChatBlock.Text>()
+        .filter { it.text.isNotBlank() }.joinToString("\n\n") { it.text }
+}
 
 /**
  * 用户消息附带的图片（落盘路径引用）。
@@ -145,6 +167,7 @@ data class HomeChatFile(
 
 data class HomeChatUiState(
     val input: String = "",
+    val answerOptionsTurn: Long? = null,
     val answerEditTurn: Long? = null,
     val answerEditText: String = "",
     val canContinue: Boolean = false,
@@ -155,6 +178,8 @@ data class HomeChatUiState(
     val turns: List<HomeChatTurn> = emptyList(),
     val isGenerating: Boolean = false,
     val isStopping: Boolean = false,
+    val turnTiming: HomeTurnTiming? = null,
+    val taskStatus: AgentState = AgentState.Idle(),
     val isLoadingConversation: Boolean = false,
     /** 内容发射版本，用于 Compose 贴底触发；不携带事件类型。 */
     val conversationVersion: Int = 0,
@@ -174,6 +199,7 @@ data class HomeChatUiState(
      * [HomeChatIntent.ResolveApproval]，结算后归 null。
      */
     val pendingApproval: ApprovalRequest? = null,
+    val catalogStatus: ModelCatalogStatus = ModelCatalogStatus.Loading,
     val savedConfigs: List<SavedConfigSummary> = emptyList(),
     val globalActiveConfigId: String = "",
     val boundConfigId: String? = null,
@@ -192,6 +218,20 @@ data class HomeChatUiState(
     val contextCompaction: ContextCompaction = ContextCompaction(),
     val turnOptions: ChatTurnOptions = ChatTurnOptions(),
     val isResolvingWorkspace: Boolean = false,
+    val workspacePath: String? = null,
+    val workspaceAccess: WorkspaceAccess? = null,
+    val draftEpoch: Int = 0,
+    val projectMention: ProjectMention? = null,
+    val personalPromptsLoaded: Boolean = false,
+    val personalPrompts: List<PersonalPrompt> = emptyList(),
+    val personalPromptEditor: PersonalPrompt? = null,
+    val slashEdit: SlashEdit? = null,
+    val dismissedSlash: SlashEdit? = null,
+    val attachmentImport: AttachmentImport? = null,
+    val attachmentFailures: List<AttachmentFailure> = emptyList(),
+    val clearedDraftToken: Long? = null,
+    val replyViewportEpoch: Long = 0L,
+    val hasNewReplyBelow: Boolean = false,
 ) {
     val displayConfig: SavedConfigSummary?
         get() = resolveModelSelection(savedConfigs, boundConfigId, globalActiveConfigId, SavedConfigSummary::id)
@@ -199,8 +239,32 @@ data class HomeChatUiState(
     val activeConfigId: String?
         get() = displayConfig?.id
 
-    val canSwitchModel: Boolean
+    internal val modelEntry: ModelEntry
+        get() = modelEntry(catalogStatus, savedConfigs.isNotEmpty(), displayConfig != null)
+
+    internal val composerAction: ComposerAction
+        get() = composerAction(
+            entry = modelEntry,
+            hasPayload = input.isNotBlank() || pendingImages.isNotEmpty() || pendingFiles.isNotEmpty(),
+            generating = isGenerating && (taskStatus as? AgentState.WaitingApproval)?.canStop != false,
+            stopping = isStopping,
+            busy = (taskStatus as? AgentState.WaitingApproval)?.canStop == false || isLoadingConversation || isResolvingWorkspace || attachmentImport != null || attachmentFailures.isNotEmpty(),
+        )
+
+    internal val startContent: StartContent
+        get() = startContent(
+            entry = modelEntry,
+            idle = turns.isEmpty() && canChangeHistory,
+            hasText = input.isNotEmpty(),
+            hasImages = pendingImages.isNotEmpty(),
+            hasFiles = pendingFiles.isNotEmpty(),
+        )
+
+    val canChangeHistory: Boolean
         get() = !isLoadingConversation && !isGenerating && !isStopping
+
+    val canSwitchModel: Boolean
+        get() = canChangeHistory
 }
 
 /**
@@ -208,6 +272,7 @@ data class HomeChatUiState(
  * 新会话不复用任何展开状态。所有会话切换路径（restore/load/new/delete）统一调用。
  */
 fun HomeChatUiState.withClearedTransient() = copy(
+    answerOptionsTurn = null,
     answerEditTurn = null,
     answerEditText = "",
     canContinue = false,
@@ -224,10 +289,30 @@ fun HomeChatUiState.withClearedTransient() = copy(
     contextPreviewVisible = false,
     contextThresholdVisible = false,
     contextCompaction = ContextCompaction(),
+    clearedDraftToken = null,
 )
 
 sealed interface HomeChatIntent {
     data class InputChanged(val value: String) : HomeChatIntent
+    data class EditSlashField(val edit: SlashEdit, val allowPalette: Boolean) : HomeChatIntent
+    data class BrowseMention(val edit: SlashEdit, val directory: String) : HomeChatIntent
+    data class PickMention(val edit: SlashEdit, val path: String) : HomeChatIntent
+    data object OpenPersonalPrompt : HomeChatIntent
+    data object ClosePersonalPrompt : HomeChatIntent
+    data object SavePersonalPrompt : HomeChatIntent
+    data class EditPersonalPrompt(val value: PersonalPrompt) : HomeChatIntent
+    data class ChoosePersonalPrompt(val edit: SlashEdit, val prompt: PersonalPrompt) : HomeChatIntent
+    data class BookmarkTurn(val turnId: Long, val epoch: Int, val conversationId: String?, val title: String) : HomeChatIntent
+    data class QuoteQuestion(val turnId: Long, val epoch: Int, val conversationId: String?) : HomeChatIntent
+    data class QuoteSelection(val text: String, val epoch: Int, val conversationId: String?) : HomeChatIntent
+    data class ChooseSlash(val edit: SlashEdit, val template: SlashTemplate, val body: String) : HomeChatIntent
+    data class DismissSlash(val edit: SlashEdit) : HomeChatIntent
+    data class EditInput(val value: String, val draftEpoch: Int, val conversationId: String?) : HomeChatIntent
+    data class RestoreClearedDraft(val token: Long) : HomeChatIntent
+    data object CheckClearedDraftExpiry : HomeChatIntent
+    data class ReplyViewportChanged(val epoch: Long, val atLatest: Boolean) : HomeChatIntent
+    data class InsertStarter(val text: String) : HomeChatIntent
+    data class AppendRunLog(val text: String, val epoch: Int, val conversationId: String?, val workspace: String) : HomeChatIntent
     data class AppendProjectReference(val value: String) : HomeChatIntent
     data object CompactContext : HomeChatIntent
     data object OpenContextPreview : HomeChatIntent
@@ -236,7 +321,9 @@ sealed interface HomeChatIntent {
     data object CloseContextThreshold : HomeChatIntent
     data class EditContextThreshold(val value: String) : HomeChatIntent
     data object SaveContextThreshold : HomeChatIntent
+    data class PrepareRecoveryDraft(val text: String, val draftEpoch: Int, val conversationId: String?) : HomeChatIntent
     data object ContinueAnswer : HomeChatIntent
+    data class ShowAnswerOptions(val turnId: Long?) : HomeChatIntent
     data class OpenAnswerEdit(val turnId: Long) : HomeChatIntent
     data class ChangeAnswerEdit(val text: String) : HomeChatIntent
     data object CloseAnswerEdit : HomeChatIntent
@@ -245,32 +332,24 @@ sealed interface HomeChatIntent {
     data class RestoreFailedInput(val turnId: Long, val conversationId: String?) : HomeChatIntent
     data object Warmup : HomeChatIntent
 
-    /** 相册选图完成：追加一个待落盘项，实现侧完成后从 draft 读回。失败时该项消失。 */
-    data class ImageAttached(val uri: String) : HomeChatIntent
+    data class ImportAttachments(val sources: List<AttachmentSource>, val draftEpoch: Int) : HomeChatIntent
+    data object RetryAttachments : HomeChatIntent
+    data class RemoveFailedAttachment(val source: AttachmentSource) : HomeChatIntent
     data class ImageRemoved(val id: String) : HomeChatIntent
-
-    /**
-     * 文件 / 文件夹选择完成（SAF 返回的 `content://`）。
-     *
-     * 解析路径、要全局文件访问权都在 VM 侧跑完（可能要跳设置页等用户回来）：
-     * 拿到才把卡片加进草稿，拿不到经 [HomeChatEffect.FileAttachFailed] 回吐 toast。
-     */
-    data class FileAttached(val uri: String) : HomeChatIntent
     data class FileRemoved(val id: String) : HomeChatIntent
+
     data class WorkspaceSelected(val input: String) : HomeChatIntent
     data object ClearWorkspace : HomeChatIntent
+    data object ReauthorizeWorkspace : HomeChatIntent
+    data object RefreshWorkspace : HomeChatIntent
+    data object OpenWorkspaceWorkbench : HomeChatIntent
     data object ToggleWorkflow : HomeChatIntent
     data object ToggleReasoningGuide : HomeChatIntent
     data class SelectReasoningEffort(val effort: ChatReasoningEffort?) : HomeChatIntent
 
-    /**
-     * 相机拍完（uri 是给相机写的 FileProvider 临时文件，path 是它在 cache 里的位置）。
-     * 与 [ImageAttached] 的差别：原图在**我们自己的 cache** 里，ingest 完成后要把它删掉。
-     */
-    data class CameraCaptured(val uri: String, val path: String) : HomeChatIntent
     data object StopGenerating : HomeChatIntent
     data object NewConversation : HomeChatIntent
-    data class LoadConversation(val id: String) : HomeChatIntent
+    data class LoadConversation(val id: String, val exact: Boolean = false) : HomeChatIntent
     data class ClearUnread(val conversationId: String) : HomeChatIntent
     data class DeleteConversation(val id: String) : HomeChatIntent
     data class ToggleActionKey(val key: String, val isExpanded: Boolean) : HomeChatIntent
@@ -283,7 +362,7 @@ sealed interface HomeChatIntent {
     data class RewindAt(val turnId: Long) : HomeChatIntent
 
     /** 前台对话框的裁决回灌；由 [com.niki914.zafiro.api.Approver] 实现侧等待。 */
-    data class ResolveApproval(val decision: ApprovalDecision) : HomeChatIntent
+    data class ResolveApproval(val decision: ApprovalDecision, val request: ApprovalRequest) : HomeChatIntent
 
     data object OpenQuickSwitch : HomeChatIntent
     data object DismissQuickSwitch : HomeChatIntent
@@ -296,17 +375,19 @@ sealed interface HomeChatIntent {
  * 用过即弃的提示走这里，不污染状态。
  */
 sealed interface HomeChatEffect {
-    data class FileAttachFailed(val reason: FileAttachReason) : HomeChatEffect
+    data class OpenWorkspaceWorkbench(val path: String) : HomeChatEffect
     data class WorkspaceFailed(val reason: FileAttachReason) : HomeChatEffect
     data object WorkspaceBusy : HomeChatEffect
     data object TurnOptionsSaveFailed : HomeChatEffect
     data object EmptyInputAttempted : HomeChatEffect
     data object RestoreDraftOccupied : HomeChatEffect
+    data object FocusComposer : HomeChatEffect
+    data object HistoryActionFailed : HomeChatEffect
     data class ContextNotice(val phase: ContextCompaction.Phase) : HomeChatEffect
 }
 
 /**
- * 附件失败的原因，与 `business:files` 的 `FileAttachResult` 一一对应。
+ * 附件导入或工作区绑定失败原因。
  * 定义在这里而不是直接用那个类型：content 包不依赖 `business:api` / `business:files`，
  * 契约类型到 UI 模型的翻译只发生在 mapper 与 ViewModel 里。
  */
@@ -320,3 +401,5 @@ enum class FileAttachReason {
     /** 权限拿到了但路径读不到。 */
     Unreadable,
 }
+
+data class HomeTurnTiming(val startedAt: Long, val finishedAt: Long? = null)

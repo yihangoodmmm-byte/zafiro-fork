@@ -14,6 +14,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import com.niki914.uikit.base.theme.LocalAppearancePrefs
 import com.niki914.uikit.infra.shape.G2CardShape
 
@@ -49,7 +51,7 @@ fun SettingsGroupCard(
                 text = title,
                 style = MaterialTheme.typography.labelLarge,
                 color = titleColor,
-                modifier = Modifier.padding(horizontal = 16.dp),
+                modifier = Modifier.padding(horizontal = 16.dp).semantics { heading() },
             )
             Spacer(modifier = Modifier.height(8.dp))
         }

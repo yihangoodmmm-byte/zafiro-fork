@@ -1,7 +1,16 @@
 package com.niki914.zafiro.app.ui.chat.composable.bubble
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import com.niki914.zafiro.app.R
+import com.niki914.zafiro.app.ui.chat.helper.MiniCopyButton
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -14,29 +23,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.dp
 import com.niki914.uikit.infra.shape.G2FieldShape
 
-/** User 气泡在连续用户消息组内的位置（渲染层分组：组边界 = 相邻 UserBubble 之间存在任何内容，见 userBubblePosition）。 */
-enum class UserBubblePosition {
-    /** 独立单条：右上圆角、右下直角 + 尾巴 */
-    Single,
+/** 连续问题的相接侧使用较小圆角；分组依据见 userBubblePosition。 */
+enum class UserBubblePosition { Single, GroupFirst, GroupMid, GroupLast }
 
-    /** 组首：右上圆角、右下直角 */
-    GroupFirst,
-
-    /** 组中：右上、右下均直角 */
-    GroupMid,
-
-    /** 组末：右上、右下均直角 + 尾巴 */
-    GroupLast,
-}
-
-/** 接缝侧小圆角（组内 User 气泡相接角与尾巴底角共用）。 */
-private val UserBubbleInnerCorner = 2.dp
-
-/** User 气泡普通角半径（与 UserMessageBubble 的 G2FieldShape 角一致）。 */
-internal val UserBubbleCornerRadius = 16.dp
+internal val UserBubbleCornerRadius = 21.dp
 
 @Composable
 fun UserMessageBubble(
@@ -44,58 +38,41 @@ fun UserMessageBubble(
     modifier: Modifier = Modifier,
     position: UserBubblePosition = UserBubblePosition.Single,
 ) {
-    val colorScheme = MaterialTheme.colorScheme
-    val bubbleBg = colorScheme.secondaryContainer
-    // 接缝侧（右）小圆角与命令工具结果体分割侧一致（2dp）；带尾巴的角保持直角
-    val bubbleShape = when (position) {
-        UserBubblePosition.Single -> G2FieldShape(
-            topStart = 16.dp,
-            topEnd = 16.dp,
-            bottomEnd = 6.dp,
-            bottomStart = 16.dp,
-        )
-
-        UserBubblePosition.GroupFirst -> G2FieldShape(
-            topStart = 16.dp,
-            topEnd = 16.dp,
-            bottomEnd = UserBubbleInnerCorner,
-            bottomStart = 16.dp,
-        )
-
-        UserBubblePosition.GroupMid -> G2FieldShape(
-            topStart = 16.dp,
-            topEnd = UserBubbleInnerCorner,
-            bottomEnd = UserBubbleInnerCorner,
-            bottomStart = 16.dp,
-        )
-
-        UserBubblePosition.GroupLast -> G2FieldShape(
-            topStart = 16.dp,
-            topEnd = UserBubbleInnerCorner,
-            bottomEnd = 6.dp,
-            bottomStart = 16.dp,
-        )
-    }
+    var expanded by remember(text) { mutableStateOf(false) }
+    val hidden = (text.lineSequence().count() - 8).coerceAtLeast(0)
+    val colors = MaterialTheme.colorScheme
+    val joinAbove = position == UserBubblePosition.GroupMid || position == UserBubblePosition.GroupLast
+    val joinBelow = position == UserBubblePosition.GroupMid || position == UserBubblePosition.GroupFirst
+    val bubbleShape = G2FieldShape(
+        topStart = UserBubbleCornerRadius,
+        topEnd = if (joinAbove) 6.dp else UserBubbleCornerRadius,
+        bottomEnd = if (joinBelow) 6.dp else 12.dp,
+        bottomStart = UserBubbleCornerRadius,
+    )
 
     BoxWithConstraints(
         modifier = modifier.fillMaxWidth(),
         contentAlignment = Alignment.CenterEnd,
     ) {
-        Box(
+        Column(
             modifier = Modifier
-                .widthIn(max = maxWidth * 0.82f)
+                .widthIn(max = minOf(maxWidth * 0.86f, 520.dp))
                 .clip(bubbleShape)
-                .background(bubbleBg, bubbleShape)
-                .padding(horizontal = 18.dp, vertical = 12.dp),
-            contentAlignment = Alignment.CenterEnd,
+                .background(colors.primaryContainer)
+                .padding(horizontal = 16.dp, vertical = 11.dp),
+            horizontalAlignment = Alignment.End,
         ) {
             SelectionContainer {
                 Text(
-                    text = text,
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = colorScheme.onSurface,
+                    text = if (!expanded && hidden > 0) text.lineSequence().take(8).joinToString("\n") else text,
+                    style = MaterialTheme.typography.bodyLarge.copy(letterSpacing = 0.sp),
+                    color = colors.onPrimaryContainer,
                     textAlign = TextAlign.Start,
                 )
+            }
+            if (hidden > 0) MiniCopyButton(text = text)
+            if (hidden > 0) TextButton(onClick = { expanded = !expanded }) {
+                Text(if (expanded) stringResource(R.string.qw_collapse) else pluralStringResource(R.plurals.qw_more_lines, hidden, hidden))
             }
         }
     }

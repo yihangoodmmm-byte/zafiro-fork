@@ -1,0 +1,12 @@
+<resources>
+    <string name="mention_folder">專案目錄：%1$s</string>
+    <string name="mention_up">上一層</string>
+    <string name="mention_directory">目錄：%1$s</string>
+    <string name="mention_bind">請先選擇專案</string>
+    <string name="mention_missing">檔案已消失或無法使用</string>
+    <string name="mention_unavailable">無法存取專案目錄，請檢查專案授權</string>
+    <string name="mention_loading">正在載入目錄…</string>
+    <string name="mention_empty">目錄為空</string>
+    <string name="mention_no_match">目前目錄沒有符合項目</string>
+    <string name="mention_more">還有更多，請繼續篩選</string>
+</resources>

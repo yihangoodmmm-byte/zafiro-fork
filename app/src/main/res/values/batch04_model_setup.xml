@@ -1,0 +1,10 @@
+<resources>
+    <string name="setup_search">搜索供应商或地址</string>
+    <string name="setup_no_provider">没有匹配的供应商</string>
+    <string name="setup_retry">重新检查</string>
+    <string name="setup_manual">手动填写模型</string>
+    <string name="setup_edit_key">修改 API 密钥</string>
+    <string name="setup_check">检查连接并查找模型</string>
+    <string name="setup_first_message">配置已保存。进入首页，发送一条消息验证模型是否能回答。</string>
+    <string name="setup_invalid_endpoint">请输入有效的 HTTP 或 HTTPS 地址。</string>
+</resources>

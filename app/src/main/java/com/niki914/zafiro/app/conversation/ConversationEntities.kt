@@ -59,6 +59,8 @@ data class ConversationEntity(
     val forkTurn: Int? = null,
     @ColumnInfo(name = "trashed_at")
     val trashedAt: Long? = null,
+    @ColumnInfo(name = "last_run_outcome")
+    val lastRunOutcome: String? = null,
 )
 
 /**
@@ -109,6 +111,8 @@ data class ConversationSummary(
     val parentId: String? = null,
     /** 分叉发生在源会话的哪一个 Turn 下标；自身为根时为 null。 */
     val forkTurn: Int? = null,
+    /** 列表投影附带版本标识；单条读取时只包含自身，不新增 Room 列。 */
+    val versionIds: Set<String> = setOf(id),
 )
 
 /**
@@ -126,4 +130,5 @@ data class ConversationRecord(
     val snapshot: SessionSnapshot,
     /** 绑定的 LLM 配置 id。空串表示未绑定（跟随全局活跃配置）。 */
     val configId: String = "",
+    val lastRunOutcome: String? = null,
 )

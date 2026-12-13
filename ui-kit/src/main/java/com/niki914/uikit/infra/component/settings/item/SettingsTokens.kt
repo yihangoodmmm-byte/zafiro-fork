@@ -39,7 +39,7 @@ object SettingsTokens {
     /** 状态预览 (Preview) 占有效内容显示宽度的最大比例，严格禁止侵蚀标题空间 */
     const val MaxPreviewWidthRatio: Float = 0.20f
     const val MaxTitleLines: Int = 2
-    const val MaxSummaryLines: Int = 2
+    const val MaxSummaryLines: Int = 4
     const val MaxTotalLines: Int = 4
 
     // ── 图标与操作靶心标准尺寸 ──

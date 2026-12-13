@@ -1,0 +1,16 @@
+<resources>
+    <string name="qw_find">会話内を検索</string>
+    <string name="qw_no_matches">一致するターンがありません</string>
+    <string name="qw_collapse">折りたたむ</string>
+    <string name="qw_share">回答を共有</string>
+    <string name="qw_share_file">長い回答はテキストファイルで共有します</string>
+    <string name="qw_share_error">回答を共有できませんでした</string>
+    <string name="qw_version">バージョン %1$d</string>
+    <string name="qw_version_current">バージョン %1$d（現在）</string>
+    <plurals name="qw_more_lines">
+        <item quantity="other">残り %1$d 行</item>
+    </plurals>
+    <plurals name="qw_thinking_chars">
+        <item quantity="other">%1$d 文字</item>
+    </plurals>
+</resources>

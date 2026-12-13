@@ -42,25 +42,25 @@ fun GeneralSettingsContent(
     }
 
     val spec = SettingsPageSpec(
-        description = null,
+        description = stringResource(R.string.batch07_general_defaults),
         sections = listOf(
             // 分组 1：悬浮与通知
             SettingsSectionSpec(
                 title = stringResource(R.string.ui_settings_general_group_floating_notification),
                 layout = SettingsSectionLayout.GroupedCard,
-                rows = listOf(
+                rows = listOfNotNull(
                     SettingsRowSpec.Toggle(
                         id = FLOATING_BALL_ROW_ID,
                         title = stringResource(R.string.ui_settings_general_floating_ball),
                         summary = stringResource(R.string.ui_settings_general_floating_ball_summary),
                         checked = uiState.floatingBallEnabled,
                     ),
-                    SettingsRowSpec.Toggle(
+                    if (uiState.floatingBallEnabled) SettingsRowSpec.Toggle(
                         id = FLOATING_BALL_AUTO_EXPAND_ROW_ID,
                         title = stringResource(R.string.ui_settings_general_floating_ball_auto_expand),
                         summary = stringResource(R.string.ui_settings_general_floating_ball_auto_expand_summary),
                         checked = uiState.floatingBallAutoExpand,
-                    ),
+                    ) else null,
                     SettingsRowSpec.Toggle(
                         id = RESIDENT_NOTIFICATION_ROW_ID,
                         title = stringResource(R.string.ui_settings_general_resident_notification),
@@ -83,6 +83,7 @@ fun GeneralSettingsContent(
                     SettingsRowSpec.Toggle(
                         id = LOAD_LAST_ROW_ID,
                         title = stringResource(R.string.ui_settings_general_load_last_conversation),
+                        summary = stringResource(R.string.batch07_restore_summary),
                         checked = uiState.loadLastConversation,
                     ),
                     SettingsRowSpec.Toggle(

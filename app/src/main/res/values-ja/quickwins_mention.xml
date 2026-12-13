@@ -1,0 +1,12 @@
+<resources>
+    <string name="mention_folder">プロジェクトフォルダ：%1$s</string>
+    <string name="mention_up">親フォルダ</string>
+    <string name="mention_directory">フォルダ：%1$s</string>
+    <string name="mention_bind">先にプロジェクトを選択してください</string>
+    <string name="mention_missing">ファイルが見つからないか利用できません</string>
+    <string name="mention_unavailable">フォルダを開けません。プロジェクトの権限を確認してください。</string>
+    <string name="mention_loading">フォルダを読み込み中…</string>
+    <string name="mention_empty">フォルダは空です</string>
+    <string name="mention_no_match">このフォルダに一致する項目がありません</string>
+    <string name="mention_more">ほかにも候補があります。入力して絞り込んでください。</string>
+</resources>

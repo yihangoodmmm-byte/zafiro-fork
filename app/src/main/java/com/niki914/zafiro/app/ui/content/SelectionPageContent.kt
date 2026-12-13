@@ -3,13 +3,19 @@ package com.niki914.zafiro.app.ui.content
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -19,6 +25,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.niki914.uikit.base.LocalAppDarkTheme
+import com.niki914.uikit.infra.component.LiquidTextField
 import com.niki914.uikit.infra.component.SettingsGroupCard
 import com.niki914.uikit.infra.component.SettingsItemDivider
 import com.niki914.uikit.infra.component.SettingsListItem
@@ -43,6 +50,7 @@ data class SelectionOption(
     val lightIconColor: Color? = null,
     /** 选中态：trailing 渲染对勾，不渲染 chevron。 */
     val selected: Boolean = false,
+    val searchTerms: String = "",
     val onClick: () -> Unit,
 )
 
@@ -138,10 +146,33 @@ internal fun SelectionGroupCard(
 @Composable
 fun SelectionPageContent(
     options: List<SelectionOption>,
+    customId: String,
 ) {
+    var query by rememberSaveable { mutableStateOf("") }
+    val term = query.trim()
+    val matches = options.filter {
+        it.id != customId && (it.title.contains(term, true) || it.id.contains(term, true) ||
+            it.searchTerms.contains(term, true))
+    }
     SettingsListPageContent(
         description = stringResource(R.string.ui_onboard_provider_pick_description),
     ) {
-        SelectionGroupCard(options = options, isDarkTheme = LocalAppDarkTheme.current)
+        LiquidTextField(
+            value = query,
+            onValueChange = { query = it },
+            placeholder = stringResource(R.string.setup_search),
+            singleLine = true,
+            maxLines = 1,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        val custom = options.firstOrNull { it.id == customId }
+        if (custom != null) {
+            SelectionGroupCard(listOf(custom), LocalAppDarkTheme.current)
+        }
+        if (matches.isEmpty()) {
+            Text(stringResource(R.string.setup_no_provider))
+        } else {
+            SelectionGroupCard(matches, LocalAppDarkTheme.current)
+        }
     }
 }

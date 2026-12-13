@@ -1,5 +1,9 @@
 package com.niki914.zafiro.chat.agentic.accessibility
 
+import kotlin.coroutines.AbstractCoroutineContextElement
+import kotlin.coroutines.CoroutineContext
+import kotlin.coroutines.coroutineContext
+
 import android.accessibilityservice.AccessibilityService
 import android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK
 import android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_HOME
@@ -15,6 +19,7 @@ import android.view.accessibility.AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD
 import android.view.accessibility.AccessibilityNodeInfo.ACTION_SCROLL_FORWARD
 import android.view.accessibility.AccessibilityNodeInfo.ACTION_SET_TEXT
 import com.niki914.xposed.api.util.ContextProvider
+import com.niki914.zafiro.chat.agentic.currentAgentControl
 import com.niki914.zafiro.api.AgentControl
 import com.niki914.zafiro.api.model.ApprovalDecision
 import com.niki914.zafiro.api.model.ApprovalRequest
@@ -259,17 +264,12 @@ object AccessibilityController {
         val needsAccess = permissions.status(Permission.ACCESSIBILITY) != PermissionState.GRANTED
         val needsOverlay = permissions.status(Permission.OVERLAY) != PermissionState.GRANTED
         if (needsAccess || needsOverlay) {
-            val agentControl = runCatchingCancellable { requireService<AgentControl>() }.getOrNull()
-            val decision = agentControl?.decideApproval(ApprovalRequest.ScreenControlConsent)
-                ?: ApprovalDecision.Deny
+            val agentControl = currentAgentControl()
+                ?: runCatchingCancellable { requireService<AgentControl>() }.getOrNull()
+            val call = coroutineContext[ScreenApprovalCall]?.request ?: ApprovalRequest.ScreenControlConsent()
+            val decision = agentControl?.decideApproval(call) ?: ApprovalDecision.Abstain
             if (decision != ApprovalDecision.Allow) {
-                return Result.failure(
-                    RuntimeException(
-                        "User declined screen-control consent (accessibility + overlay). " +
-                                "Tell the user these permissions are required for screen control; " +
-                                "they can retry or grant them manually in Settings."
-                    )
-                )
+                return Result.failure(ScreenApprovalDeclined())
             }
         }
 
@@ -695,7 +695,8 @@ object AccessibilityController {
     ): BuiltinToolResult {
         ensureService().getOrElse { e ->
             return BuiltinToolResult.failure(
-                "SERVICE_UNAVAILABLE", e.message ?: "Service unavailable"
+                if (e is ScreenApprovalDeclined) "CONFIRM_DENIED" else "SERVICE_UNAVAILABLE",
+                e.message ?: "Service unavailable"
             )
         }
 
@@ -873,7 +874,8 @@ object AccessibilityController {
     ): BuiltinToolResult {
         ensureService().getOrElse { e ->
             return BuiltinToolResult.failure(
-                "SERVICE_UNAVAILABLE", e.message ?: "Service unavailable"
+                if (e is ScreenApprovalDeclined) "CONFIRM_DENIED" else "SERVICE_UNAVAILABLE",
+                e.message ?: "Service unavailable"
             )
         }
 
@@ -895,7 +897,8 @@ object AccessibilityController {
     suspend fun executeShellTap(x: Int, y: Int): BuiltinToolResult {
         ensureService().getOrElse { e ->
             return BuiltinToolResult.failure(
-                "SERVICE_UNAVAILABLE", e.message ?: "Service unavailable"
+                if (e is ScreenApprovalDeclined) "CONFIRM_DENIED" else "SERVICE_UNAVAILABLE",
+                e.message ?: "Service unavailable"
             )
         }
         val result = runShellCommand("input tap $x $y")
@@ -919,7 +922,8 @@ object AccessibilityController {
     suspend fun executeShellLongClick(x: Int, y: Int): BuiltinToolResult {
         ensureService().getOrElse { e ->
             return BuiltinToolResult.failure(
-                "SERVICE_UNAVAILABLE", e.message ?: "Service unavailable"
+                if (e is ScreenApprovalDeclined) "CONFIRM_DENIED" else "SERVICE_UNAVAILABLE",
+                e.message ?: "Service unavailable"
             )
         }
         val result = runShellCommand("input swipe $x $y $x $y 1500")
@@ -949,7 +953,8 @@ object AccessibilityController {
     ): BuiltinToolResult {
         ensureService().getOrElse { e ->
             return BuiltinToolResult.failure(
-                "SERVICE_UNAVAILABLE", e.message ?: "Service unavailable"
+                if (e is ScreenApprovalDeclined) "CONFIRM_DENIED" else "SERVICE_UNAVAILABLE",
+                e.message ?: "Service unavailable"
             )
         }
         val result = runShellCommand("input swipe $startX $startY $endX $endY $duration")
@@ -982,7 +987,8 @@ object AccessibilityController {
     suspend fun executeKeyEvent(keyCode: Int): BuiltinToolResult {
         ensureService().getOrElse { e ->
             return BuiltinToolResult.failure(
-                "SERVICE_UNAVAILABLE", e.message ?: "Service unavailable"
+                if (e is ScreenApprovalDeclined) "CONFIRM_DENIED" else "SERVICE_UNAVAILABLE",
+                e.message ?: "Service unavailable"
             )
         }
         val actionId = when (keyCode) {
@@ -1082,3 +1088,11 @@ object AccessibilityController {
         }
     }
 }
+
+
+internal class ScreenApprovalCall(val request: ApprovalRequest.ScreenControlConsent) :
+    AbstractCoroutineContextElement(Key) {
+    companion object Key : CoroutineContext.Key<ScreenApprovalCall>
+}
+
+internal class ScreenApprovalDeclined : RuntimeException("Screen-control permission was not granted. The operation was not executed.")

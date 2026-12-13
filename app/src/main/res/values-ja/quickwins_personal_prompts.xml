@@ -1,0 +1,8 @@
+<resources>
+    <string name="personal_prompt_new">個人テンプレートを保存</string>
+    <string name="personal_prompt_name">短い名前（半角小文字 a–z、1〜24 文字）</string>
+    <string name="personal_prompt_body">テンプレート本文</string>
+    <string name="personal_prompt_pin">固定する</string>
+    <string name="personal_prompt_save">保存</string>
+    <string name="personal_prompt_pinned">/%1$s · 固定済み</string>
+</resources>

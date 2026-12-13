@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="start_title">今天想做些什麼？</string>
+    <string name="start_photos">選取照片</string>
+    <string name="start_files">加入檔案</string>
+    <string name="start_plan">擬定計畫</string>
+    <string name="start_plan_prompt">請幫我擬定可執行的計畫，目標是：</string>
+    <string name="start_attached">想瞭解附件中的什麼？</string>
+    <string name="start_summarize">整理重點</string>
+    <string name="start_photo_prompt">請概述圖片內容，列出重要資訊，並標明看不清楚的部分。</string>
+    <string name="start_files_prompt">請概述附件內容，列出重點和待辦事項。</string>
+    <string name="start_draft">有一則尚未傳送的訊息</string>
+    <string name="start_resume">繼續編輯</string>
+    <string name="start_setup">先設定一個模型</string>
+    <string name="start_choose">為這次對話選擇模型</string>
+    <string name="start_loading">正在讀取模型…</string>
+    <string name="start_load_failed">無法讀取模型設定</string>
+    <string name="start_retry">重新讀取</string>
+    <string name="start_placeholder">輸入訊息</string>
+    <string name="start_picker_missing">沒有可用的檔案選擇器。</string>
+    <string name="start_camera_missing">無法開啟相機，請從相簿選擇照片。</string>
+    <string name="chat_composer_setup_model">設定模型</string>
+    <string name="chat_composer_stopping">正在停止…</string>
+    <string name="chat_composer_working">正在處理…</string>
+    <string name="chat_context_title">上下文</string>
+    <string name="chat_context_token_count">%1$d 個權杖</string>
+    <string name="ui_drawer_open">開啟導覽</string>
+    <string name="ui_voice_input">語音輸入</string>
+    <string name="ui_voice_local_input">裝置端語音輸入</string>
+</resources>

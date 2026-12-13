@@ -4,6 +4,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -16,35 +17,34 @@ import com.niki914.uikit.infra.component.settings.SettingsSectionLayout
 import com.niki914.uikit.infra.component.settings.SettingsSectionSpec
 import com.niki914.uikit.infra.component.settings.SettingsSpecPageContent
 import com.niki914.uikit.infra.nav.pageViewModel
-import com.niki914.zafiro.app.ui.model.SettingsUiState
+import com.niki914.zafiro.app.ui.model.SettingsSectionUiState
 import com.niki914.zafiro.app.ui.model.SettingsViewModel
 import com.niki914.zafiro.app.ui.model.buildSettingsUiState
 import com.niki914.zafiro.app.ui.nav.ZafiroSettingsGroup
 
 @Composable
 fun SettingsHomePageContent(
+    advanced: Boolean = false,
     onOpenGroup: (ZafiroSettingsGroup) -> Unit,
 ) {
     val viewModel = pageViewModel<SettingsViewModel>()
     val uiState by viewModel.uiStateFlow.collectAsState()
 
     SettingsHomePageContentBody(
-        uiState = uiState,
+        sections = if (advanced) uiState.advancedSections else uiState.sections,
         onOpenGroup = onOpenGroup,
     )
 }
 
 @Composable
 private fun SettingsHomePageContentBody(
-    uiState: SettingsUiState,
+    sections: List<SettingsSectionUiState>,
     onOpenGroup: (ZafiroSettingsGroup) -> Unit,
 ) {
-    val groupsById = uiState.sections
-        .flatMap { it.groups }
-        .associateBy { it.name }
+    val groupsById = remember(sections) { sections.flatMap { it.groups }.associateBy { it.name } }
 
     SettingsSpecPageContent(
-        spec = settingsHomePageSpec(uiState),
+        spec = settingsHomePageSpec(sections),
         onAction = { action ->
             when (action) {
                 is SettingsRowAction.Navigate -> groupsById[action.id]?.let(onOpenGroup)
@@ -56,10 +56,10 @@ private fun SettingsHomePageContentBody(
 
 @Composable
 private fun settingsHomePageSpec(
-    uiState: SettingsUiState,
+    sections: List<SettingsSectionUiState>,
 ): SettingsPageSpec {
     return SettingsPageSpec(
-        sections = uiState.sections.map { section ->
+        sections = sections.map { section ->
             SettingsSectionSpec(
                 title = stringResource(section.titleRes),
                 layout = SettingsSectionLayout.GroupedCard,
@@ -82,7 +82,7 @@ private fun SettingsHomePageContentPreview() {
         Surface {
             ProvideLiquidScreenContentForPreview(topPadding = 0.dp) {
                 SettingsHomePageContentBody(
-                    uiState = buildSettingsUiState(hiddenGroups = emptySet()),
+                    sections = buildSettingsUiState().sections,
                     onOpenGroup = {},
                 )
             }

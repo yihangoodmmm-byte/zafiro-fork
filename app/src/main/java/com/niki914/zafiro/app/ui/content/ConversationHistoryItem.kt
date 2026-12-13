@@ -1,27 +1,22 @@
 package com.niki914.zafiro.app.ui.content
 
 import android.text.format.DateUtils
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.CallSplit
 import androidx.compose.material.icons.automirrored.filled.Undo
-import androidx.compose.material.icons.filled.PushPin
-import androidx.compose.material.icons.rounded.Notifications
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.MoreHoriz
+import androidx.compose.material.icons.outlined.RadioButtonUnchecked
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -33,14 +28,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.niki914.uikit.infra.component.SettingsItemSurface
 import com.niki914.uikit.infra.shape.G2CardShape
 import com.niki914.zafiro.app.R
@@ -48,15 +43,15 @@ import com.niki914.zafiro.app.conversation.ConversationFormatter
 import com.niki914.zafiro.app.conversation.ConversationOriginKind
 import com.niki914.zafiro.app.conversation.ConversationSummary
 import com.niki914.zafiro.app.ui.model.conversation.ConversationRunState
+import com.niki914.zafiro.app.ui.model.conversation.conversationLibrary
 import com.niki914.zafiro.repo.PinnedConversation
 import java.util.Calendar
 
 @Composable
 internal fun ConversationHistoryItem(
     conversation: ConversationSummary,
-    isPinned: Boolean,
-    inPinnedSection: Boolean,
-    initialPulsed: Boolean,
+    active: Boolean,
+    selecting: Boolean,
     currentTimeMillis: Long,
     selected: Boolean,
     runState: ConversationRunState,
@@ -69,14 +64,7 @@ internal fun ConversationHistoryItem(
         ConversationFormatter.parseDisplayTitle(conversation.title)
     }
     val displayTitle = parsedTitle.cleanTitle.ifBlank { untitledConversation }
-    // 置顶段独占样式：高亮底色 + 隐去派生前缀图标，右上角只留时间；
-    // 时间桶里的同一会话照旧普通样式，另用图钉标识它是置顶项。
-    // 派生前缀图标只服务 Fork / Rewind：重新生成由分支翻页器表达，不是图标。
-    val originKind = parsedTitle.originKind
-        ?.takeIf { it != ConversationOriginKind.Regenerate }
-    val originIcon =
-        if (inPinnedSection) null else originKind?.let { originKindToIcon(it) }
-    val showPinBadge = isPinned && !inPinnedSection
+    val originIcon = parsedTitle.originKind?.let(::originKindToIcon)
     val relativeTime = formatRelativeTime(conversation.updatedAt, currentTimeMillis)
 
     var previousRunState by remember { mutableStateOf(runState) }
@@ -90,148 +78,92 @@ internal fun ConversationHistoryItem(
         previousRunState = runState
     }
 
-    val pulseKey = remember(initialPulsed, transitionPulseKey) {
-        transitionPulseKey ?: if (initialPulsed) "initial_${conversation.id}" else null
+    val colors = MaterialTheme.colorScheme
+    val status = when (runState) {
+        ConversationRunState.WaitingApproval -> stringResource(R.string.library_approval)
+        ConversationRunState.Running -> stringResource(R.string.ui_tool_status_running)
+        ConversationRunState.UnreadCompleted -> stringResource(R.string.ui_history_search_unread)
+        ConversationRunState.Idle -> null
     }
-
+    val versionLabel = if (conversation.versionIds.size > 1) {
+        stringResource(R.string.library_versions, conversation.versionIds.size)
+    } else null
+    val activeLabel = if (active) stringResource(R.string.library_current) else null
+    val subtitle = listOfNotNull(activeLabel, status, versionLabel, relativeTime.takeIf { it.isNotBlank() })
+        .joinToString(" · ")
     val cardShape = remember { G2CardShape(20.dp) }
-    // 选中态 = 描边 + 0.98 微缩，与 bukit 的 item 多选同构；置顶段的底色不动，靠描边区分选中。
-    val selectionProgress by animateFloatAsState(
-        targetValue = if (selected) 1f else 0f,
-        animationSpec = tween(durationMillis = 250),
-        label = "conversationItemSelection",
-    )
-    val selectionScale by animateFloatAsState(
-        targetValue = if (selected) 0.98f else 1f,
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioMediumBouncy,
-            stiffness = Spring.StiffnessLow,
-        ),
-        label = "conversationItemSelectionScale",
-        visibilityThreshold = 0.0001f,
-    )
-    val pinnedBackground = if (inPinnedSection) {
-        Modifier.background(MaterialTheme.colorScheme.secondaryContainer, cardShape)
-    } else {
-        Modifier
-    }
-    val selectionBorder = if (selectionProgress > 0f) {
-        Modifier.border(
-            width = 2.dp * selectionProgress,
-            color = MaterialTheme.colorScheme.primary,
-            shape = cardShape,
-        )
-    } else {
-        Modifier
-    }
-
-    // 描边与底色都画在行外层：SettingsItemSurface 内部自带按压底色，边框放在它外层才不会被盖。
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .graphicsLayer {
-                scaleX = selectionScale
-                scaleY = selectionScale
-            }
-            .clip(cardShape)
-            .then(pinnedBackground)
-            .then(selectionBorder),
+    val selectionLabel = stringResource(if (selected) R.string.library_selected else R.string.library_not_selected)
+    Row(
+        modifier = modifier.fillMaxWidth().clip(cardShape)
+            .background(when {
+                selected -> colors.primaryContainer.copy(alpha = 0.6f)
+                active -> colors.surfaceContainerHigh
+                else -> colors.surface
+            }),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         SettingsItemSurface(
             onClick = onClick,
             onLongClick = onLongClick,
             shape = cardShape,
-            highlightPulseKey = pulseKey,
+            highlightPulseKey = transitionPulseKey,
             highlightPulseDurationMillis = 500,
-            minHeight = 0.dp,
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
-            modifier = Modifier.fillMaxWidth(),
+            minHeight = 60.dp,
+            contentPadding = PaddingValues(start = 12.dp, end = 4.dp, top = 10.dp, bottom = 10.dp),
+            modifier = Modifier.weight(1f).semantics {
+                if (selecting) stateDescription = selectionLabel
+            },
         ) {
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        text = displayTitle,
-                        style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium),
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f, fill = false),
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (selecting) {
+                    Icon(
+                        if (selected) Icons.Default.CheckCircle else Icons.Outlined.RadioButtonUnchecked,
+                        contentDescription = null,
+                        tint = if (selected) colors.primary else colors.onSurfaceVariant,
+                        modifier = Modifier.size(22.dp),
                     )
-                    val timeColor = MaterialTheme.colorScheme.tertiary
-                    val showRunIndicator = runState != ConversationRunState.Idle
-                    if (showRunIndicator || originIcon != null || showPinBadge || relativeTime.isNotBlank()) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.padding(start = 8.dp),
-                        ) {
-                            if (runState == ConversationRunState.Running) {
-                                CircularProgressIndicator(
-                                    modifier = Modifier
-                                        .padding(end = 4.dp)
-                                        .size(11.dp),
-                                    strokeWidth = 1.2.dp,
-                                    color = MaterialTheme.colorScheme.primary,
-                                )
-                            } else if (runState == ConversationRunState.WaitingApproval || runState == ConversationRunState.UnreadCompleted) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Notifications,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier
-                                        .padding(end = 4.dp)
-                                        .size(13.dp),
-                                )
-                            }
-                            if (originIcon != null) {
-                                Icon(
-                                    imageVector = originIcon,
-                                    contentDescription = null,
-                                    tint = timeColor,
-                                    modifier = Modifier
-                                        .padding(end = 4.dp)
-                                        .size(13.dp),
-                                )
-                            }
-                            // 时间桶里的置顶标识：与派生前缀图标、时间同色同大小
-                            if (showPinBadge) {
-                                Icon(
-                                    imageVector = Icons.Default.PushPin,
-                                    contentDescription = null,
-                                    tint = timeColor,
-                                    modifier = Modifier
-                                        .padding(end = 4.dp)
-                                        .size(13.dp),
-                                )
-                            }
-                            if (relativeTime.isNotBlank()) {
-                                Text(
-                                    text = relativeTime,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = timeColor,
-                                    maxLines = 1,
-                                )
-                            }
+                }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        if (runState == ConversationRunState.Running) {
+                            CircularProgressIndicator(Modifier.size(14.dp), strokeWidth = 1.5.dp)
                         }
+                        if (originIcon != null) Icon(originIcon, null, Modifier.size(15.dp), tint = colors.onSurfaceVariant)
+                        Text(
+                            text = displayTitle,
+                            style = MaterialTheme.typography.bodyLarge,
+                            fontWeight = if (active || status != null) FontWeight.SemiBold else FontWeight.Medium,
+                            color = colors.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    if (conversation.lastMessagePreview.isNotBlank()) {
+                        Text(
+                            text = conversation.lastMessagePreview,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = colors.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    if (subtitle.isNotBlank()) {
+                        Text(
+                            text = subtitle,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = if (active || status != null) colors.primary else colors.onSurfaceVariant,
+                        )
                     }
                 }
-
-                if (conversation.lastMessagePreview.isNotBlank()) {
-                    Text(
-                        text = conversation.lastMessagePreview,
-                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.5.sp),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
+            }
+        }
+        if (!selecting) {
+            IconButton(onClick = onLongClick, modifier = Modifier.size(48.dp)) {
+                Icon(
+                    Icons.Default.MoreHoriz,
+                    stringResource(R.string.library_options, displayTitle),
+                    tint = colors.onSurfaceVariant,
+                )
             }
         }
     }
@@ -318,17 +250,8 @@ internal fun groupByTimeline(
 ): List<TimelineSection> {
     if (conversations.isEmpty()) return emptyList()
     val now = Calendar.getInstance()
-    // 置顶段：按 max(置顶时刻, 最后交互时刻) 倒序 —— 越晚置顶、或置顶后又有新消息的越靠前。
-    val pinnedAtById = pinnedConversations.associate { it.id to it.pinnedAt }
-    val pinned = conversations
-        .mapNotNull { conversation ->
-            pinnedAtById[conversation.id]?.let { pinnedAt ->
-                conversation to maxOf(pinnedAt, conversation.updatedAt)
-            }
-        }
-        .sortedByDescending { it.second }
-        .map { it.first }
-    val timeSections = conversations
+    val library = conversationLibrary(conversations, pinnedConversations)
+    val timeSections = library.recent
         .groupBy { bucketOf(it.updatedAt, now) }
         .let { byBucket ->
             TimelineBucket.entries.mapNotNull { bucket ->
@@ -336,7 +259,7 @@ internal fun groupByTimeline(
             }
         }
     return buildList {
-        add(TimelineSection(TimelineBucket.Pinned, pinned))
+        if (library.pinned.isNotEmpty()) add(TimelineSection(TimelineBucket.Pinned, library.pinned))
         addAll(timeSections)
     }
 }

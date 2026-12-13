@@ -40,7 +40,7 @@ class ResidentNotificationBuilderTest {
             ResidentNotificationBuilder.resolveTitleResId(AgentState.Idle())
         )
         assertEquals(
-            R.string.agent_resident_title_idle,
+            R.string.batch06_completed,
             ResidentNotificationBuilder.resolveTitleResId(
                 AgentState.Idle(lastOutcome = TurnOutcome.Completed, lastText = "done"),
             ),
@@ -52,7 +52,7 @@ class ResidentNotificationBuilderTest {
             ),
         )
         assertEquals(
-            R.string.agent_resident_title_interrupted,
+            R.string.batch06_interrupted,
             ResidentNotificationBuilder.resolveTitleResId(
                 AgentState.Idle(lastOutcome = TurnOutcome.Interrupted, lastText = "half"),
             ),
@@ -168,7 +168,7 @@ class ResidentNotificationBuilderTest {
         assertEquals(
             context.getString(R.string.screen_control_consent_title),
             ResidentNotificationBuilder.resolveBody(
-                AgentState.WaitingApproval(ApprovalRequest.ScreenControlConsent),
+                AgentState.WaitingApproval(ApprovalRequest.ScreenControlConsent()),
                 context,
             ),
         )

@@ -1,0 +1,3 @@
+<resources>
+    <string name="qw_git_scope">這裡顯示 Git 中尚未提交的變更（含已暫存與未暫存），不區分修改者。回合回顧只涵蓋快照觀測到的檔案。</string>
+</resources>

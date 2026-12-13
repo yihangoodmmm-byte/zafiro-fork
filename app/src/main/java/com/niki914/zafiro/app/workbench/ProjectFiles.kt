@@ -38,6 +38,9 @@ internal class ProjectFiles private constructor(val root: File) {
         .sortedWith(compareBy<ProjectEntry> { !it.directory }.thenBy(String.CASE_INSENSITIVE_ORDER) { it.name })
         .toList()
 
+    fun canReference(relativePath: String): Boolean =
+        validProjectArtifactPath(relativePath) && Files.isRegularFile(resolve(relativePath).toPath(), LinkOption.NOFOLLOW_LINKS)
+
     fun createEntry(directory: String, name: String, folder: Boolean): String {
         if (name.isBlank() || name == "." || name == ".." || name == ".git" || name.any { it == '/' || it == '\\' || it.isISOControl() }) {
             fail(ProjectFileProblem.OutsideProject)

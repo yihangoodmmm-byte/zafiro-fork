@@ -1,0 +1,24 @@
+<resources>
+    <string name="message_attach_title">新增附件</string>
+    <string name="message_attach_hint">相片和檔案只會加入這則訊息，不會變更工作區。</string>
+    <string name="message_attach_progress">正在匯入附件：%1$d / %2$d</string>
+    <string name="message_attach_failed">部分附件未匯入。請重試或移除失敗項目後再傳送。</string>
+    <string name="message_attach_unknown">無法讀取名稱的附件</string>
+    <string name="message_attach_access_denied">沒有讀取附件的權限；也可以移除後重新選取。</string>
+    <string name="message_attach_unreadable">無法匯入這個附件</string>
+    <string name="message_attach_remove">移除</string>
+    <string name="message_attach_retry">只重試失敗項目</string>
+    <string name="workspace_scope_hint">工作區是這段對話的預設本機目錄，不是訊息附件。</string>
+    <string name="workspace_unbind_hint">解除繫結不會刪除檔案。</string>
+    <string name="workspace_permission_lost">工作區存取權限已失效。請重新授權或更換目錄。</string>
+    <string name="workspace_permission_short">權限已失效</string>
+    <string name="workspace_directory_unavailable">目錄無法使用</string>
+    <string name="workspace_ready">目錄可用</string>
+    <string name="workspace_reauthorize">重新授權</string>
+    <string name="workspace_open_workbench">開啟此目錄的工作台</string>
+    <string name="workspace_name">工作區：%1$s</string>
+    <string name="workspace_name_status">%1$s · %2$s</string>
+    <string name="ui_voice_no_match">未辨識到語音內容</string>
+    <string name="ui_voice_read_unavailable">裝置不支援朗讀</string>
+    <string name="ui_voice_unavailable">語音輸入無法使用</string>
+</resources>

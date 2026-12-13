@@ -6,13 +6,17 @@ import com.niki914.zafiro.app.conversation.ConversationSummary
 import com.niki914.zafiro.app.conversation.TrashedConversation
 import com.niki914.zafiro.repo.PinnedConversation
 
+internal enum class HistoryPanel { Options, Rename, Delete }
+
+internal data class TrashReceipt(val rootId: String, val wasPinned: Boolean)
+
 internal enum class ConversationSearchScope { All, Pinned, Unread }
 
 /**
  * 历史对话页的界面状态。
  *
  * [activeConversationId] 由 route 经 [ConversationHistoryIntent.SetActiveConversation] 同步进来：
- * 它既驱动活动行的高亮脉冲，也决定删除 / 重命名走「当前活动会话」的宿主通路还是普通仓储通路。
+ * 它驱动当前会话组的标记，并决定删除时是否由宿主先切换到新对话。
  */
 internal data class ConversationHistoryUiState(
     val isLoading: Boolean = false,
@@ -22,7 +26,13 @@ internal data class ConversationHistoryUiState(
     val errorMessage: String? = null,
     val deleteErrorMessage: String? = null,
     val activeConversationId: String? = null,
+    val panel: HistoryPanel? = null,
+    val panelConversation: ConversationSummary? = null,
+    val renameDraft: String = "",
+    val undoTargets: List<TrashReceipt> = emptyList(),
+    val movingToTrash: Boolean = false,
     val selecting: Boolean = false,
+    /** 选择属于对话组，不能随最近更新的版本变化。 */
     val selectedIds: Set<String> = emptySet(),
     val showBatchDeleteConfirmation: Boolean = false,
     val searching: Boolean = false,
@@ -42,6 +52,12 @@ internal data class ConversationHistoryUiState(
 )
 
 internal sealed interface ConversationHistoryIntent {
+    data class ShowPanel(val id: String, val panel: HistoryPanel) : ConversationHistoryIntent
+    data object ClosePanel : ConversationHistoryIntent
+    data class ChangeTitle(val value: String) : ConversationHistoryIntent
+    data object UndoTrash : ConversationHistoryIntent
+    data object DismissUndo : ConversationHistoryIntent
+    data object ToggleAll : ConversationHistoryIntent
     data object OpenTrash : ConversationHistoryIntent
     data object CloseTrash : ConversationHistoryIntent
     data class RestoreTrash(val rootId: String) : ConversationHistoryIntent
@@ -63,7 +79,7 @@ internal sealed interface ConversationHistoryIntent {
     data class ClearUnread(val id: String) : ConversationHistoryIntent
     data object EnterSelection : ConversationHistoryIntent
     data object ExitSelection : ConversationHistoryIntent
-    data class ToggleSelection(val id: String) : ConversationHistoryIntent
+    data class ToggleSelection(val rootId: String) : ConversationHistoryIntent
     data class Delete(val id: String) : ConversationHistoryIntent
     data class Rename(val id: String, val title: String) : ConversationHistoryIntent
     data class Fork(val id: String) : ConversationHistoryIntent
@@ -81,6 +97,7 @@ internal sealed interface ConversationHistoryIntent {
 }
 
 internal sealed interface ConversationHistoryEffect {
+    data class ShowMessage(val resourceId: Int) : ConversationHistoryEffect
     data class ShowExportMessage(val resourceId: Int) : ConversationHistoryEffect
     /** 打开某个会话；分叉产生的新会话也走这里。 */
     data class OpenConversation(val id: String) : ConversationHistoryEffect

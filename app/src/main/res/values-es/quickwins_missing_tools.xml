@@ -1,0 +1,5 @@
+<resources>
+    <string name="qw_main_tool_missing">El comando principal terminó con 127: puede faltar un comando. Consulta el registro.</string>
+    <string name="qw_check_tool_missing">La comprobación terminó con 127: puede faltar un comando. Consulta su registro.</string>
+    <string name="qw_missing_tool_names">No encontrado según el registro: %1$s</string>
+</resources>

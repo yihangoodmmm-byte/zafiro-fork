@@ -1,0 +1,24 @@
+<resources>
+    <string name="message_attach_title">Добавить вложения</string>
+    <string name="message_attach_hint">Фото и файлы прикрепляются только к этому сообщению и не меняют рабочую папку.</string>
+    <string name="message_attach_progress">Импорт вложений: %1$d / %2$d</string>
+    <string name="message_attach_failed">Не все вложения удалось импортировать. Повторите попытку или уберите их перед отправкой.</string>
+    <string name="message_attach_unknown">Вложение без имени</string>
+    <string name="message_attach_access_denied">Не удалось прочитать вложение. Можно убрать его и выбрать снова.</string>
+    <string name="message_attach_unreadable">Не удалось импортировать вложение</string>
+    <string name="message_attach_remove">Убрать</string>
+    <string name="message_attach_retry">Повторить для неудачных</string>
+    <string name="workspace_scope_hint">Рабочая папка — локальная папка по умолчанию для этого диалога, а не вложение сообщения.</string>
+    <string name="workspace_unbind_hint">Отвязка не удаляет файлы.</string>
+    <string name="workspace_permission_lost">Доступ к рабочей папке потерян. Восстановите доступ или выберите другую папку.</string>
+    <string name="workspace_permission_short">Доступ потерян</string>
+    <string name="workspace_directory_unavailable">Папка недоступна</string>
+    <string name="workspace_ready">Папка доступна</string>
+    <string name="workspace_reauthorize">Восстановить доступ</string>
+    <string name="workspace_open_workbench">Открыть эту папку в рабочей среде</string>
+    <string name="workspace_name">Рабочая папка: %1$s</string>
+    <string name="workspace_name_status">%1$s · %2$s</string>
+    <string name="ui_voice_no_match">Не удалось распознать речь</string>
+    <string name="ui_voice_read_unavailable">Чтение вслух недоступно</string>
+    <string name="ui_voice_unavailable">Голосовой ввод недоступен</string>
+</resources>

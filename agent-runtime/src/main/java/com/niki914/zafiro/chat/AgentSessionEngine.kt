@@ -3,6 +3,7 @@ package com.niki914.zafiro.chat
 import com.niki914.logging.Logger
 import com.niki914.okia.Okia
 import com.niki914.okia.conversation.Conversation
+import com.niki914.okia.mcp.McpServerDiscoverySnapshot
 import com.niki914.okia.conversation.SessionSnapshot
 import com.niki914.okia.error.RetryPolicy
 import com.niki914.okia.hooks.SerializationHolder
@@ -559,6 +560,16 @@ class AgentSessionEngine {
         }
     }
 
+    suspend fun mcpDiscoveryFor(configured: List<McpServerDefinition.Http>): Map<String, McpServerDiscoverySnapshot> {
+        val state = runtimeState ?: return emptyMap()
+        val activeConfigs = state.snapshot.tools.mcpServers.toSet()
+        if (configured.none { it in activeConfigs }) return emptyMap()
+        val snapshot = state.okia.getMcpDiscoverySnapshot()
+        return configured.filter { it in activeConfigs }.mapNotNull { config ->
+            snapshot.servers[config.name]?.let { config.name to it }
+        }.toMap()
+    }
+
     suspend fun snapshot(): LlmRuntimeSnapshot? = runtimeState?.snapshot
 
     /**
@@ -812,6 +823,8 @@ class AgentSessionEngine {
         boundConfigId = ""
         Logger.i(LOG_TAG, "reset conversation done")
     }
+
+    fun committedConversation(): Conversation? = sessionAssembler.activeSession?.conversation?.value
 
     suspend fun stopCurrentRound() {
         Logger.i(LOG_TAG, "stop round requested")

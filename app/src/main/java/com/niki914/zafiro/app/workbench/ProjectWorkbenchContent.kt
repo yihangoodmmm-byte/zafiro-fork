@@ -1,5 +1,6 @@
 package com.niki914.zafiro.app.workbench
 
+import com.niki914.zafiro.app.ui.chat.helper.MiniCopyButton
 import android.app.Application
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -50,6 +51,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.niki914.uikit.infra.ConfirmationLiquidDialog
 import com.niki914.uikit.infra.LiquidDialog
+import com.niki914.uikit.infra.component.OptionSheet
+import com.niki914.uikit.infra.component.OptionRow
 import com.niki914.uikit.infra.liquidScreenTopPadding
 import com.niki914.uikit.infra.liquidScreenBottomPadding
 import com.niki914.zafiro.app.R
@@ -67,6 +70,10 @@ internal fun ProjectWorkbenchContent(
     onAddReference: ((String) -> Unit)?,
     openRuns: Boolean,
     viewModel: ProjectWorkbenchModel,
+    initialWorkspacePath: String? = null,
+    initialSourcePath: String? = null,
+    initialSourceLine: Int = 1,
+    onAppendRunLog: ((String) -> Unit)? = null,
 ) {
     val app = LocalContext.current.applicationContext as Application
     val state by viewModel.uiStateFlow.collectAsState()
@@ -90,8 +97,12 @@ internal fun ProjectWorkbenchContent(
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         uri?.let { send(ProjectIntent.OpenProject(it.toString(), app)) }
     }
-    LaunchedEffect(app, openRuns) {
-        send(ProjectIntent.Restore(app))
+    LaunchedEffect(app, openRuns, initialWorkspacePath) {
+        if (initialWorkspacePath == null) send(ProjectIntent.Restore(app))
+        else {
+            send(ProjectIntent.OpenBoundWorkspace(initialWorkspacePath, app))
+            if (initialSourcePath != null) send(ProjectIntent.OpenFile(initialSourcePath, initialSourceLine, fromLog = true))
+        }
         send(if (openRuns) ProjectIntent.ShowRuns else ProjectIntent.ShowFiles)
     }
     BackHandler((state.document != null || state.gitVisible || state.runsVisible || state.terminalVisible || reviewing || inspectingDevice || scheduling || desktopCodex || localPreview || offlineChat || discussion) && !confirmDiscard && state.saveConflict == null) {
@@ -169,13 +180,19 @@ internal fun ProjectWorkbenchContent(
             Text(stringResource(text), color = MaterialTheme.colorScheme.error)
         }
         if (reviewing) state.restoredFile?.let { Text(stringResource(R.string.project_restored, it)) }
-        if (!discussion && !offlineChat && !localPreview && !inspectingDevice && !desktopCodex && state.project != null) Row(Modifier.horizontalScroll(rememberScrollState())) {
-            TextButton(onClick = { scheduling = false; reviewing = false; send(ProjectIntent.ShowFiles) }) { Text(stringResource(R.string.project_files)) }
-            TextButton(onClick = { scheduling = false; reviewing = false; send(ProjectIntent.ShowGit) }) { Text(stringResource(R.string.project_git)) }
-            TextButton(onClick = { scheduling = false; reviewing = false; send(ProjectIntent.ShowRuns) }) { Text(stringResource(R.string.project_runs)) }
-            TextButton(onClick = { scheduling = false; reviewing = false; send(ProjectIntent.ShowTerminal) }) { Text(stringResource(R.string.project_terminal)) }
-            TextButton(onClick = { scheduling = false; reviewing = true }) { Text(stringResource(R.string.project_reviews)) }
-            TextButton(onClick = { reviewing = false; scheduling = true }) { Text(stringResource(R.string.project_schedule)) }
+        if (!discussion && !offlineChat && !localPreview && !inspectingDevice && !desktopCodex && state.project != null) {
+            var morePanels by remember(state.project) { mutableStateOf(false) }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                TextButton(onClick = { scheduling = false; reviewing = false; send(ProjectIntent.ShowFiles) }) { Text(stringResource(R.string.project_files)) }
+                TextButton(onClick = { scheduling = false; reviewing = false; send(ProjectIntent.ShowRuns) }) { Text(stringResource(R.string.project_runs)) }
+                TextButton(onClick = { morePanels = true }) { Text(stringResource(R.string.read_options)) }
+            }
+            OptionSheet(visible = morePanels, title = stringResource(R.string.read_options), onDismissRequest = { morePanels = false }) { dismissThen ->
+                OptionRow(stringResource(R.string.project_git), onClick = { dismissThen { scheduling = false; reviewing = false; send(ProjectIntent.ShowGit) } })
+                OptionRow(stringResource(R.string.project_terminal), onClick = { dismissThen { scheduling = false; reviewing = false; send(ProjectIntent.ShowTerminal) } })
+                OptionRow(stringResource(R.string.project_reviews), onClick = { dismissThen { scheduling = false; reviewing = true } })
+                OptionRow(stringResource(R.string.project_schedule), onClick = { dismissThen { reviewing = false; scheduling = true } })
+            }
         }
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         if (discussion) ProjectRoleDiscussion(state.discussion, { send(ProjectIntent.Discussion(it)) }, Modifier.weight(1f))
@@ -195,7 +212,7 @@ internal fun ProjectWorkbenchContent(
                     TextButton(onClick = { preview = false }) { Text(stringResource(R.string.project_edit_file)) }
                     key(project, document.relativePath, document.revision) { ProjectPreview(project, document) }
                 }
-            } else if (state.runsVisible) ProjectRunPanel(state, send)
+            } else if (state.runsVisible) ProjectRunPanel(state, send, onAppendRunLog)
             else if (state.gitVisible) ProjectGitPanel(state, send)
             else if (wide) Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 ProjectFileList(state, Modifier.weight(0.36f), send)
@@ -325,6 +342,9 @@ private fun ProjectTerminalPane(state: ProjectWorkbenchState, send: (ProjectInte
     val scroll = rememberScrollState()
     LaunchedEffect(state.terminalOutput) { scroll.scrollTo(scroll.maxValue) }
     Column(Modifier.fillMaxSize()) {
+        if (state.terminalRunning) {
+            TextButton(onClick = { send(ProjectIntent.ShowFiles) }) { Text(stringResource(R.string.qw_terminal_hide)) }
+        }
         TextButton(onClick = {
             send(if (state.terminalRunning) ProjectIntent.StopTerminal else ProjectIntent.StartTerminal)
         }) { Text(stringResource(if (state.terminalRunning) R.string.project_terminal_close else R.string.project_terminal_start)) }
@@ -338,6 +358,7 @@ private fun ProjectTerminalPane(state: ProjectWorkbenchState, send: (ProjectInte
                 Text(stringResource(R.string.project_terminal_newer))
             }
         }
+        if (state.terminalOutput.isNotBlank()) MiniCopyButton(text = state.terminalOutput)
         if (state.terminalFailed) Text(stringResource(R.string.project_terminal_error), color = MaterialTheme.colorScheme.error)
         SelectionContainer(Modifier.weight(1f).fillMaxWidth().verticalScroll(scroll)) {
             Text(state.terminalOutput, fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall)
@@ -355,7 +376,23 @@ private fun ProjectTerminalPane(state: ProjectWorkbenchState, send: (ProjectInte
 }
 
 @Composable
-private fun ProjectRunPanel(state: ProjectWorkbenchState, send: (ProjectIntent) -> Unit) {
+private fun ProjectRunPanel(state: ProjectWorkbenchState, send: (ProjectIntent) -> Unit, onAppendRunLog: ((String) -> Unit)?) {
+    var logSelection by remember(state.project) { mutableStateOf<TextFieldValue?>(null) }
+    logSelection?.let { value ->
+        val text = value.text.substring(value.selection.min, value.selection.max)
+        val title = stringResource(R.string.qw_select_log)
+        LiquidDialog(visible = true, onDismissRequest = { logSelection = null }, title = { Text(title) }, accessibilityPaneTitle = title,
+            actions = {
+                TextButton(enabled = text.isNotBlank() && text.length <= 8000, onClick = {
+                    logSelection = null
+                    onAppendRunLog?.invoke(text)
+                }) { Text(stringResource(R.string.answer_quote_insert)) }
+            },
+        ) {
+            OutlinedTextField(value, { logSelection = it }, readOnly = true, maxLines = 10,
+                label = { Text(stringResource(R.string.qw_select_log)) })
+        }
+    }
     val running = state.runs.any { it.status == ProjectRunStatus.Running }
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth()) {
@@ -383,12 +420,24 @@ private fun ProjectRunPanel(state: ProjectWorkbenchState, send: (ProjectIntent) 
                         ProjectRunStatus.Interrupted -> R.string.project_run_interrupted
                     }
                     Text(stringResource(status))
+                    val mainResult = when (run.exitCode) {
+                        0 -> R.string.project_run_finished
+                        null -> R.string.qw_stage_unconfirmed
+                        else -> R.string.project_run_failed
+                    }
+                    Text(stringResource(R.string.qw_main_result, stringResource(mainResult)))
                     run.exitCode?.let { Text(stringResource(R.string.project_schedule_exit, it)) }
+                    if (run.exitCode == 127) MissingCommandHint(run.output, R.string.qw_main_tool_missing)
                     if (run.status != ProjectRunStatus.Running) {
                         TextButton(onClick = { send(ProjectIntent.Run(run.command, run.checkCommand, run.artifactPath)) }, enabled = !running) {
                             Text(stringResource(R.string.project_run_again))
                         }
                     }
+                }
+                if (onAppendRunLog != null && (run.output.isNotBlank() || run.checkOutput.isNotBlank())) item {
+                    TextButton(onClick = {
+                        logSelection = TextFieldValue(listOf(run.output, run.checkOutput).filter { it.isNotBlank() }.joinToString("\n\n"))
+                    }) { Text(stringResource(R.string.qw_select_log)) }
                 }
                 val logLines = run.output.lineSequence().toList()
                 items(logLines) { line ->
@@ -413,7 +462,14 @@ private fun ProjectRunPanel(state: ProjectWorkbenchState, send: (ProjectIntent) 
                             else -> R.string.project_run_check_skipped
                         }
                         Text(stringResource(checkStatus) + (run.checkExitCode?.let { " ($it)" } ?: ""))
-                        if (run.checkOutput.isNotBlank()) Text(run.checkOutput, fontFamily = FontFamily.Monospace)
+                        if (run.checkExitCode == 127) MissingCommandHint(run.checkOutput, R.string.qw_check_tool_missing)
+                    }
+                    if (run.checkOutput.isNotBlank()) items(run.checkOutput.lines()) { line ->
+                        val location = projectLogLocation(line)
+                        if (location == null) Text(line, fontFamily = FontFamily.Monospace)
+                        else ProjectRow(line, stringResource(R.string.project_run_open_source), !state.dirty) {
+                            send(ProjectIntent.OpenFile(location.path, location.line, fromLog = true))
+                        }
                     }
                 }
                 if (run.artifactPath != null) item { ProjectRunArtifactDetails(run) }
@@ -461,6 +517,7 @@ private fun ProjectGitPanel(state: ProjectWorkbenchState, send: (ProjectIntent) 
                     }
                 }
             }
+            item { Text(stringResource(R.string.qw_git_scope), style = MaterialTheme.typography.bodySmall) }
             if (status.changes.isEmpty()) item { Text(stringResource(R.string.project_git_clean)) }
             items(status.changes) { change ->
                 val label = when (change.kind) {
@@ -652,9 +709,20 @@ internal fun ProjectRunArtifactDetails(run: ProjectRun) {
             run.status == ProjectRunStatus.Stopped || run.status == ProjectRunStatus.Interrupted -> statusForCheck(run.status)
             run.status == ProjectRunStatus.Running -> R.string.project_run_artifact_pending
             run.artifactStatus == ProjectArtifactStatus.NotReady -> R.string.project_run_artifact_missing
-            else -> R.string.project_run_check_skipped
+            else -> R.string.qw_stage_unconfirmed
         }
         Text(stringResource(result))
         if (run.artifactAttempts > 0) Text(stringResource(R.string.project_run_artifact_attempts, run.artifactAttempts))
     }
+}
+
+
+private val missingCommandLine = Regex("""^\s*(?:(?:[^:]+):\s*(?:(?:line )?\d+:\s*)?)?([a-zA-Z0-9_./+-]+):\s*(?:command )?not found\s*$""")
+
+@Composable
+private fun MissingCommandHint(output: String, stageHint: Int) {
+    Text(stringResource(stageHint))
+    val names = output.lineSequence().mapNotNull { missingCommandLine.matchEntire(it)?.groupValues?.get(1) }
+        .distinct().take(3).toList()
+    if (names.isNotEmpty()) Text(stringResource(R.string.qw_missing_tool_names, names.joinToString()))
 }

@@ -1,0 +1,31 @@
+<resources>
+    <string name="quickwin_waiting">等待回覆</string>
+    <string name="quickwin_thinking">思考中</string>
+    <string name="quickwin_output">正在輸出</string>
+    <string name="quickwin_tool_running">執行工具</string>
+    <string name="quickwin_elapsed">本輪用時 %1$s</string>
+    <string name="quickwin_hours_minutes">%1$d 小時 %2$d 分</string>
+    <string name="quickwin_minutes_seconds">%1$d 分 %2$d 秒</string>
+    <string name="quickwin_running_action">正在執行：%1$s</string>
+    <string name="quickwin_generic_action">工具動作</string>
+    <string name="quickwin_expand_group">展開工具組</string>
+    <string name="quickwin_collapse_group">收合工具組</string>
+    <plurals name="quickwin_running_count">
+        <item quantity="other">%1$d 個正在執行</item>
+    </plurals>
+    <plurals name="quickwin_failed_count">
+        <item quantity="other">%1$d 個失敗</item>
+    </plurals>
+    <plurals name="quickwin_denied_count">
+        <item quantity="other">%1$d 個遭拒絕</item>
+    </plurals>
+    <plurals name="quickwin_interrupted_count">
+        <item quantity="other">%1$d 個中斷</item>
+    </plurals>
+    <plurals name="quickwin_unknown_count">
+        <item quantity="other">%1$d 個結果未知</item>
+    </plurals>
+    <plurals name="quickwin_anomaly_count">
+        <item quantity="other">%1$d 個異常</item>
+    </plurals>
+</resources>

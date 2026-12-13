@@ -7,6 +7,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -46,7 +47,9 @@ fun MemorySettingsContent() {
             rightAction = TopBarActionSpec(
                 icon = Icons.Default.Add,
                 onClick = {
-                    viewModel.sendIntent(MemorySettingsIntent.StartCreate)
+                    if (!latestUiState.isLoading && latestUiState.inlineError !is MemoryInlineError.LoadFailed) {
+                        viewModel.sendIntent(MemorySettingsIntent.StartCreate)
+                    }
                 },
                 contentDescription = "Add Button",
             ),
@@ -72,6 +75,7 @@ fun MemorySettingsContent() {
 
     MemorySettingsContentBody(
         uiState = uiState,
+        onReload = { viewModel.sendIntent(MemorySettingsIntent.Load) },
         onStartEdit = { index ->
             viewModel.sendIntent(MemorySettingsIntent.StartEdit(index))
         },
@@ -106,8 +110,10 @@ private fun MemorySettingsContentBody(
     onDialogSave: () -> Unit,
     onDeleteConfirmationDismiss: () -> Unit,
     onDeleteConfirmationConfirm: () -> Unit,
+    onReload: () -> Unit = {},
 ) {
     val pageDescription = when {
+        uiState.inlineError is MemoryInlineError.LoadFailed -> stringResource(R.string.batch06_memory_unavailable)
         uiState.isLoading || uiState.items.isNotEmpty() -> {
             stringResource(R.string.memory_page_description)
         }
@@ -115,13 +121,13 @@ private fun MemorySettingsContentBody(
         else -> stringResource(R.string.memory_page_empty_description)
     }
     SettingsListPageContent(
-        description = pageDescription,
+        description = stringResource(R.string.batch06_memory_enabled) + "\n" + pageDescription,
     ) {
         if (uiState.isLoading) {
             SettingsGroupCard {
                 MemoryListMessage(text = stringResource(R.string.memory_loading))
             }
-        } else if (uiState.items.isNotEmpty()) {
+        } else if (uiState.items.isNotEmpty() && uiState.inlineError !is MemoryInlineError.LoadFailed) {
             Column(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
@@ -144,6 +150,9 @@ private fun MemorySettingsContentBody(
 
         uiState.inlineError?.let { error ->
             MemoryInlineErrorText(error = error)
+            if (error is MemoryInlineError.LoadFailed) {
+                TextButton(onClick = onReload) { Text(stringResource(R.string.batch06_reload_status)) }
+            }
         }
     }
 

@@ -1,0 +1,5 @@
+<resources>
+    <string name="quickwin_bookmark_add">Guardar este mensaje</string>
+    <string name="quickwin_bookmark_remove">Quitar marcador</string>
+    <string name="quickwin_bookmarks">Marcadores</string>
+</resources>

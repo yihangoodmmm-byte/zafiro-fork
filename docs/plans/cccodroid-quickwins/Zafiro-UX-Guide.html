@@ -1,0 +1,641 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>Zafiro｜短期体验交接手册</title>
+<style>:root{--bg:#f2f4f8;--paper:#fff;--ink:#19283b;--muted:#506071;--brand:#0a6057;--tint:#e3f3ed;--stroke:#dce5e8;--code:#edf1f5}*{box-sizing:border-box}body{margin:0;color:var(--ink);background:var(--bg);font:16px/1.78 system-ui,sans-serif;overflow-wrap:anywhere}html{scroll-padding-top:66px}main,nav{max-width:1000px;margin:auto}nav{display:flex;align-items:center;gap:16px;height:50px;padding:0 14px}nav b{margin-right:auto}header{background:#102f35;position:sticky;top:0;color:white;z-index:2}nav a{color:#fff;font-size:14px}a{color:var(--brand);text-decoration:none;font-weight:600}a:hover{text-decoration:underline}main{padding:14px 12px 60px}section,aside,article{background:var(--paper);border:1px solid var(--stroke);border-radius:18px;padding:clamp(16px,4vw,32px);margin-bottom:14px}aside{border-top:5px solid var(--brand)}.label{font-weight:640;letter-spacing:.08em;color:var(--brand);font-size:.88rem}h1,h2,h3,h4{line-height:1.4}h1{margin:12px 0;font-size:clamp(1.7rem,5vw,2.5rem)}h2{margin-top:0;font-size:1.45rem}h3{margin-top:1.8em;color:var(--brand);font-size:1.14rem}.tabs{display:flex;gap:8px;flex-wrap:wrap}.tabs a{display:inline-block;background:var(--tint);padding:9px 14px;border-radius:11px}.tabs a:first-child{background:var(--brand);color:var(--paper)}ol,ul{padding-left:1.5em}li{margin:9px 0}pre,code{font: .9em/1.62 ui-monospace,monospace;background:var(--code);border-radius:5px;padding:2px 4px}pre{padding:14px;border-radius:12px;white-space:pre-wrap;font-size:.87rem}pre code{background:none;padding:0;font-size:inherit}table{border-collapse:collapse;width:100%;table-layout:fixed;font-size:.925rem;line-height:1.65}th,td{text-align:left;vertical-align:top;padding:11px 9px;border-bottom:1px solid var(--stroke)}th{background:var(--tint);color:var(--brand)}td:first-child{font-weight:620}#d1 th:first-child,#d0 th:first-child{width:8%}#d1 th:nth-child(2){width:43%}#d1 th:nth-child(3){width:16%}#d4 th:first-child{width:13%}.back,p.note{display:block;color:var(--muted);font-size:.91rem}textarea{display:block;width:100%;height:15rem;resize:vertical;border:1px solid var(--stroke);border-radius:12px;background:var(--code);color:var(--ink);font:1rem/1.62 system-ui;padding:14px}article:target,section:target{border-color:var(--brand)}.back{text-align:right;padding-top:15px}details summary{cursor:pointer;font-weight:600;color:var(--brand);padding:8px 0}
+@media(prefers-color-scheme:dark){:root{--bg:#10151b;--paper:#1b232c;--ink:#edf2f7;--muted:#b5c1ce;--brand:#91ddc5;--tint:#163837;--stroke:#36434d;--code:#273240}}@media(max-width:700px){nav{gap:13px}main{padding:10px 9px 40px}section,aside,article{border-radius:14px}table,tbody,tr,td{display:block;width:100%}thead{position:absolute;clip-path:inset(50%);height:1px;width:1px;overflow:hidden}tr{border:1px solid var(--stroke);border-radius:11px;overflow:hidden;margin:12px 0}td{border:0;padding:8px 12px}td:first-child{background:var(--tint);color:var(--brand)}td:not(:first-child)::before{display:block;content:attr(data-label);font-size:.8rem;font-weight:650;color:var(--muted)}pre{padding:10px;font-size:.82rem}}</style></head>
+<body><header><nav><b>Zafiro</b><a href="#top">目录</a><a href="#d1">清单</a><a href="#d4">验收</a><a href="#prompts">提示词</a></nav></header><main><aside id="top"><div class="label">CCCODROID 0.8.4　/　个人编码版</div><h1>先让聊天变得顺手</h1><p>首轮只做三件事：一眼看清当前项目、整段误删后可恢复、上翻时知道下方有新回答。先把 A 发给能访问工程的模型。</p><div class="tabs"><a href="#pA">去拿 A 提示词</a><a href="#d0">怎么派工</a><a href="#d1">36 项取舍</a><a href="#d2">聊天体验</a><a href="#d3">输入效率</a><a href="#d4">手测清单</a></div></aside>
+<section id="d0">
+<h2>Zafiro × cccodroid · 短期体验交接包</h2>
+<p><strong>这是产品规格，不是代码补丁。</strong> 当前目标是尽快看见改变，不做基础平台大重构。包里不含应用源码、密钥、工作区数据或参考仓库。每份实施提示词都内置对应产品规格、边界与验收要求，可以单独转发，不用把整段聊天给下一个模型。</p>
+<h3>第一份到底发哪个？</h3>
+<p>从 <code>prompts/A-first-01-03.txt</code> 开始。给能实际访问 Zafiro 工程的模型发送这一份全文，或附上文件并说：“按这份任务书，只实施 01–03，做完停下。”本机下载目录的 <code>Zafiro-UX-START.txt</code> 与它完全相同。不要一次把所有实施提示词作为命令发给同一模型。</p>
+<table><thead><tr><th scope="col">顺序</th><th scope="col">转发文件</th><th scope="col">能看到什么</th><th scope="col">什么时候发</th></tr></thead><tbody>
+<tr><td data-label="顺序">A</td><td data-label="转发文件"><a href="#pA">首轮实施</a></td><td data-label="能看到什么">项目名、误删恢复、新正文提示</td><td data-label="什么时候发">推荐先发，01–03</td></tr>
+<tr><td data-label="顺序">B</td><td data-label="转发文件"><a href="#pB">执行反馈</a></td><td data-label="能看到什么">真计时、工具组摘要</td><td data-label="什么时候发">A 交付后，04–05</td></tr>
+<tr><td data-label="顺序">C</td><td data-label="转发文件"><a href="#pC">斜杠模板</a></td><td data-label="能看到什么"><code>/plan</code> 等常用提示</td><td data-label="什么时候发">若更重视输入效率，可排在 B 之前，06</td></tr>
+<tr><td data-label="顺序">D</td><td data-label="转发文件"><a href="#pD">项目文件提及</a></td><td data-label="能看到什么"><code>@</code> 选项目文件、插入相对路径</td><td data-label="什么时候发">C 完成并确认可用后，07</td></tr>
+<tr><td data-label="顺序">E</td><td data-label="转发文件"><a href="#pE">独立复核</a></td><td data-label="能看到什么">只找问题、不改代码</td><td data-label="什么时候发">任一轮后，附对应任务书、实施报告与实际改动</td></tr>
+</tbody></table>
+<p>每轮只让一个模型写当前工作树。尤其 A/B/C/D 都会碰聊天输入区，不能同时改。可把 E 发给另一模型独立复核；复核时不要把实施提示词单独当作命令发出。未通过就只修该轮，不默认启动下一轮。</p>
+<h3>做决策时看什么？</h3>
+<ul>
+<li><a href="#d1">01 · 36 项人性化功能移植清单</a>：逐项区分移植、替换、延伸、保留、暂缓，以及参考源码落点。列表不是一次性派工。</li>
+<li><a href="#d2">02 · 第一批产品任务书</a>：01–05 的交互、边界、原生接入点与反例。</li>
+<li><a href="#d3">03 · 第二批产品任务书</a>：06–07 的模板文案、中文输入、光标和项目范围。</li>
+<li><a href="#d4">04 · 验收与模型交接</a>：用户快速体验步骤、逐条验收、实施者的回报格式与只读审查标准。</li>
+</ul>
+<h3>换模型或换设备</h3>
+<ul>
+<li>有工作区访问权：让它打开包含 <code>AGENTS.md</code>、<code>app/</code>、<code>business/</code>、<code>ui-kit/</code> 的原工程。此包在工程中的位置为 <code>docs/plans/cccodroid-quickwins/</code>。原始参考树可选，路径为 <code>../_refs/cccodroid-0.8.4/</code>（相对工程根目录）。</li>
+<li>没有工作区访问权：仅发送提示词不会让模型看到手机上的文件。需要另行提供合适的源码访问方式，或给必要的源码和规则文件；不必发送配置凭据、签名、真实聊天记录或整个手机目录。</li>
+<li>默认只做源码与静态核对。构建、安装、提交不在任何派工范围。<code>solo-coding.md</code> 为旧的长期方案，本包独立使用，短期先后顺序以本页为准。静态核对不等于编译或真机通过。</li>
+</ul>
+<p>手机离线阅读：<code>Zafiro-UX-Guide.html</code> 汇总本包文档和五份提示词，可用浏览器打开。建议转发单个 TXT 而非整页。</p>
+<a class="back" href="#top">回到目录 ↑</a></section>
+<section id="d1">
+<h2>01  人性化功能移植清单</h2>
+<p><strong>个人编码版 · v1.0 · 设计决策，不是完成记录。</strong> 希望第一次体验就能看到新的行为：少丢一段话、少翻一次菜单、少猜一次 AI 是否还在工作。沿用 Zafiro 原工程，不照搬 cccodroid 的 Web 层。</p>
+<h3>怎么读这张表</h3>
+<ul>
+<li><strong>移植</strong>：参考里有这个交互，按原生应用语义重做。<strong>替换</strong>：Zafiro 已有入口，直接改好原入口。<strong>延伸</strong>：这里的产品建议，不冒称参考已有。<strong>保留</strong>：已有足够好的行为。<strong>暂缓</strong>：有价值，但不作为本轮开发项。</li>
+<li>小 / 中 / 大是相对工作量，非工期。小通常只动现有展示或局部状态；中涉及多个状态或页面；大涉及持久化、并发、外部任务或权限边界。不要把行数当工作量。</li>
+<li>只执行本次用户明确发来的任务编号。<strong>默认推荐先交 01–03</strong>，同一个模型再做 04–05。第 2 批从输入效率开始，不用等工作台大改。第 3 批以后按实际痛点选，不是全做。</li>
+<li>定位：<code>C/</code> = 参考树 <code>gateway/web/app/</code>；<code>G/</code> = <code>gateway/gw/</code>；<code>U/</code> = Zafiro <code>app/src/main/java/com/niki914/zafiro/app/ui/</code>。数字是 0.8.4 本地版本的起读位置，内容变化按文件和函数名找。表末“依据”指参考或当前产品落点，不表示已运行验证。</li>
+</ul>
+<h3>第一批 · 打开、输入、上翻都有变化</h3>
+<table><thead><tr><th scope="col">ID</th><th scope="col">人现在遇到的事 → 改成什么</th><th scope="col">决策 / 成本</th><th scope="col">依据</th></tr></thead><tbody>
+<tr><td data-label="ID">01</td><td data-label="人现在遇到的事 → 改成什么">在工作区写代码时，任务状态会挤掉项目名 → 原来的文件夹入口带短项目名，点开仍是原面板</td><td data-label="决策 / 成本">替换 / 小</td><td data-label="依据">C/14-projects-sched.js:397；U/content/composer/LiquidChatComposer.kt</td></tr>
+<tr><td data-label="ID">02</td><td data-label="人现在遇到的事 → 改成什么">手机上整段误删 → 20 秒内原处恢复，正常发送不出现</td><td data-label="决策 / 成本">移植 / 小</td><td data-label="依据">C/05-composer.js:474–507；U/model/home/HomeChatViewModel.kt</td></tr>
+<tr><td data-label="ID">03</td><td data-label="人现在遇到的事 → 改成什么">翻上去读时不知道下面有没有新回答 → 原有向下键仅在有新正文时亮点；生成结束仍保留</td><td data-label="决策 / 成本">替换 / 中</td><td data-label="依据">C/19-boot.js:1–37；U/content/ScrollToBottomButton.kt</td></tr>
+<tr><td data-label="ID">04</td><td data-label="人现在遇到的事 → 改成什么">只知道“工作中” → 现有状态行区分等待回复、输出、工具、等待确认、停止，并显示可证实的本轮耗时</td><td data-label="决策 / 成本">移植 / 中</td><td data-label="依据">C/03-perm-status.js:981；business/api 的 AgentState.kt</td></tr>
+<tr><td data-label="ID">05</td><td data-label="人现在遇到的事 → 改成什么">工具链已有折叠，但收起后难判断具体情况 → 显示当前动作和异常数，尊重手动收起，不重复造卡</td><td data-label="决策 / 成本">替换 / 中</td><td data-label="依据">C/02-chat-view.js:1044；U/chat/mapper/TurnSectionMapper.kt</td></tr>
+</tbody></table>
+<h3>第二批 · 在输入框里少跑几趟</h3>
+<table><thead><tr><th scope="col">ID</th><th scope="col">人现在遇到的事 → 改成什么</th><th scope="col">决策 / 成本</th><th scope="col">依据</th></tr></thead><tbody>
+<tr><td data-label="ID">06</td><td data-label="人现在遇到的事 → 改成什么">常写相同需求 → <code>/</code> 过滤内置模板，选中插入正文，不直接发、不真的执行指令</td><td data-label="决策 / 成本">移植 / 中</td><td data-label="依据">C/05-composer.js:312,379；Zafiro 现有 InsertStarter 语义</td></tr>
+<tr><td data-label="ID">07</td><td data-label="人现在遇到的事 → 改成什么">为提及一个文件要离开聊天 → <code>@</code> 浏览已绑定项目，按当前目录文件名过滤，选中插入相对路径</td><td data-label="决策 / 成本">移植 / 中</td><td data-label="依据">C/05-composer.js:338,379；workbench/ProjectFiles.kt</td></tr>
+<tr><td data-label="ID">08</td><td data-label="人现在遇到的事 → 改成什么">内置模板不够 → 保存个人模板、置顶、自定义短名。先验证与现有文本动作的边界</td><td data-label="决策 / 成本">暂缓 / 中</td><td data-label="依据">C/08-extensions.js:1819；U/content/TextActionsSettingsContent.kt</td></tr>
+<tr><td data-label="ID">09</td><td data-label="人现在遇到的事 → 改成什么">只想问刚才回答里的几行 → 选文后“加入草稿”，给可编辑引用，保留普通复制与长按</td><td data-label="决策 / 成本">延伸 / 中</td><td data-label="依据">U/chat/composable/text/AssistantOutputText.kt；U/chat/composable/action/TurnActionRow.kt</td></tr>
+<tr><td data-label="ID">10</td><td data-label="人现在遇到的事 → 改成什么">已有草稿时不方便再次使用旧提问 → “引用提问”追加而非修改历史，不重复发附件</td><td data-label="决策 / 成本">延伸 / 小</td><td data-label="依据">C/02-chat-view.js:165,291；U/chat/composable/TurnItem.kt</td></tr>
+</tbody></table>
+<h3>第三批 · 几十屏对话仍找得到原文</h3>
+<table><thead><tr><th scope="col">ID</th><th scope="col">人现在遇到的事 → 改成什么</th><th scope="col">决策 / 成本</th><th scope="col">依据</th></tr></thead><tbody>
+<tr><td data-label="ID">11</td><td data-label="人现在遇到的事 → 改成什么">全局搜索进了会话仍要翻页 → 在当前版本搜索提问和可见回答，结果点到原回合</td><td data-label="决策 / 成本">延伸 / 中</td><td data-label="依据">U/content/ConversationHistorySearchContent.kt；conversation/ConversationTranscript.kt</td></tr>
+<tr><td data-label="ID">12</td><td data-label="人现在遇到的事 → 改成什么">看了源文件再回来找不到读到哪 → 先恢复本次访问的消息位置；主动回最新后清除</td><td data-label="决策 / 成本">移植 / 中</td><td data-label="依据">C/18d-bookmarks.js:55,137；C/04-session-flow.js:284</td></tr>
+<tr><td data-label="ID">13</td><td data-label="人现在遇到的事 → 改成什么">一段结论反复回找 → 具体版本和消息级书签，不占用长按；先确认底层稳定标识</td><td data-label="决策 / 成本">暂缓 / 大</td><td data-label="依据">C/18d-bookmarks.js:69,125；G/bookmarks.mjs</td></tr>
+<tr><td data-label="ID">14</td><td data-label="人现在遇到的事 → 改成什么">粘贴的日志占掉首屏 → 已发送的长提问可展开，摘要明确还有多少行，复制仍取全文</td><td data-label="决策 / 成本">延伸 / 小</td><td data-label="依据">U/chat/composable/TurnItem.kt</td></tr>
+<tr><td data-label="ID">15</td><td data-label="人现在遇到的事 → 改成什么">给另一模型看单条回答 → 经系统分享面板仅分享可见回答，超长明确改用文本文件</td><td data-label="决策 / 成本">移植 / 小</td><td data-label="依据">C/02-chat-view.js:165；U/chat/composable/action/AnswerOptionsSheet.kt</td></tr>
+<tr><td data-label="ID">16</td><td data-label="人现在遇到的事 → 改成什么">折叠思考后不知道有没有进展 → 只用已有可展示字段显示字数；无数据就不显示，不新增内容采集</td><td data-label="决策 / 成本">移植 / 小</td><td data-label="依据">C/02-chat-view.js:309；U/chat/mapper/TurnSectionMapper.kt</td></tr>
+<tr><td data-label="ID">17</td><td data-label="人现在遇到的事 → 改成什么">找不到以前的回答版本 → 有可靠同组记录时显示简洁版本列表，不推断虚假父子关系</td><td data-label="决策 / 成本">延伸 / 中</td><td data-label="依据">C/18b-lineage.js；conversation/ConversationRepo.kt</td></tr>
+</tbody></table>
+<h3>第四批 · 首页和侧栏快一点</h3>
+<table><thead><tr><th scope="col">ID</th><th scope="col">人现在遇到的事 → 改成什么</th><th scope="col">决策 / 成本</th><th scope="col">依据</th></tr></thead><tbody>
+<tr><td data-label="ID">18</td><td data-label="人现在遇到的事 → 改成什么">个人编码很少从照片开始 → 已绑定项目的空会话用“项目文件”替换优先级最低的起步项，照片仍在加号里</td><td data-label="决策 / 成本">延伸 / 小</td><td data-label="依据">U/content/HomeStartContent.kt；C/14-projects-sched.js:198</td></tr>
+<tr><td data-label="ID">19</td><td data-label="人现在遇到的事 → 改成什么">顶栏难找常用动作 → 只用现有右槽放快捷入口，剩余进更多，不叠一排图标</td><td data-label="决策 / 成本">替换 / 中</td><td data-label="依据">C/19-boot.js:40；U/content/header/HomeTopBarContribution.kt</td></tr>
+<tr><td data-label="ID">20</td><td data-label="人现在遇到的事 → 改成什么">历史太多 → 侧栏按置顶、今天、昨天、更早收起；当前对话依然可见</td><td data-label="决策 / 成本">移植 / 中</td><td data-label="依据">C/13-nav-menus.js:389–439；U/drawer/NavigationDrawer.kt</td></tr>
+<tr><td data-label="ID">21</td><td data-label="人现在遇到的事 → 改成什么">整理会话要跳页 → 侧栏长按和可发现的更多入口共用历史页操作，明确影响整个组</td><td data-label="决策 / 成本">移植 / 中</td><td data-label="依据">C/13-nav-menus.js:455；U/drawer/NavigationDrawer.kt</td></tr>
+<tr><td data-label="ID">22</td><td data-label="人现在遇到的事 → 改成什么">其他对话等待确认却找不到 → 当前运行、待确认显式标识，点回确切版本，不用未读点代替</td><td data-label="决策 / 成本">延伸 / 中</td><td data-label="依据">C/07-sessions.js:126；notification/TurnNotificationManager.kt</td></tr>
+<tr><td data-label="ID">23</td><td data-label="人现在遇到的事 → 改成什么">不常用的项目挤占侧栏 → 允许少量常用项置前；没有真实需求先固定好默认顺序</td><td data-label="决策 / 成本">暂缓 / 中</td><td data-label="依据">C/13-nav-menus.js:152；C/19-boot.js:40</td></tr>
+</tbody></table>
+<h3>第五批 · 编程场景少复制一次</h3>
+<table><thead><tr><th scope="col">ID</th><th scope="col">人现在遇到的事 → 改成什么</th><th scope="col">决策 / 成本</th><th scope="col">依据</th></tr></thead><tbody>
+<tr><td data-label="ID">24</td><td data-label="人现在遇到的事 → 改成什么">AI 说“看 src/Main.kt:42” → 明确项目内位置可点击，打开已有编辑器并回到原消息</td><td data-label="决策 / 成本">移植 / 中</td><td data-label="依据">C/01-core.js:815；workbench/ProjectLogLocation.kt</td></tr>
+<tr><td data-label="ID">25</td><td data-label="人现在遇到的事 → 改成什么">主命令报错能跳转，检查报错不方便 → 两处共用现有行号解析，标出错误来源</td><td data-label="决策 / 成本">替换 / 小</td><td data-label="依据">workbench/ProjectWorkbenchContent.kt:376–425</td></tr>
+<tr><td data-label="ID">26</td><td data-label="人现在遇到的事 → 改成什么">复制一段报错回去问 → 手选日志、预览并确认追加给来源对话，绝不自动发送</td><td data-label="决策 / 成本">延伸 / 中</td><td data-label="依据">workbench/ProjectWorkbenchContent.kt；ui/ZafiroPageContent.kt</td></tr>
+<tr><td data-label="ID">27</td><td data-label="人现在遇到的事 → 改成什么">旧产物存在但本轮未验证 → 主命令、检查、产物分别展示，未核实不报成功</td><td data-label="决策 / 成本">替换 / 中</td><td data-label="依据">workbench/ProjectRuns.kt、ProjectFiles.kt</td></tr>
+<tr><td data-label="ID">28</td><td data-label="人现在遇到的事 → 改成什么">难分清自己和 AI 的改动 → Git 未提交状态、回合内观测分开，注明快照覆盖有限</td><td data-label="决策 / 成本">延伸 / 中</td><td data-label="依据">WorkspaceCheckpoint.kt、WorkspaceTurnReviews.kt、ProjectGit.kt</td></tr>
+<tr><td data-label="ID">29</td><td data-label="人现在遇到的事 → 改成什么">看代码挤在小屏幕 → 保留现有代码复制、换行与字号机制；先验证再动</td><td data-label="决策 / 成本">保留 / 小</td><td data-label="依据">C/01-core.js:920；docs/plans/02-message-reading.md</td></tr>
+</tbody></table>
+<h3>第六至八批 · 按实际使用决定是否值得</h3>
+<table><thead><tr><th scope="col">ID</th><th scope="col">人现在遇到的事 → 改成什么</th><th scope="col">决策 / 成本</th><th scope="col">依据</th></tr></thead><tbody>
+<tr><td data-label="ID">30</td><td data-label="人现在遇到的事 → 改成什么">后台工作切回来迷茫 → 清单只显示当前项与实际完成数，无真实清单就不画进度条</td><td data-label="决策 / 成本">移植 / 中</td><td data-label="依据">C/03-perm-status.js:336；已有 WorkflowReportCard</td></tr>
+<tr><td data-label="ID">31</td><td data-label="人现在遇到的事 → 改成什么">想提前写下一条 → 先明确可编辑的未发送草稿，后评估队列；未知结果一律不自动重投</td><td data-label="决策 / 成本">暂缓 / 大</td><td data-label="依据">C/04-session-flow.js:1584；G/queue.mjs:153</td></tr>
+<tr><td data-label="ID">32</td><td data-label="人现在遇到的事 → 改成什么">切会话需要独立保留输入与附件 → 确认迁移、回收站与过期附件策略后再考虑</td><td data-label="决策 / 成本">暂缓 / 大</td><td data-label="依据">C/05-composer.js:631–752；Zafiro 全局草稿落盘路径</td></tr>
+<tr><td data-label="ID">33</td><td data-label="人现在遇到的事 → 改成什么">任务突然停止 → 沿用已执行、未知、已拒绝、等待确认的边界和原恢复流程，不重做审批</td><td data-label="决策 / 成本">保留 / 小</td><td data-label="依据">docs/plans/06-tools-approval.md；C/04-session-flow.js:1473</td></tr>
+<tr><td data-label="ID">34</td><td data-label="人现在遇到的事 → 改成什么">工作台常用操作被多排横滑按钮隔开 → 常用面板切换器，低频工具二级化，编辑现场不丢</td><td data-label="决策 / 成本">替换 / 大</td><td data-label="依据">workbench/ProjectWorkbenchContent.kt:75–216</td></tr>
+<tr><td data-label="ID">35</td><td data-label="人现在遇到的事 → 改成什么">终端不方便复制和返回 → 分清隐藏与关闭，复制选中文本；多标签和跨重启不先承诺</td><td data-label="决策 / 成本">移植 / 中</td><td data-label="依据">C/18-terminal.js:90,167,313,587</td></tr>
+<tr><td data-label="ID">36</td><td data-label="人现在遇到的事 → 改成什么">有些项目缺开发工具 → 先说清缺什么、影响什么。没有多次真实缺口前不做整套环境商店</td><td data-label="决策 / 成本">暂缓 / 大</td><td data-label="依据">参考树 devkit/README.md</td></tr>
+</tbody></table>
+<h3>为什么不照搬整套</h3>
+<ol>
+<li>参考的亮点是就近操作和意外恢复，不是浏览器 DOM、网关或数据库格式。参考版本 0.8.4 有自己的 <code>LICENSE</code> 和 <code>NOTICE</code>。行为独立实现，不搬图标包、源码块和第三方依赖。</li>
+<li><strong>替换优于叠加</strong>。工具链已有组，向下键已有控件，项目已有文件夹入口。交付时如果新旧按钮并排，就算没完成。</li>
+<li>用“打开聊天后能否马上试出来”衡量先后。项目名能看到、误删能撤、读旧回答时能知道有更新，比先把完整工具链搭起来更早产生收益。</li>
+<li><code>docs/plans/solo-coding.md</code> 留作长期背景。里面的 A/B/C/D 路线不作为这份短期清单的施工顺序，也不让模型顺手实现。涉及数据库、权限或外部执行的事项另行决定。</li>
+</ol>
+<a class="back" href="#top">回到目录 ↑</a></section>
+<section id="d2">
+<h2>02  第一批任务书 · 聊天体验焕新</h2>
+<p>状态：交给实施者的规格，未实施。任务编号以本次派工提示为准。01–03 为最小可交付组，04–05 是同批增强，可分开派给第二次会话。不会接着自动做 06。</p>
+<h3>目标与取舍</h3>
+<p>用户独自在 Android 手机上写代码。第一眼看清当前项目，误删长提示时能恢复，阅读旧回答时知道下面有新内容，等待 AI 时看得懂正在做什么。整批 <strong>不增加新的常驻工具行、不要求进入设置、不引入新页面、服务、数据库表或后台执行能力</strong>。</p>
+<p>视觉遵循现有 Liquid 风格和主题，偏克制。短项目名、状态行、计时分别承担身份、阶段、时间；不要在三个地方重复数字。沿用图标、字号、圆角、留白和现有动作区，不用 emoji 当产品图标。下面只画信息层级，各状态不是同时展示。</p>
+<pre><code>正在工作；项目入口始终可辨
+┌──────────────────────────────────┐
+│ 模型 ▾     [文件夹 agent]  选项  用量 │
+│ 正在读取文件                    38 秒 │
+│ ＋  补充你的要求…                  停止 │
+└──────────────────────────────────┘
+
+误删且输入为空时，短暂出现：   已清空输入   恢复
+手动上翻，无新正文：           [ ↓ ]
+手动上翻，下面有新正文：       [ ↓ 有新内容 • ]
+连续工具，用户已收起：         6 个步骤 · 1 个失败  ›</code></pre>
+<h4>工作树定位</h4>
+<ul>
+<li>正式工程是含 <code>AGENTS.md</code>、<code>app/</code>、<code>business/</code>、<code>ui-kit/</code> 的现有 <code>agent</code> 目录。先读 <code>AGENTS.md</code>。本文 <code>U/</code> = <code>app/src/main/java/com/niki914/zafiro/app/ui/</code>；<code>H/</code> = <code>U/model/home/</code>；<code>F/</code> = <code>U/content/</code>；<code>K/</code> = <code>ui-kit/src/main/java/com/niki914/uikit/infra/component/</code>。</li>
+<li>对照代码仅在本地有参考树时阅读：<code>C/</code> = <code>../_refs/cccodroid-0.8.4/gateway/web/app/</code>。没有该树可按下面规格独立实现，不下载、不另起项目。数字是起读行，不是要求替换的行。</li>
+<li>先跟踪 <code>H/HomeChatState.kt</code>、<code>H/HomeChatViewModel.kt</code>、<code>F/HomePageContent.kt</code>、<code>F/HomePageContentBody.kt</code>，确认当前分支与此说明是否一致。已满足则给证据，别重复造。参考代码只指导需求，不照抄 DOM、网关、素材或平台依赖。</li>
+</ul>
+<h3>01｜用带名字的项目入口替换纯图标</h3>
+<p><strong>现状</strong>：<code>F/composer/LiquidChatComposer.kt:86–160</code> 已有工作区名、状态和图标；空闲无结果时可能显示名字，任务开始或完成后状态行改作他用。<code>F/HomeTaskControls.kt</code> 的 <code>HomeWorkspaceSheet</code> 已有完整路径、授权和工作台，不再造菜单。对照 <code>C/14-projects-sched.js:397</code>。</p>
+<p><strong>目标行为</strong></p>
+<ol>
+<li>有已绑定目录、空间足够的界面，用一个可点的“文件夹＋目录短名”替换原文件夹图标。优先复用 <code>workspaceName</code>，不要重复显示“工作区：xx”状态行。绑定 <code>…/agent</code>，发送前、生成中和完成后均可辨认 <code>agent</code>。</li>
+<li>点名称与图标是同一操作，继续走原工作区面板和前置刷新。面板可辨认完整路径、访问状态、切换、解绑及进入工作台。未绑定时保留原入口，不显示虚假的默认项目；不因附加文件切目录。</li>
+<li>解析中、授权失效、目录不可用都保留状态文字或短提示，不靠变色。实际任务状态不能被权限信息覆盖；点击能查详情，未授权时不能直接进入工作台。</li>
+<li>优先限制文字宽度和单行省略；窄屏或大字体放不下才退回原图标，保留完整语义。不得挤掉模型、选项、上下文或发送/停止的触控区域。无障碍读成一个入口而非两个按钮。</li>
+</ol>
+<p><strong>验收</strong>：同一会话开始生成、结束、授权丢失、重新选择、解绑；同名不同目录面板能区分；窄屏仍可达。若用新增横排按钮或新增入口与旧文件夹并存，不通过。</p>
+<h3>02｜误删后 20 秒内一键恢复</h3>
+<p><strong>现状</strong>：<code>C/05-composer.js:474–507</code> 有短时恢复机制。<code>H/HomeChatViewModel.kt</code> 的 <code>onInputChanged</code> 不只处理手打，还被模板、项目引用等调用；<code>sendCurrentInput</code> 成功后主动清空输入。不要仅监听状态字符串从有到无。<code>F/HomePageContentBody.kt</code> 的语音回填也走输入回调，应区分直接删空与程序清空。</p>
+<p><strong>目标行为</strong></p>
+<ol>
+<li>用户直接编辑输入框，把原来至少有 8 个字符的输入清至空字符串，显示非模态提示“已清空输入　恢复”。门槛按去首尾空白后的 Unicode 码点数，恢复原文不 trim，换行、空格、表情完整。覆盖全选删除，以及从尾部连续退格至空：连续退格以本次连续缩短前的完整值为准，非尾删编辑、补写或切换任务重置候选。不要保存逐字符历史。</li>
+<li>只有当前草稿仍为空、会话及草稿代次没有变化、且从触发未满 20 秒才允许恢复。使用单调时钟，回前台也检查有效期；提示过期或被替代就清除临时副本。旧定时任务不得清除新提示。只放 VM 内存，不写独立历史，不入日志、不进剪贴板。</li>
+<li>点击后恢复文本，走既有 Agent 草稿和防抖保存链路；原附件不动，按需一次性聚焦。重组不得重复写入或发消息。不能拿一次性 Toast 当可恢复状态；可见性由 State 驱动。</li>
+<li>新输入、模板/语音/文件引用写入、正常发送、自动还原、失败回填、新建或切换对话/版本时，不能把旧内容再塞回来。已有的失败输入恢复和中断核对入口仍保留，含义分开。首条消息从临时 ID 变成正式 ID 也不能串稿。</li>
+</ol>
+<p><strong>验收样例</strong>：<code>  修复这个输入框问题😀</code> 加换行后全删，点恢复原样回来且附件还在；写了新文本后旧恢复无效；7 个字符全删无提示，8 个字符全删有提示；发送成功、切换会话和超时均无恢复旧稿入口。</p>
+<h3>03｜现有回到底部按钮，只有下面真有新回答才亮</h3>
+<p><strong>现状</strong>：<code>C/19-boot.js:1–37</code> 根据内容高度给按钮亮点。Zafiro 的 <code>F/ScrollFollowState.kt</code> 已处理拖动和惯性，<code>F/HomePageContent.kt</code> 负责跟随，<code>F/ScrollToBottomButton.kt</code> 目前按 <code>generating</code> 改标签。保留原跟随逻辑，不照搬高度算法，更不能把生成中当成新内容。</p>
+<p><strong>目标行为</strong></p>
+<ol>
+<li>只在用户离开末尾时显示现有按钮。刚上翻时是普通箭头；离开后，本会话末尾可见助手正文新增，包括同一文本块的流式追加，才显示亮点与“有新内容”语义。此处“下面”按离开末尾后有正文增量定义，不做逐字视口测量，不报未读条数。</li>
+<li>生成结束后提示保持；用户滑到末尾或点击并真正到达末尾才清除。点击后又开始手拖、动画被打断，未到末尾不得误清。切换版本、载入历史、打开新会话必须按新内容重置，不能借旧会话点亮。</li>
+<li>键盘、字号、图片载入、工具卡展开、任务状态变化、重试提示、思考块、已有历史重排和计时都不算正文。只读受影响的尾部增量，不能每一帧拼整轮全文、扫描整段会话或比较全量列表。<code>conversationVersion</code> 可触发观察，不可作为新正文的唯一证据。</li>
+<li>保留“回到最新”的可访问动作。普通状态与新内容状态不用只靠颜色区分。减少动态效果下跳转不做长距离强制动画。不要改工具结果文本区自己的跟随行为。</li>
+</ol>
+<p><strong>验收</strong>：持续输出时先上翻，等待新一段正文；不抢滚动，按钮发生变化，结束后仍有提示。仅开关键盘或展开卡片不能亮。点击或手滑到底后消失，重新上翻显示普通箭头。</p>
+<h3>04｜一个真实的本轮计时，不要假历史</h3>
+<p><strong>现状</strong>：<code>C/03-perm-status.js:981</code> 有 <code>RunTimer</code>。<code>business/api</code> 的 <code>AgentState.kt</code> 已区分 Generating、Thinking、ToolRunning、WaitingApproval、Stopping、Idle，但不能据此假设每个状态有开始时间。查 <code>H/HomeChatViewModel.kt</code> 的 <code>bindAgent</code>、<code>sendCurrentInput</code> 和所有其他启动路径，<code>F/composer/LiquidChatComposer.kt</code> 已有状态文本和读屏 live region。</p>
+<p><strong>目标行为</strong></p>
+<ul>
+<li>在原状态行右侧低强调显示计时，不新增第二个计时器或固定底栏。等待回复、思考中、正在输出、执行工具、等待确认、正在停止分别用已知状态；不展示原始命令参数。等待确认也计入经过时间，明确是“本轮用时”，不是纯推理时间。</li>
+<li>以可靠受理的发起时间为准。只观察到中途状态且无法追溯起点则只展示状态。不能从进入页面重新计时，不能用会话更新时间推算。首次建档、本进程切换、从其他对话回来要区别；无法证明属于同一轮就隐藏数字，不能移花接木。</li>
+<li>工具阶段切换计时不重置；停止请求不是结束，实际 Idle 冻结。只保留可证实的最近一轮结果，失败、中断和未知不画成成功。发送未受理不产生新计时。下一轮独立起算，重启后旧历史无时间就不补。</li>
+<li>单调时差、前台按秒刷新、无活跃观察时停止刷新；避免每秒重排整个聊天、反复读屏或打断输入。长时用分秒或时分。控制更新范围，不能用每秒加一的累加器当时钟。若需要改 Agent 契约才能做全历史，放弃全历史，不扩批。</li>
+</ul>
+<p><strong>验收</strong>：一次发起依次经过输出、工具、等确认、停止，计时连续且停止后冻结；新任务不会继承上一个用时；切会话不串数字，旧记录不出现编造的 <code>0 秒</code>。</p>
+<h3>05｜把工具组标题变成能看懂的摘要</h3>
+<p><strong>现状</strong>：<code>C/02-chat-view.js:1044</code> 有 ToolGroup。Zafiro 已有 <code>U/chat/mapper/TurnSectionMapper.kt</code> 的 <code>flushTools()</code>、<code>U/chat/composable/section/ActionClusterContainer.kt</code> 及 <code>U/chat/composable/action/ActionHeader.kt</code>。它们已统计数量、处理异常和手动折叠，<strong>不能再加一层工具卡或重做业务归约</strong>。</p>
+<p><strong>目标行为</strong></p>
+<ul>
+<li>一个工具沿用单卡。连续两个以上按原组边界汇总，不跨正文、思考、错误、报告等既有分段去强行合并。步骤数按实际组内调用，不把工作流报告重复算成一步。</li>
+<li>运行中可读为「6 个步骤 · 正在读取文件」；同时多个运行则给运行数，不虚构顺序。只取已有本地化动作名或通用名称，不拼参数、输入、返回、文件内容。合并现有状态标签，避免一个标题同时出现两遍“失败”。</li>
+<li>正常结束收成一行，手动展开优先。异常默认可发现；已手动收起时不自动重开，标题保留异常数。失败、拒绝、中断、结果未知要互斥分类，混合时可用“2 个异常”并在详情区分。依据 <code>H/ConversationUiMapper.kt</code> 现有拒绝和中断语义，<code>batch06_denied</code> 和 <code>batch06_unknown</code> 不计入执行失败，不能把结果未知记为成功。审批卡独立可达。</li>
+<li>展开后保留每条已有详情、复制和滚动；不吞错误、图片或审批，不改变权限判定和工具运行。新步骤追加不推翻同组手动选择；切到其他回合不沿用错误展开状态。读屏能获得数量、状态、展开/收起操作。</li>
+</ul>
+<p><strong>验收</strong>：单工具、连续全成功、运行中有上一条失败、拒绝与中断混合、两段工具间隔一段回答、手动收起后继续流式更新。要能逐条回看，不能只剩一句摘要。</p>
+<h3>五项合在一起时</h3>
+<ol>
+<li>权限确认和停止入口优先。任何提示都不遮住发送、停止、输入、项目入口。键盘打开时不挤出整个消息区。</li>
+<li><code>HomeChatUiState</code> 与 Intent 按工程现状落地，VM 持有可恢复业务状态；聚焦等一次性操作用 Effect。不得用 <code>remember</code> 保存业务真值。手势、布局几何量依现有 Compose 机制处理。</li>
+<li>面向用户的文本与描述按 <code>values</code>、<code>values-b+zh+Hant</code>、<code>values-en</code>、<code>values-es</code>、<code>values-ja</code>、<code>values-ru</code> 六套补齐。计数考虑复数；检查占位符、长翻译、读屏、缩小动态效果。</li>
+<li>交付时按编号列出实现位置、原入口保留/替换情况、哪些是静态验证、还要手测什么。禁止用截图草图、解析成功或“代码看起来没问题”代替运行结果。未被授权的编号不得顺手实现。</li>
+</ol>
+<a class="back" href="#top">回到目录 ↑</a></section>
+<section id="d3">
+<h2>03  第二批任务书 · 输入框快捷操作</h2>
+<p>第二批拆成两个独立验收项。<strong>06 只上线提示词模板；07 只做工作区相对路径引用。</strong> 两项均为辅助编辑文本，不是发送、执行工具、切权限、添加附件或自动把文件内容交给模型。用户没有派工的编号不要开发。</p>
+<h3>先看这几处，再决定改动面</h3>
+<ul>
+<li>根目录含 <code>AGENTS.md</code>，必须先读。<code>U/</code> = <code>app/src/main/java/com/niki914/zafiro/app/ui/</code>，<code>K/</code> = <code>ui-kit/src/main/java/com/niki914/uikit/infra/component/</code>。<code>C/</code> = <code>../_refs/cccodroid-0.8.4/gateway/web/app/</code>，只读参考；没有参考树也可直接按规格实现。</li>
+<li><code>U/content/composer/LiquidChatComposer.kt</code> → <code>U/content/HomePageContentBody.kt</code> → <code>U/content/HomePageContent.kt</code> → <code>U/model/home/HomeChatState.kt</code>、<code>HomeChatViewModel.kt</code>。检查其他入口如何写回草稿，避免模板触发误删恢复、跳焦、停止或发送。</li>
+<li><code>K/LiquidTextField.kt</code> 当前对外是字符串回调，<code>K/LiquidTextFieldContainer.kt</code> 内部持有 <code>TextFieldValue</code>。<strong>字符串没有光标和输入法组合区信息。</strong> 不得默认光标在末尾。优先复用已有能力，必要时仅为聊天启用选区感知；不要破坏设置、密钥字段、搜索、密码或其他业务的文本输入。</li>
+<li><code>C/05-composer.js</code> 的 <code>openCmdPalette</code>、<code>openFilePalette</code>、<code>replaceToken</code>、<code>applyPopupChoice</code> 和 <code>C/08-extensions.js:1819</code> 给出交互参考。后台协议、文件目录规则和命令执行语义不移植。</li>
+</ul>
+<h3>交互规则 · 两批共用，不提前开发后一批</h3>
+<pre><code>┌────────────────────────────┐
+│ 常用提示                    │
+│ /plan    先给我方案          │
+│ /review  审查已有改动        │
+│ /fix     定位报错            │
+│ /explain 解释实现            │
+└────────────────────────────┘
+  我准备重做这个页面 /re▏ 后面的话</code></pre>
+<ol>
+<li>在文本开头或空白、换行之后键入半角触发符才匹配。候选依赖<strong>当前光标之前</strong>、同一段内的查询。中间编辑时不能吃掉已有单词的后缀。为避免歧义，光标后不是空白、标点或文本末尾时不触发；<code>▏</code> 表示光标。用户可把光标移到词尾再选。</li>
+<li>选区非空、中文输入法正在组合候选词、会话切换、弹出审批或已有互斥面板时，不抢选择、不提交、不重置输入法。输入法信息是输入控件现有编辑状态；可见面板、候选及归属按 MVI 由 VM 管理。已有焦点与滚动生命周期沿用原组件。</li>
+<li>候选靠近输入框上方，少量可见项，超过可滚动。无须另开全屏或键盘外常驻按钮。键盘不遮挡候选，保留发送与停止。返回先关候选，不能吞掉原文；手动关掉后同一未改变的触发词不要立即复开。</li>
+<li>只在<strong>主动点选</strong>后替换触发词范围。保留前后文、换行、表情、附件和未选中的文本；不多插空格。光标停在插入内容之后，输入不被打断。无匹配、关闭、取消都不替换。正常输入路径、网址、邮件、代码时不拦截发送或擅改文本。</li>
+<li>选择时复核文本、选区、当前会话/草稿及项目身份；旧候选结果不得替换另一段文字。重复点选也只产生一次插入。插入沿用草稿更新和保存，不把模板写成系统提示词；不引入新的持久化协议。面板不再使用时停止查询。</li>
+<li>面向用户文本、提示词正文、空态、说明、读屏内容覆盖现有六套语言资源。标识 <code>/plan</code> 等不翻译；推荐独立的短标题和插入正文。名称可本地化，示例仅说明含义。</li>
+</ol>
+<h3>06｜四个内置模板</h3>
+<p>输入单个 <code>/</code> 展示以下四项，<code>/re</code> 只展示 <code>/review</code>。建议按标识做不区分大小写的前缀匹配；无匹配时收起，普通斜杠不变。<code>https://</code>、<code>src/ui/</code>、<code>/sdcard/Download</code>、<code>// TODO</code>、<code>/unknown</code> 最终不显示无关候选。光标在句中也能用。点击仅展开模板为可编辑文本，不调用命令引擎。</p>
+<table><thead><tr><th scope="col">标识</th><th scope="col">显示标题</th><th scope="col">建议插入的中文正文</th></tr></thead><tbody>
+<tr><td data-label="标识"><code>/plan</code></td><td data-label="显示标题">先给我方案</td><td data-label="建议插入的中文正文">先调研现有实现，说明问题、建议改动、影响范围和验收办法。只回复方案，不修改文件，等我确认。</td></tr>
+<tr><td data-label="标识"><code>/review</code></td><td data-label="显示标题">审查已有改动</td><td data-label="建议插入的中文正文">只审查当前改动，按影响大小列出具体问题与对应文件位置，区分事实与待确认项。不要直接修改。</td></tr>
+<tr><td data-label="标识"><code>/fix</code></td><td data-label="显示标题">定位报错</td><td data-label="建议插入的中文正文">根据以下报错定位最可能的原因，给出最小修复建议和验证步骤，先不要改文件。</td></tr>
+<tr><td data-label="标识"><code>/explain</code></td><td data-label="显示标题">解释实现</td><td data-label="建议插入的中文正文">从实际入口梳理调用链，用一个具体例子解释关键状态变化和容易出错的地方。</td></tr>
+</tbody></table>
+<p><strong>不能把模板伪装成权限</strong>。标题用“常用提示”而不是“只读模式”。不插入会执行的 <code>/compact</code>、<code>/reset</code>，不改变当前模型、不加设置和管理页。现有快捷起步的计划提示可复用合适文本，但不删除旧入口。自定义模板 08 是单独产品决策。</p>
+<p><strong>验收</strong>：在 <code>前文 /re 后文</code> 的 <code>e</code> 后点选，只有 <code>/re</code> 被替换，后文不丢失，光标不跳到最后；正常输入仍可发送；组合输入时不抢候选；离开返回不复写；01–03 的误删恢复、上翻和工作区入口不退化。</p>
+<h3>07｜在已绑定项目中用 @ 引用路径</h3>
+<p><strong>先确认 06 成果</strong>：复用已接入的选区和候选机制。若不存在，不建立第二套输入控件，先报告需要前置工作的范围。不要为此引入 WebView 或全项目索引器。</p>
+<pre><code>当前项目 agent   / app / src       上一级
+  main/                           ›
+  test/                           ›
+  Debug Screen.kt
+
+请检查 @Deb▏ 对这个问题的影响
+选中后：请检查 `app/src/Debug Screen.kt` 对这个问题的影响</code></pre>
+<ul>
+<li>空 <code>@</code> 列当前绑定项目根目录的直接子项；可逐级进入、返回项目内上一级。输入查询仅筛选当前层的文件名和目录名，包含匹配，不区分大小写。不要把当前目录检索写成“全项目搜索”。邮箱 <code>user@example.com</code>、URL 和代码注解不自动改写；<code>@Override</code> 即使出现同名候选也必须靠用户点选。</li>
+<li>未绑定项目时，可给“先选择项目”的说明或明确入口，复用既有 <code>HomeWorkspaceSheet</code>，不默读设备根目录或最近工作台。绑定失效先处理授权。不要把附件开关当目录权限。切换目录不应引用旧项目文件。</li>
+<li>查 <code>app/src/main/java/com/niki914/zafiro/app/workbench/ProjectFiles.kt</code> 的 <code>open</code>、<code>list</code>、<code>resolve</code> 和 <code>children</code> 以及现有文件服务校验路径；<code>search</code> 是文件内容搜索，不适合文件名补全。只查名称，不预读正文，不建全仓缓存。规范根目录已校验才可列出，目录跳转和最终插入都不能越界，不跟随被现有规则排除的链接或 <code>.git</code>。绝不能只用路径字符串前缀判断包含关系。</li>
+<li>目录 IO 离开主线程，对密集输入复用本层结果，限量展示并指出还有更多时可继续过滤。不要先截断原始候选再声称无匹配。加载中、空目录、查无结果、目标已消失、目录不可用等状态需要可辨；重新授权只走现有流程。新请求、关闭面板或切到 <code>/</code> 后，慢结果不能重开或覆盖。</li>
+<li>点选文件只插入<strong>可读且无歧义的项目相对路径文本</strong>，普通路径用 Markdown 行内代码包裹；空格、中文、括号、引号、反引号等不得截断或改变文件名。特殊字符无法可靠表示时用清楚的纯文本形式。不是上传、不假装 Agent 已读取，不切项目、不执行命令。再次输入 <code>@</code> 可继续引用。</li>
+</ul>
+<p><strong>验收</strong>：根目录→子目录→上一级；文件名含空格、中文、反引号；可连续选择两个；旧查询迟到；项目失效；同名不同目录；无匹配仍能继续打字；原选区、草稿和附件保护；不会出现无意授权或自动发送。</p>
+<h3>明确不在 06/07 内</h3>
+<p>自定义指令仓库、模板同步、文件全文搜索、目录外补全、拖放、多选附件、自动把文件读给模型、聊天队列、工具执行、硬权限模式。若只能靠更换全局文本组件或大改底层才能实现，先说明阻碍并请用户决定，不能把“只支持末尾”悄悄当作完整实现。</p>
+<a class="back" href="#top">回到目录 ↑</a></section>
+<section id="d4">
+<h2>04  验收与模型交接</h2>
+<p>本页是未来验收标准，<strong>不是实测完成记录</strong>。技术实现者按任务编号选择行；只读复核者不修源码；用户拿到自行构建的版本再验证手感。每个模型开始前核对当前文件，不把前一个模型的总结当成事实。</p>
+<h3>用户拿到版本后，先试这五步</h3>
+<ol>
+<li>从聊天绑定一个测试目录 <code>reader-app</code>，发送一条需要较长回复的普通问题。留意原文件夹位置：工作中还知道自己在哪个项目吗？点它是不是仍能看完整路径、进工作台？</li>
+<li>写 <code>我想重新设计首页，但是先不要改代码😀</code>，全选删除。点一次“恢复”，应该一字不差，也没发出去。然后正常发送一条无关消息，不能再出现误删恢复。</li>
+<li>长回答输出中上翻停住。刚上翻是普通向下键，有新正文后才多一个提示，回答结束也不消失。滑到底再上翻，应该只有普通向下键。</li>
+<li>如果本次做了 04：观察同一轮工具切换，秒数不从零开始；切到其他对话不出现错误时间。停止后等待真实终态，不把请求停止当成已结束。</li>
+<li>如果本次做了 05：找一段已有的连续工具记录，收起后是否还知道数量和异常？再展开能否正常复制？不用为了验收主动执行有副作用的工具。</li>
+</ol>
+<h3>逐项验收表</h3>
+<table><thead><tr><th scope="col">编号</th><th scope="col">输入或操作</th><th scope="col">合格表现</th></tr></thead><tbody>
+<tr><td data-label="编号">01a</td><td data-label="输入或操作">未绑定→绑定→生成→完成→解绑</td><td data-label="合格表现">名称与实际项目一致，原入口完整，正常状态不重复</td></tr>
+<tr><td data-label="编号">01b</td><td data-label="输入或操作">同名目录、权限失效、长目录、大字体</td><td data-label="合格表现">查得到完整路径和状态，不能误入其他项目，不挤掉发送键</td></tr>
+<tr><td data-label="编号">02a</td><td data-label="输入或操作"><code>1234567</code>、<code>12345678</code> 分别清空</td><td data-label="合格表现">仅后者出现恢复；还原原始内容，不发送</td></tr>
+<tr><td data-label="编号">02b</td><td data-label="输入或操作">首尾有空格、多行、有表情，附一份测试附件，连续尾删</td><td data-label="合格表现">恢复完整原文，不重复、不删除附件</td></tr>
+<tr><td data-label="编号">02c</td><td data-label="输入或操作">提示出现后立即输入新文、或切会话</td><td data-label="合格表现">不再恢复此前内容；新草稿不受影响</td></tr>
+<tr><td data-label="编号">02d</td><td data-label="输入或操作">新提示取代旧提示、切后台超过 20 秒、有语音/模板回填</td><td data-label="合格表现">旧计时无权清新提示；过期不恢复；程序写入不误报</td></tr>
+<tr><td data-label="编号">02e</td><td data-label="输入或操作">正常发送、发送未受理、恢复失败输入</td><td data-label="合格表现">不将正常清空算成误删，不破坏已有草稿保护</td></tr>
+<tr><td data-label="编号">03a</td><td data-label="输入或操作">上翻后同一回答继续流式追加</td><td data-label="合格表现">不抢阅读，出现可识别提示，完成后保留</td></tr>
+<tr><td data-label="编号">03b</td><td data-label="输入或操作">只有键盘变化、图片载入、工具开合、计时更新或历史载入</td><td data-label="合格表现">不亮点、不滚回底部</td></tr>
+<tr><td data-label="编号">03c</td><td data-label="输入或操作">回到底部、点击后打断、切换版本</td><td data-label="合格表现">真正到达才清除；不把旧标记带到新版本</td></tr>
+<tr><td data-label="编号">04a</td><td data-label="输入或操作">连续经过等待、工具、等待确认、输出、停止</td><td data-label="合格表现">时间连续，仅一个计时显示；停止中不误报结束</td></tr>
+<tr><td data-label="编号">04b</td><td data-label="输入或操作">无可靠起始时间、首轮建档、切 A/B 对话和冷启动</td><td data-label="合格表现">不从页面打开开始伪计时，不串号，不补造旧耗时</td></tr>
+<tr><td data-label="编号">04c</td><td data-label="输入或操作">读屏开启、长回复、短屏</td><td data-label="合格表现">时间不每秒播报，状态变化仍可读，滚动位置保持</td></tr>
+<tr><td data-label="编号">05a</td><td data-label="输入或操作">单工具与连续三条成功工具</td><td data-label="合格表现">单卡不变，多卡摘要准确，详情展开可读</td></tr>
+<tr><td data-label="编号">05b</td><td data-label="输入或操作">失败、拒绝、未知、中断，混合仍有一条运行</td><td data-label="合格表现">不重复计数、不漏异常、不误判为成功，原审批可达</td></tr>
+<tr><td data-label="编号">05c</td><td data-label="输入或操作">手动收起→追加步骤→出现正文→新一组工具</td><td data-label="合格表现">用户选择被尊重，新组独立，不跨正文合并</td></tr>
+<tr><td data-label="编号">06a</td><td data-label="输入或操作"><code>前文 /re 后文</code> 点击 <code>/review</code></td><td data-label="合格表现">只改触发区，保留后文，下一次输入从插入点继续</td></tr>
+<tr><td data-label="编号">06b</td><td data-label="输入或操作">普通 URL、路径、<code>//</code>、输入法组合、关闭候选</td><td data-label="合格表现">不自动改字、不发送、不反复弹出，取消保留全文</td></tr>
+<tr><td data-label="编号">06c</td><td data-label="输入或操作">选 <code>/plan</code> 后不发送</td><td data-label="合格表现">只有草稿变化，没有切换权限、工具或模型</td></tr>
+<tr><td data-label="编号">07a</td><td data-label="输入或操作">项目内两层目录、中文或带空格文件名</td><td data-label="合格表现">可进可退，插入正确相对路径，无附件上传</td></tr>
+<tr><td data-label="编号">07b</td><td data-label="输入或操作">列表加载后切项目/改词/改用 <code>/</code></td><td data-label="合格表现">旧列表及迟到结果不能覆盖新面板或改另一份输入</td></tr>
+<tr><td data-label="编号">07c</td><td data-label="输入或操作">无工作区、权限不足、路径消失或在项目外</td><td data-label="合格表现">说明原因，不自动扩权，不选择同名替代文件</td></tr>
+<tr><td data-label="编号">07d</td><td data-label="输入或操作">邮箱、代码注解、重复引用</td><td data-label="合格表现">不自动改字，可主动连引两份文件，光标和草稿正常</td></tr>
+<tr><td data-label="编号">X</td><td data-label="输入或操作">窄屏、大字体、六套资源、深色、减少动态效果、读屏</td><td data-label="合格表现">关键动作可达，文字无硬编码，主次分明，读屏不被动画或计时打断</td></tr>
+</tbody></table>
+<h3>每次派工的技术交付标准</h3>
+<ul>
+<li>在现有工程工作，不另起 app。只改派工编号涉及的位置。检查已有修改与新增文件，包括未被版本控制跟踪的内容。禁止用旧备份、整库恢复或清理命令覆盖用户工作。已有行为满足要求时给出证据，宁可少改。</li>
+<li><code>AGENTS.md</code> 是工程约束，先读。沿用 Compose MVI、现有 VM 生命周期、<code>ui-kit</code>、<code>LiquidScreen</code> 和 <code>OptionSheet</code>。持续状态在 VM State，UI 发 Intent；聚焦、导航等一次性动作走 Effect。六套语言：默认简中、繁中、英、西、日、俄。查现有格式，不猜库 API。</li>
+<li>默认范围：应用源码、必要本地化、静态检查。不得编译项目或组件、运行需要编译的测试、打 APK、安装应用、提交、推送、改签名、换依赖、改库或改权限。写改单测前必须按仓库要求先调用 <code>test-triage</code>；没有该能力不要擅自写单测，说明限制。不要为演示创建假数据页面。</li>
+<li>静态核对最低内容：实际调用点与 Intent 分派、状态重置和异常路径、资源 XML 可解析、同一资源类型下新增键无冲突、六套占位符及复数匹配、文字可访问性、是否侵入未派工区域。给实际检查对象与结论；没有执行的不能写“通过”。静态检查<strong>不能</strong>证明编译、性能或手感。</li>
+<li>如果其他模型也在同一个工作区：禁止并行写入。先等对方交付具体文件清单，本轮从新基线重新核对。发生冲突先停下，不回滚别人改动。原有工作树有变化不等于本次失败。</li>
+</ul>
+<h3>让实施模型这样交付</h3>
+<pre><code>本次范围：编号；是否有未完成项和原因
+用户能立刻看到：每项一句“在哪试 → 应看到什么”
+文件：相对路径 / 变更理由 / 旧入口如何处理
+证据：逐项写关键调用点、实际执行的静态检查与真实结果
+回归：最担心的两个边界、对应的验收行编号
+未验证：列明没有运行的部分；不把未验证说成失败或成功
+停止点：下一步待用户决定；不继续施工</code></pre>
+<h3>只读复核的判定</h3>
+<ul>
+<li><strong>必须拦下</strong>：错会话写入、清空或覆盖原稿、自动发送、目录越界、擅自改权限或命令执行、吞掉审批、伪造结果、扩大授权范围、覆盖其他修改。</li>
+<li><strong>应修复</strong>：正文增长不提示或无正文误亮、计时错乱、错误总结误导、破坏原有操作和手势、主要语言缺失、无障碍不可达。</li>
+<li><strong>可后置</strong>：标点、间距等不影响可用性的偏好。没有可证实问题则写“未发现明确问题”，并附剩余未验证点，不为凑数提全局重构。</li>
+</ul>
+<a class="back" href="#top">回到目录 ↑</a></section>
+<aside id="prompts"><h2>五份独立提示词</h2><p>每次只复制一份。长按对应文本框 → 全选 → 复制；或从压缩包里直接发 TXT。A、B、C、D 用于实施；E 仅供审查。</p><div class="tabs"><a href="#pA">A 首轮</a><a href="#pB">B 反馈</a><a href="#pC">C 斜杠</a><a href="#pD">D 文件</a><a href="#pE">E 复核</a></div></aside>
+<article id="pA"><h2>A · Zafiro 聊天体验焕新 · 首轮</h2><p class="note">A-first-01-03.txt · 4875 字符</p><textarea readonly aria-label="A 提示词" spellcheck="false">【实施任务｜Zafiro 聊天体验焕新 · 首轮】
+
+你是 Zafiro 原生 Android 工程的实施者。请直接在我提供的现有工程里完成本条授权的源码改动和静态核对，不要只重新写一份规划。只做最小完整体验，保留用户之前的工作。本提示词已内嵌要求，无需前序对话。
+
+【本次唯一授权范围】
+只实施 01 项目名入口、02 误删 20 秒恢复、03 新正文提示。不要做计时、工具卡、快捷命令、@、书签、工作台重构或数据库变更。不要新增常驻工具行。目标是这三处不进设置即可试用，保持克制、精致的原有视觉风格。
+
+【执行约束】
+先确认能读取并编辑我的实际工程，根目录应有 AGENTS.md、app/、business/、ui-kit/；若从 inmyfeelings 工作区启动，优先找 inmyfeelings/agent/。先读该工程 AGENTS.md，查看当前工作树差异及相关源码，以当前文件为准。如果只有任务附件没有工程访问权，明确告诉我需要哪些文件或工作区权限后停止，不能假装已完成。缺参考仓库不影响按下述规格独立实现。
+
+先用几行交代将复用什么、替换什么、哪些不动，随后直接实施本次授权内容。未授权的功能、其他模型的改动及无关清理一律不动。不要覆写既有改动，不运行整仓还原/清理，不修改文档与参考仓库，不另起项目。不要搬运参考代码或素材。若必须越界才可完成某项，先完成不依赖它的授权项并说明阻碍；禁止自行降级后宣称通过。
+
+沿用项目原生 Compose MVI 和 ui-kit。持久 UI 状态由 VM State 管理，UI 只读状态、发 Intent，聚焦等瞬时动作走 Effect。涉及导航、面板或 VM 时先查现有用法。覆盖原有六套资源（默认简中、繁中、英语、西语、日语、俄语），不用硬编码 UI 文案。不添加权限、服务、表、迁移、依赖或构建修改，不动宿主、审批和执行策略。不编译项目/组件，不运行需要编译的测试，不打包或安装，不提交或推送。写改单测之前必须按工程要求调用 test-triage；不可用则不写改单测并说明。
+
+【内嵌产品规格】
+### 工作树定位
+
+- 正式工程是含 `AGENTS.md`、`app/`、`business/`、`ui-kit/` 的现有 `agent` 目录。先读 `AGENTS.md`。本文 `U/` = `app/src/main/java/com/niki914/zafiro/app/ui/`；`H/` = `U/model/home/`；`F/` = `U/content/`；`K/` = `ui-kit/src/main/java/com/niki914/uikit/infra/component/`。
+- 对照代码仅在本地有参考树时阅读：`C/` = `../_refs/cccodroid-0.8.4/gateway/web/app/`。没有该树可按下面规格独立实现，不下载、不另起项目。数字是起读行，不是要求替换的行。
+- 先跟踪 `H/HomeChatState.kt`、`H/HomeChatViewModel.kt`、`F/HomePageContent.kt`、`F/HomePageContentBody.kt`，确认当前分支与此说明是否一致。已满足则给证据，别重复造。参考代码只指导需求，不照抄 DOM、网关、素材或平台依赖。
+
+## 01｜用带名字的项目入口替换纯图标
+
+**现状**：`F/composer/LiquidChatComposer.kt:86–160` 已有工作区名、状态和图标；空闲无结果时可能显示名字，任务开始或完成后状态行改作他用。`F/HomeTaskControls.kt` 的 `HomeWorkspaceSheet` 已有完整路径、授权和工作台，不再造菜单。对照 `C/14-projects-sched.js:397`。
+
+**目标行为**
+
+1. 有已绑定目录、空间足够的界面，用一个可点的“文件夹＋目录短名”替换原文件夹图标。优先复用 `workspaceName`，不要重复显示“工作区：xx”状态行。绑定 `…/agent`，发送前、生成中和完成后均可辨认 `agent`。
+2. 点名称与图标是同一操作，继续走原工作区面板和前置刷新。面板可辨认完整路径、访问状态、切换、解绑及进入工作台。未绑定时保留原入口，不显示虚假的默认项目；不因附加文件切目录。
+3. 解析中、授权失效、目录不可用都保留状态文字或短提示，不靠变色。实际任务状态不能被权限信息覆盖；点击能查详情，未授权时不能直接进入工作台。
+4. 优先限制文字宽度和单行省略；窄屏或大字体放不下才退回原图标，保留完整语义。不得挤掉模型、选项、上下文或发送/停止的触控区域。无障碍读成一个入口而非两个按钮。
+
+**验收**：同一会话开始生成、结束、授权丢失、重新选择、解绑；同名不同目录面板能区分；窄屏仍可达。若用新增横排按钮或新增入口与旧文件夹并存，不通过。
+
+## 02｜误删后 20 秒内一键恢复
+
+**现状**：`C/05-composer.js:474–507` 有短时恢复机制。`H/HomeChatViewModel.kt` 的 `onInputChanged` 不只处理手打，还被模板、项目引用等调用；`sendCurrentInput` 成功后主动清空输入。不要仅监听状态字符串从有到无。`F/HomePageContentBody.kt` 的语音回填也走输入回调，应区分直接删空与程序清空。
+
+**目标行为**
+
+1. 用户直接编辑输入框，把原来至少有 8 个字符的输入清至空字符串，显示非模态提示“已清空输入　恢复”。门槛按去首尾空白后的 Unicode 码点数，恢复原文不 trim，换行、空格、表情完整。覆盖全选删除，以及从尾部连续退格至空：连续退格以本次连续缩短前的完整值为准，非尾删编辑、补写或切换任务重置候选。不要保存逐字符历史。
+2. 只有当前草稿仍为空、会话及草稿代次没有变化、且从触发未满 20 秒才允许恢复。使用单调时钟，回前台也检查有效期；提示过期或被替代就清除临时副本。旧定时任务不得清除新提示。只放 VM 内存，不写独立历史，不入日志、不进剪贴板。
+3. 点击后恢复文本，走既有 Agent 草稿和防抖保存链路；原附件不动，按需一次性聚焦。重组不得重复写入或发消息。不能拿一次性 Toast 当可恢复状态；可见性由 State 驱动。
+4. 新输入、模板/语音/文件引用写入、正常发送、自动还原、失败回填、新建或切换对话/版本时，不能把旧内容再塞回来。已有的失败输入恢复和中断核对入口仍保留，含义分开。首条消息从临时 ID 变成正式 ID 也不能串稿。
+
+**验收样例**：`  修复这个输入框问题😀` 加换行后全删，点恢复原样回来且附件还在；写了新文本后旧恢复无效；7 个字符全删无提示，8 个字符全删有提示；发送成功、切换会话和超时均无恢复旧稿入口。
+
+## 03｜现有回到底部按钮，只有下面真有新回答才亮
+
+**现状**：`C/19-boot.js:1–37` 根据内容高度给按钮亮点。Zafiro 的 `F/ScrollFollowState.kt` 已处理拖动和惯性，`F/HomePageContent.kt` 负责跟随，`F/ScrollToBottomButton.kt` 目前按 `generating` 改标签。保留原跟随逻辑，不照搬高度算法，更不能把生成中当成新内容。
+
+**目标行为**
+
+1. 只在用户离开末尾时显示现有按钮。刚上翻时是普通箭头；离开后，本会话末尾可见助手正文新增，包括同一文本块的流式追加，才显示亮点与“有新内容”语义。此处“下面”按离开末尾后有正文增量定义，不做逐字视口测量，不报未读条数。
+2. 生成结束后提示保持；用户滑到末尾或点击并真正到达末尾才清除。点击后又开始手拖、动画被打断，未到末尾不得误清。切换版本、载入历史、打开新会话必须按新内容重置，不能借旧会话点亮。
+3. 键盘、字号、图片载入、工具卡展开、任务状态变化、重试提示、思考块、已有历史重排和计时都不算正文。只读受影响的尾部增量，不能每一帧拼整轮全文、扫描整段会话或比较全量列表。`conversationVersion` 可触发观察，不可作为新正文的唯一证据。
+4. 保留“回到最新”的可访问动作。普通状态与新内容状态不用只靠颜色区分。减少动态效果下跳转不做长距离强制动画。不要改工具结果文本区自己的跟随行为。
+
+**验收**：持续输出时先上翻，等待新一段正文；不抢滚动，按钮发生变化，结束后仍有提示。仅开关键盘或展开卡片不能亮。点击或手滑到底后消失，重新上翻显示普通箭头。
+
+## 本轮合并验收
+
+1. 权限确认和停止入口优先。任何提示都不遮住发送、停止、输入、项目入口。键盘打开时不挤出整个消息区。
+2. `HomeChatUiState` 与 Intent 按工程现状落地，VM 持有可恢复业务状态；聚焦等一次性操作用 Effect。不得用 `remember` 保存业务真值。手势、布局几何量依现有 Compose 机制处理。
+3. 面向用户的文本与描述按 `values`、`values-b+zh+Hant`、`values-en`、`values-es`、`values-ja`、`values-ru` 六套补齐。计数考虑复数；检查占位符、长翻译、读屏、缩小动态效果。
+4. 交付时按编号列出实现位置、原入口保留/替换情况、哪些是静态验证、还要手测什么。禁止用截图草图、解析成功或“代码看起来没问题”代替运行结果。未被授权的编号不得顺手实现。
+
+【未来手测标准；本次只核对源码，不虚报实测】
+| 编号 | 输入或操作 | 合格表现 |
+|---|---|---|
+| 01a | 未绑定→绑定→生成→完成→解绑 | 名称与实际项目一致，原入口完整，正常状态不重复 |
+| 01b | 同名目录、权限失效、长目录、大字体 | 查得到完整路径和状态，不能误入其他项目，不挤掉发送键 |
+| 02a | `1234567`、`12345678` 分别清空 | 仅后者出现恢复；还原原始内容，不发送 |
+| 02b | 首尾有空格、多行、有表情，附一份测试附件，连续尾删 | 恢复完整原文，不重复、不删除附件 |
+| 02c | 提示出现后立即输入新文、或切会话 | 不再恢复此前内容；新草稿不受影响 |
+| 02d | 新提示取代旧提示、切后台超过 20 秒、有语音/模板回填 | 旧计时无权清新提示；过期不恢复；程序写入不误报 |
+| 02e | 正常发送、发送未受理、恢复失败输入 | 不将正常清空算成误删，不破坏已有草稿保护 |
+| 03a | 上翻后同一回答继续流式追加 | 不抢阅读，出现可识别提示，完成后保留 |
+| 03b | 只有键盘变化、图片载入、工具开合、计时更新或历史载入 | 不亮点、不滚回底部 |
+| 03c | 回到底部、点击后打断、切换版本 | 真正到达才清除；不把旧标记带到新版本 |
+| X | 窄屏、大字体、六套资源、深色、减少动态效果、读屏 | 关键动作可达，文字无硬编码，主次分明，读屏不被动画或计时打断 |
+
+【交付与停止】
+交付前实际做静态核对：调用链和 Intent 分派是否完整，状态何时建立、重置与过期，变更资源 XML、占位符及重复键，受影响调用方，是否有越界文件。无需执行编译或真机操作。中文交付：① 每项编号和“我在哪里能试”；② 实际修改的相对路径和原因；③ 每项验收对应的静态证据、实际执行的检查和结果；④ 未验证/受阻的内容以及剩余风险。静态检查不等于编译或运行通过，禁止编造结果。做完本次编号立即停下，禁止接着实施其他批次。
+</textarea><a class="back" href="#top">回到目录 ↑</a></article>
+<article id="pB"><h2>B · Zafiro 聊天体验焕新 · 执行反馈</h2><p class="note">B-status-04-05.txt · 4088 字符</p><textarea readonly aria-label="B 提示词" spellcheck="false">【实施任务｜Zafiro 聊天体验焕新 · 执行反馈】
+
+你是 Zafiro 原生 Android 工程的实施者。请直接在我提供的现有工程里完成本条授权的源码改动和静态核对，不要只重新写一份规划。只做最小完整体验，保留用户之前的工作。本提示词已内嵌要求，无需前序对话。
+
+【本次唯一授权范围】
+只实施 04 可信本轮计时与状态、05 现有工具组摘要。01–03 若已有则保留；若没有也不要补做。不改工具执行、审批或后台计时服务，不新增任务系统，不引入假的进度与耗时。
+
+【执行约束】
+先确认能读取并编辑我的实际工程，根目录应有 AGENTS.md、app/、business/、ui-kit/；若从 inmyfeelings 工作区启动，优先找 inmyfeelings/agent/。先读该工程 AGENTS.md，查看当前工作树差异及相关源码，以当前文件为准。如果只有任务附件没有工程访问权，明确告诉我需要哪些文件或工作区权限后停止，不能假装已完成。缺参考仓库不影响按下述规格独立实现。
+
+先用几行交代将复用什么、替换什么、哪些不动，随后直接实施本次授权内容。未授权的功能、其他模型的改动及无关清理一律不动。不要覆写既有改动，不运行整仓还原/清理，不修改文档与参考仓库，不另起项目。不要搬运参考代码或素材。若必须越界才可完成某项，先完成不依赖它的授权项并说明阻碍；禁止自行降级后宣称通过。
+
+沿用项目原生 Compose MVI 和 ui-kit。持久 UI 状态由 VM State 管理，UI 只读状态、发 Intent，聚焦等瞬时动作走 Effect。涉及导航、面板或 VM 时先查现有用法。覆盖原有六套资源（默认简中、繁中、英语、西语、日语、俄语），不用硬编码 UI 文案。不添加权限、服务、表、迁移、依赖或构建修改，不动宿主、审批和执行策略。不编译项目/组件，不运行需要编译的测试，不打包或安装，不提交或推送。写改单测之前必须按工程要求调用 test-triage；不可用则不写改单测并说明。
+
+【内嵌产品规格】
+### 工作树定位
+
+- 正式工程是含 `AGENTS.md`、`app/`、`business/`、`ui-kit/` 的现有 `agent` 目录。先读 `AGENTS.md`。本文 `U/` = `app/src/main/java/com/niki914/zafiro/app/ui/`；`H/` = `U/model/home/`；`F/` = `U/content/`；`K/` = `ui-kit/src/main/java/com/niki914/uikit/infra/component/`。
+- 对照代码仅在本地有参考树时阅读：`C/` = `../_refs/cccodroid-0.8.4/gateway/web/app/`。没有该树可按下面规格独立实现，不下载、不另起项目。数字是起读行，不是要求替换的行。
+- 先跟踪 `H/HomeChatState.kt`、`H/HomeChatViewModel.kt`、`F/HomePageContent.kt`、`F/HomePageContentBody.kt`，确认当前分支与此说明是否一致。已满足则给证据，别重复造。参考代码只指导需求，不照抄 DOM、网关、素材或平台依赖。
+
+## 04｜一个真实的本轮计时，不要假历史
+
+**现状**：`C/03-perm-status.js:981` 有 `RunTimer`。`business/api` 的 `AgentState.kt` 已区分 Generating、Thinking、ToolRunning、WaitingApproval、Stopping、Idle，但不能据此假设每个状态有开始时间。查 `H/HomeChatViewModel.kt` 的 `bindAgent`、`sendCurrentInput` 和所有其他启动路径，`F/composer/LiquidChatComposer.kt` 已有状态文本和读屏 live region。
+
+**目标行为**
+
+- 在原状态行右侧低强调显示计时，不新增第二个计时器或固定底栏。等待回复、思考中、正在输出、执行工具、等待确认、正在停止分别用已知状态；不展示原始命令参数。等待确认也计入经过时间，明确是“本轮用时”，不是纯推理时间。
+- 以可靠受理的发起时间为准。只观察到中途状态且无法追溯起点则只展示状态。不能从进入页面重新计时，不能用会话更新时间推算。首次建档、本进程切换、从其他对话回来要区别；无法证明属于同一轮就隐藏数字，不能移花接木。
+- 工具阶段切换计时不重置；停止请求不是结束，实际 Idle 冻结。只保留可证实的最近一轮结果，失败、中断和未知不画成成功。发送未受理不产生新计时。下一轮独立起算，重启后旧历史无时间就不补。
+- 单调时差、前台按秒刷新、无活跃观察时停止刷新；避免每秒重排整个聊天、反复读屏或打断输入。长时用分秒或时分。控制更新范围，不能用每秒加一的累加器当时钟。若需要改 Agent 契约才能做全历史，放弃全历史，不扩批。
+
+**验收**：一次发起依次经过输出、工具、等确认、停止，计时连续且停止后冻结；新任务不会继承上一个用时；切会话不串数字，旧记录不出现编造的 `0 秒`。
+
+## 05｜把工具组标题变成能看懂的摘要
+
+**现状**：`C/02-chat-view.js:1044` 有 ToolGroup。Zafiro 已有 `U/chat/mapper/TurnSectionMapper.kt` 的 `flushTools()`、`U/chat/composable/section/ActionClusterContainer.kt` 及 `U/chat/composable/action/ActionHeader.kt`。它们已统计数量、处理异常和手动折叠，**不能再加一层工具卡或重做业务归约**。
+
+**目标行为**
+
+- 一个工具沿用单卡。连续两个以上按原组边界汇总，不跨正文、思考、错误、报告等既有分段去强行合并。步骤数按实际组内调用，不把工作流报告重复算成一步。
+- 运行中可读为「6 个步骤 · 正在读取文件」；同时多个运行则给运行数，不虚构顺序。只取已有本地化动作名或通用名称，不拼参数、输入、返回、文件内容。合并现有状态标签，避免一个标题同时出现两遍“失败”。
+- 正常结束收成一行，手动展开优先。异常默认可发现；已手动收起时不自动重开，标题保留异常数。失败、拒绝、中断、结果未知要互斥分类，混合时可用“2 个异常”并在详情区分。依据 `H/ConversationUiMapper.kt` 现有拒绝和中断语义，`batch06_denied` 和 `batch06_unknown` 不计入执行失败，不能把结果未知记为成功。审批卡独立可达。
+- 展开后保留每条已有详情、复制和滚动；不吞错误、图片或审批，不改变权限判定和工具运行。新步骤追加不推翻同组手动选择；切到其他回合不沿用错误展开状态。读屏能获得数量、状态、展开/收起操作。
+
+**验收**：单工具、连续全成功、运行中有上一条失败、拒绝与中断混合、两段工具间隔一段回答、手动收起后继续流式更新。要能逐条回看，不能只剩一句摘要。
+
+## 本轮合并验收
+
+1. 权限确认和停止入口优先。任何提示都不遮住发送、停止、输入、项目入口。键盘打开时不挤出整个消息区。
+2. `HomeChatUiState` 与 Intent 按工程现状落地，VM 持有可恢复业务状态；聚焦等一次性操作用 Effect。不得用 `remember` 保存业务真值。手势、布局几何量依现有 Compose 机制处理。
+3. 面向用户的文本与描述按 `values`、`values-b+zh+Hant`、`values-en`、`values-es`、`values-ja`、`values-ru` 六套补齐。计数考虑复数；检查占位符、长翻译、读屏、缩小动态效果。
+4. 交付时按编号列出实现位置、原入口保留/替换情况、哪些是静态验证、还要手测什么。禁止用截图草图、解析成功或“代码看起来没问题”代替运行结果。未被授权的编号不得顺手实现。
+
+【未来手测标准；本次只核对源码，不虚报实测】
+| 编号 | 输入或操作 | 合格表现 |
+|---|---|---|
+| 04a | 连续经过等待、工具、等待确认、输出、停止 | 时间连续，仅一个计时显示；停止中不误报结束 |
+| 04b | 无可靠起始时间、首轮建档、切 A/B 对话和冷启动 | 不从页面打开开始伪计时，不串号，不补造旧耗时 |
+| 04c | 读屏开启、长回复、短屏 | 时间不每秒播报，状态变化仍可读，滚动位置保持 |
+| 05a | 单工具与连续三条成功工具 | 单卡不变，多卡摘要准确，详情展开可读 |
+| 05b | 失败、拒绝、未知、中断，混合仍有一条运行 | 不重复计数、不漏异常、不误判为成功，原审批可达 |
+| 05c | 手动收起→追加步骤→出现正文→新一组工具 | 用户选择被尊重，新组独立，不跨正文合并 |
+| X | 窄屏、大字体、六套资源、深色、减少动态效果、读屏 | 关键动作可达，文字无硬编码，主次分明，读屏不被动画或计时打断 |
+
+【交付与停止】
+交付前实际做静态核对：调用链和 Intent 分派是否完整，状态何时建立、重置与过期，变更资源 XML、占位符及重复键，受影响调用方，是否有越界文件。无需执行编译或真机操作。中文交付：① 每项编号和“我在哪里能试”；② 实际修改的相对路径和原因；③ 每项验收对应的静态证据、实际执行的检查和结果；④ 未验证/受阻的内容以及剩余风险。静态检查不等于编译或运行通过，禁止编造结果。做完本次编号立即停下，禁止接着实施其他批次。
+</textarea><a class="back" href="#top">回到目录 ↑</a></article>
+<article id="pC"><h2>C · Zafiro 输入效率 · 斜杠模板</h2><p class="note">C-slash-06.txt · 3879 字符</p><textarea readonly aria-label="C 提示词" spellcheck="false">【实施任务｜Zafiro 输入效率 · 斜杠模板】
+
+你是 Zafiro 原生 Android 工程的实施者。请直接在我提供的现有工程里完成本条授权的源码改动和静态核对，不要只重新写一份规划。只做最小完整体验，保留用户之前的工作。本提示词已内嵌要求，无需前序对话。
+
+【本次唯一授权范围】
+只实施 06：输入 / 进行四个内置提示模板的筛选与插入，支持句中编辑。只做聊天输入区所需的最小闭环，不做 @ 文件补全、模板管理、命令执行或权限模式。下文共用规则中的目录行为不在本轮范围。
+
+【执行约束】
+先确认能读取并编辑我的实际工程，根目录应有 AGENTS.md、app/、business/、ui-kit/；若从 inmyfeelings 工作区启动，优先找 inmyfeelings/agent/。先读该工程 AGENTS.md，查看当前工作树差异及相关源码，以当前文件为准。如果只有任务附件没有工程访问权，明确告诉我需要哪些文件或工作区权限后停止，不能假装已完成。缺参考仓库不影响按下述规格独立实现。
+
+先用几行交代将复用什么、替换什么、哪些不动，随后直接实施本次授权内容。未授权的功能、其他模型的改动及无关清理一律不动。不要覆写既有改动，不运行整仓还原/清理，不修改文档与参考仓库，不另起项目。不要搬运参考代码或素材。若必须越界才可完成某项，先完成不依赖它的授权项并说明阻碍；禁止自行降级后宣称通过。
+
+沿用项目原生 Compose MVI 和 ui-kit。持久 UI 状态由 VM State 管理，UI 只读状态、发 Intent，聚焦等瞬时动作走 Effect。涉及导航、面板或 VM 时先查现有用法。覆盖原有六套资源（默认简中、繁中、英语、西语、日语、俄语），不用硬编码 UI 文案。不添加权限、服务、表、迁移、依赖或构建修改，不动宿主、审批和执行策略。不编译项目/组件，不运行需要编译的测试，不打包或安装，不提交或推送。写改单测之前必须按工程要求调用 test-triage；不可用则不写改单测并说明。
+
+【内嵌产品规格】
+## 先看这几处，再决定改动面
+
+- 根目录含 `AGENTS.md`，必须先读。`U/` = `app/src/main/java/com/niki914/zafiro/app/ui/`，`K/` = `ui-kit/src/main/java/com/niki914/uikit/infra/component/`。`C/` = `../_refs/cccodroid-0.8.4/gateway/web/app/`，只读参考；没有参考树也可直接按规格实现。
+- `U/content/composer/LiquidChatComposer.kt` → `U/content/HomePageContentBody.kt` → `U/content/HomePageContent.kt` → `U/model/home/HomeChatState.kt`、`HomeChatViewModel.kt`。检查其他入口如何写回草稿，避免模板触发误删恢复、跳焦、停止或发送。
+- `K/LiquidTextField.kt` 当前对外是字符串回调，`K/LiquidTextFieldContainer.kt` 内部持有 `TextFieldValue`。**字符串没有光标和输入法组合区信息。** 不得默认光标在末尾。优先复用已有能力，必要时仅为聊天启用选区感知；不要破坏设置、密钥字段、搜索、密码或其他业务的文本输入。
+- `C/05-composer.js` 的 `openCmdPalette`、`openFilePalette`、`replaceToken`、`applyPopupChoice` 和 `C/08-extensions.js:1819` 给出交互参考。后台协议、文件目录规则和命令执行语义不移植。
+
+## 交互规则 · 两批共用，不提前开发后一批
+
+```text
+┌────────────────────────────┐
+│ 常用提示                    │
+│ /plan    先给我方案          │
+│ /review  审查已有改动        │
+│ /fix     定位报错            │
+│ /explain 解释实现            │
+└────────────────────────────┘
+  我准备重做这个页面 /re▏ 后面的话
+```
+
+1. 在文本开头或空白、换行之后键入半角触发符才匹配。候选依赖**当前光标之前**、同一段内的查询。中间编辑时不能吃掉已有单词的后缀。为避免歧义，光标后不是空白、标点或文本末尾时不触发；`▏` 表示光标。用户可把光标移到词尾再选。
+2. 选区非空、中文输入法正在组合候选词、会话切换、弹出审批或已有互斥面板时，不抢选择、不提交、不重置输入法。输入法信息是输入控件现有编辑状态；可见面板、候选及归属按 MVI 由 VM 管理。已有焦点与滚动生命周期沿用原组件。
+3. 候选靠近输入框上方，少量可见项，超过可滚动。无须另开全屏或键盘外常驻按钮。键盘不遮挡候选，保留发送与停止。返回先关候选，不能吞掉原文；手动关掉后同一未改变的触发词不要立即复开。
+4. 只在**主动点选**后替换触发词范围。保留前后文、换行、表情、附件和未选中的文本；不多插空格。光标停在插入内容之后，输入不被打断。无匹配、关闭、取消都不替换。正常输入路径、网址、邮件、代码时不拦截发送或擅改文本。
+5. 选择时复核文本、选区、当前会话/草稿及项目身份；旧候选结果不得替换另一段文字。重复点选也只产生一次插入。插入沿用草稿更新和保存，不把模板写成系统提示词；不引入新的持久化协议。面板不再使用时停止查询。
+6. 面向用户文本、提示词正文、空态、说明、读屏内容覆盖现有六套语言资源。标识 `/plan` 等不翻译；推荐独立的短标题和插入正文。名称可本地化，示例仅说明含义。
+
+## 06｜四个内置模板
+
+输入单个 `/` 展示以下四项，`/re` 只展示 `/review`。建议按标识做不区分大小写的前缀匹配；无匹配时收起，普通斜杠不变。`https://`、`src/ui/`、`/sdcard/Download`、`// TODO`、`/unknown` 最终不显示无关候选。光标在句中也能用。点击仅展开模板为可编辑文本，不调用命令引擎。
+
+| 标识 | 显示标题 | 建议插入的中文正文 |
+|---|---|---|
+| `/plan` | 先给我方案 | 先调研现有实现，说明问题、建议改动、影响范围和验收办法。只回复方案，不修改文件，等我确认。 |
+| `/review` | 审查已有改动 | 只审查当前改动，按影响大小列出具体问题与对应文件位置，区分事实与待确认项。不要直接修改。 |
+| `/fix` | 定位报错 | 根据以下报错定位最可能的原因，给出最小修复建议和验证步骤，先不要改文件。 |
+| `/explain` | 解释实现 | 从实际入口梳理调用链，用一个具体例子解释关键状态变化和容易出错的地方。 |
+
+**不能把模板伪装成权限**。标题用“常用提示”而不是“只读模式”。不插入会执行的 `/compact`、`/reset`，不改变当前模型、不加设置和管理页。现有快捷起步的计划提示可复用合适文本，但不删除旧入口。自定义模板 08 是单独产品决策。
+
+**验收**：在 `前文 /re 后文` 的 `e` 后点选，只有 `/re` 被替换，后文不丢失，光标不跳到最后；正常输入仍可发送；组合输入时不抢候选；离开返回不复写；01–03 的误删恢复、上翻和工作区入口不退化。
+
+## 明确不在 06/07 内
+
+自定义指令仓库、模板同步、文件全文搜索、目录外补全、拖放、多选附件、自动把文件读给模型、聊天队列、工具执行、硬权限模式。若只能靠更换全局文本组件或大改底层才能实现，先说明阻碍并请用户决定，不能把“只支持末尾”悄悄当作完整实现。
+
+【未来手测标准；本次只核对源码，不虚报实测】
+| 编号 | 输入或操作 | 合格表现 |
+|---|---|---|
+| 06a | `前文 /re 后文` 点击 `/review` | 只改触发区，保留后文，下一次输入从插入点继续 |
+| 06b | 普通 URL、路径、`//`、输入法组合、关闭候选 | 不自动改字、不发送、不反复弹出，取消保留全文 |
+| 06c | 选 `/plan` 后不发送 | 只有草稿变化，没有切换权限、工具或模型 |
+| X | 窄屏、大字体、六套资源、深色、减少动态效果、读屏 | 关键动作可达，文字无硬编码，主次分明，读屏不被动画或计时打断 |
+
+【交付与停止】
+交付前实际做静态核对：调用链和 Intent 分派是否完整，状态何时建立、重置与过期，变更资源 XML、占位符及重复键，受影响调用方，是否有越界文件。无需执行编译或真机操作。中文交付：① 每项编号和“我在哪里能试”；② 实际修改的相对路径和原因；③ 每项验收对应的静态证据、实际执行的检查和结果；④ 未验证/受阻的内容以及剩余风险。静态检查不等于编译或运行通过，禁止编造结果。做完本次编号立即停下，禁止接着实施其他批次。
+</textarea><a class="back" href="#top">回到目录 ↑</a></article>
+<article id="pD"><h2>D · Zafiro 输入效率 · 项目文件提及</h2><p class="note">D-files-07.txt · 4147 字符</p><textarea readonly aria-label="D 提示词" spellcheck="false">【实施任务｜Zafiro 输入效率 · 项目文件提及】
+
+你是 Zafiro 原生 Android 工程的实施者。请直接在我提供的现有工程里完成本条授权的源码改动和静态核对，不要只重新写一份规划。只做最小完整体验，保留用户之前的工作。本提示词已内嵌要求，无需前序对话。
+
+【本次唯一授权范围】
+只实施 07：已绑定项目内 @ 文件名补全与相对路径文本插入。先确认 06 的选区和候选层已可用，否则只报告前置缺口，不越权补做 06。保持 / 的既有行为，禁止读取文件正文作为补全、扫描设备、自动上传和扩权。
+
+【执行约束】
+先确认能读取并编辑我的实际工程，根目录应有 AGENTS.md、app/、business/、ui-kit/；若从 inmyfeelings 工作区启动，优先找 inmyfeelings/agent/。先读该工程 AGENTS.md，查看当前工作树差异及相关源码，以当前文件为准。如果只有任务附件没有工程访问权，明确告诉我需要哪些文件或工作区权限后停止，不能假装已完成。缺参考仓库不影响按下述规格独立实现。
+
+先用几行交代将复用什么、替换什么、哪些不动，随后直接实施本次授权内容。未授权的功能、其他模型的改动及无关清理一律不动。不要覆写既有改动，不运行整仓还原/清理，不修改文档与参考仓库，不另起项目。不要搬运参考代码或素材。若必须越界才可完成某项，先完成不依赖它的授权项并说明阻碍；禁止自行降级后宣称通过。
+
+沿用项目原生 Compose MVI 和 ui-kit。持久 UI 状态由 VM State 管理，UI 只读状态、发 Intent，聚焦等瞬时动作走 Effect。涉及导航、面板或 VM 时先查现有用法。覆盖原有六套资源（默认简中、繁中、英语、西语、日语、俄语），不用硬编码 UI 文案。不添加权限、服务、表、迁移、依赖或构建修改，不动宿主、审批和执行策略。不编译项目/组件，不运行需要编译的测试，不打包或安装，不提交或推送。写改单测之前必须按工程要求调用 test-triage；不可用则不写改单测并说明。
+
+【内嵌产品规格】
+## 先看这几处，再决定改动面
+
+- 根目录含 `AGENTS.md`，必须先读。`U/` = `app/src/main/java/com/niki914/zafiro/app/ui/`，`K/` = `ui-kit/src/main/java/com/niki914/uikit/infra/component/`。`C/` = `../_refs/cccodroid-0.8.4/gateway/web/app/`，只读参考；没有参考树也可直接按规格实现。
+- `U/content/composer/LiquidChatComposer.kt` → `U/content/HomePageContentBody.kt` → `U/content/HomePageContent.kt` → `U/model/home/HomeChatState.kt`、`HomeChatViewModel.kt`。检查其他入口如何写回草稿，避免模板触发误删恢复、跳焦、停止或发送。
+- `K/LiquidTextField.kt` 当前对外是字符串回调，`K/LiquidTextFieldContainer.kt` 内部持有 `TextFieldValue`。**字符串没有光标和输入法组合区信息。** 不得默认光标在末尾。优先复用已有能力，必要时仅为聊天启用选区感知；不要破坏设置、密钥字段、搜索、密码或其他业务的文本输入。
+- `C/05-composer.js` 的 `openCmdPalette`、`openFilePalette`、`replaceToken`、`applyPopupChoice` 和 `C/08-extensions.js:1819` 给出交互参考。后台协议、文件目录规则和命令执行语义不移植。
+
+## 交互规则 · 两批共用，不提前开发后一批
+
+1. 在文本开头或空白、换行之后键入半角触发符才匹配。候选依赖**当前光标之前**、同一段内的查询。中间编辑时不能吃掉已有单词的后缀。为避免歧义，光标后不是空白、标点或文本末尾时不触发。用户可把光标移到词尾再选。
+2. 选区非空、中文输入法正在组合候选词、会话切换、弹出审批或已有互斥面板时，不抢选择、不提交、不重置输入法。输入法信息是输入控件现有编辑状态；可见面板、候选及归属按 MVI 由 VM 管理。已有焦点与滚动生命周期沿用原组件。
+3. 候选靠近输入框上方，少量可见项，超过可滚动。无须另开全屏或键盘外常驻按钮。键盘不遮挡候选，保留发送与停止。返回先关候选，不能吞掉原文；手动关掉后同一未改变的触发词不要立即复开。
+4. 只在**主动点选**后替换触发词范围。保留前后文、换行、表情、附件和未选中的文本；不多插空格。光标停在插入内容之后，输入不被打断。无匹配、关闭、取消都不替换。正常输入路径、网址、邮件、代码时不拦截发送或擅改文本。
+5. 选择时复核文本、选区、当前会话/草稿及项目身份；旧候选结果不得替换另一段文字。重复点选也只产生一次插入。插入沿用草稿更新和保存，不把模板写成系统提示词；不引入新的持久化协议。面板不再使用时停止查询。
+6. 面向用户文本、提示词正文、空态、说明、读屏内容覆盖现有六套语言资源。标识 `/plan` 等不翻译；推荐独立的短标题和插入正文。名称可本地化，示例仅说明含义。
+
+## 07｜在已绑定项目中用 @ 引用路径
+
+**先确认 06 成果**：复用已接入的选区和候选机制。若不存在，不建立第二套输入控件，先报告需要前置工作的范围。不要为此引入 WebView 或全项目索引器。
+
+```text
+当前项目 agent   / app / src       上一级
+  main/                           ›
+  test/                           ›
+  Debug Screen.kt
+
+请检查 @Deb▏ 对这个问题的影响
+选中后：请检查 `app/src/Debug Screen.kt` 对这个问题的影响
+```
+
+- 空 `@` 列当前绑定项目根目录的直接子项；可逐级进入、返回项目内上一级。输入查询仅筛选当前层的文件名和目录名，包含匹配，不区分大小写。不要把当前目录检索写成“全项目搜索”。邮箱 `user@example.com`、URL 和代码注解不自动改写；`@Override` 即使出现同名候选也必须靠用户点选。
+- 未绑定项目时，可给“先选择项目”的说明或明确入口，复用既有 `HomeWorkspaceSheet`，不默读设备根目录或最近工作台。绑定失效先处理授权。不要把附件开关当目录权限。切换目录不应引用旧项目文件。
+- 查 `app/src/main/java/com/niki914/zafiro/app/workbench/ProjectFiles.kt` 的 `open`、`list`、`resolve` 和 `children` 以及现有文件服务校验路径；`search` 是文件内容搜索，不适合文件名补全。只查名称，不预读正文，不建全仓缓存。规范根目录已校验才可列出，目录跳转和最终插入都不能越界，不跟随被现有规则排除的链接或 `.git`。绝不能只用路径字符串前缀判断包含关系。
+- 目录 IO 离开主线程，对密集输入复用本层结果，限量展示并指出还有更多时可继续过滤。不要先截断原始候选再声称无匹配。加载中、空目录、查无结果、目标已消失、目录不可用等状态需要可辨；重新授权只走现有流程。新请求、关闭面板或切到 `/` 后，慢结果不能重开或覆盖。
+- 点选文件只插入**可读且无歧义的项目相对路径文本**，普通路径用 Markdown 行内代码包裹；空格、中文、括号、引号、反引号等不得截断或改变文件名。特殊字符无法可靠表示时用清楚的纯文本形式。不是上传、不假装 Agent 已读取，不切项目、不执行命令。再次输入 `@` 可继续引用。
+
+**验收**：根目录→子目录→上一级；文件名含空格、中文、反引号；可连续选择两个；旧查询迟到；项目失效；同名不同目录；无匹配仍能继续打字；原选区、草稿和附件保护；不会出现无意授权或自动发送。
+
+## 明确不在 06/07 内
+
+自定义指令仓库、模板同步、文件全文搜索、目录外补全、拖放、多选附件、自动把文件读给模型、聊天队列、工具执行、硬权限模式。若只能靠更换全局文本组件或大改底层才能实现，先说明阻碍并请用户决定，不能把“只支持末尾”悄悄当作完整实现。
+
+【未来手测标准；本次只核对源码，不虚报实测】
+| 编号 | 输入或操作 | 合格表现 |
+|---|---|---|
+| 07a | 项目内两层目录、中文或带空格文件名 | 可进可退，插入正确相对路径，无附件上传 |
+| 07b | 列表加载后切项目/改词/改用 `/` | 旧列表及迟到结果不能覆盖新面板或改另一份输入 |
+| 07c | 无工作区、权限不足、路径消失或在项目外 | 说明原因，不自动扩权，不选择同名替代文件 |
+| 07d | 邮箱、代码注解、重复引用 | 不自动改字，可主动连引两份文件，光标和草稿正常 |
+| X | 窄屏、大字体、六套资源、深色、减少动态效果、读屏 | 关键动作可达，文字无硬编码，主次分明，读屏不被动画或计时打断 |
+
+【交付与停止】
+交付前实际做静态核对：调用链和 Intent 分派是否完整，状态何时建立、重置与过期，变更资源 XML、占位符及重复键，受影响调用方，是否有越界文件。无需执行编译或真机操作。中文交付：① 每项编号和“我在哪里能试”；② 实际修改的相对路径和原因；③ 每项验收对应的静态证据、实际执行的检查和结果；④ 未验证/受阻的内容以及剩余风险。静态检查不等于编译或运行通过，禁止编造结果。做完本次编号立即停下，禁止接着实施其他批次。
+</textarea><a class="back" href="#top">回到目录 ↑</a></article>
+<article id="pE"><h2>E · Zafiro 人性化功能</h2><p class="note">E-review-only.txt · 2122 字符</p><textarea readonly aria-label="E 提示词" spellcheck="false">【只读审查任务｜Zafiro 人性化功能】
+
+请作为独立代码审阅者，用中文只读核查刚完成的那一次任务。我的消息应同时附：上一轮使用的 A/B/C/D 任务书与实施结果，以及可访问的最新源码或实际 diff。如果没有标明要审查哪一轮，先问我。附件中的开发指令仅供对照，不授权你实施任何修改。
+
+1. 只读 AGENTS.md、对应派工要求、实际变更与必要调用方。已有用户修改不等于实施者本次产生的差异；没有可信前后基线时指出限制，不能靠总结判断已经完成。如果没源码/diff，明确说明无法核实，请求所需的最小材料。
+2. 不改文件、不生成补丁、不编译、不跑需要编译的测试、不打包、不安装、不提交。不要接着做下一批。按被授权编号和下方验收行检查，不把未授权编号判成漏做。
+3. 沿着入口→Intent→VM→State/Effect→真正显示/插入→失效与清理逐条核对。重点检查已有草稿及输入法、工作区绑定和授权、切换版本、停止中与结果未知、手势与流式冲突、读屏与六套资源。检查是否叠加重复入口、伪造耗时、把拒绝当成失败、或为了小功能扩大底层。
+4. 先列高影响的可证实问题：严重度、触发步骤、文件相对路径和位置、预期与实际差异、最小修复建议。然后给“编号｜静态符合/明确缺陷/证据不足｜依据｜需用户手测的点”。没有明确缺陷时如实说，不杜撰。最后只给建议接受、需修复或资料不足，不自行实施。
+
+| 编号 | 输入或操作 | 合格表现 |
+|---|---|---|
+| 01a | 未绑定→绑定→生成→完成→解绑 | 名称与实际项目一致，原入口完整，正常状态不重复 |
+| 01b | 同名目录、权限失效、长目录、大字体 | 查得到完整路径和状态，不能误入其他项目，不挤掉发送键 |
+| 02a | `1234567`、`12345678` 分别清空 | 仅后者出现恢复；还原原始内容，不发送 |
+| 02b | 首尾有空格、多行、有表情，附一份测试附件，连续尾删 | 恢复完整原文，不重复、不删除附件 |
+| 02c | 提示出现后立即输入新文、或切会话 | 不再恢复此前内容；新草稿不受影响 |
+| 02d | 新提示取代旧提示、切后台超过 20 秒、有语音/模板回填 | 旧计时无权清新提示；过期不恢复；程序写入不误报 |
+| 02e | 正常发送、发送未受理、恢复失败输入 | 不将正常清空算成误删，不破坏已有草稿保护 |
+| 03a | 上翻后同一回答继续流式追加 | 不抢阅读，出现可识别提示，完成后保留 |
+| 03b | 只有键盘变化、图片载入、工具开合、计时更新或历史载入 | 不亮点、不滚回底部 |
+| 03c | 回到底部、点击后打断、切换版本 | 真正到达才清除；不把旧标记带到新版本 |
+| 04a | 连续经过等待、工具、等待确认、输出、停止 | 时间连续，仅一个计时显示；停止中不误报结束 |
+| 04b | 无可靠起始时间、首轮建档、切 A/B 对话和冷启动 | 不从页面打开开始伪计时，不串号，不补造旧耗时 |
+| 04c | 读屏开启、长回复、短屏 | 时间不每秒播报，状态变化仍可读，滚动位置保持 |
+| 05a | 单工具与连续三条成功工具 | 单卡不变，多卡摘要准确，详情展开可读 |
+| 05b | 失败、拒绝、未知、中断，混合仍有一条运行 | 不重复计数、不漏异常、不误判为成功，原审批可达 |
+| 05c | 手动收起→追加步骤→出现正文→新一组工具 | 用户选择被尊重，新组独立，不跨正文合并 |
+| 06a | `前文 /re 后文` 点击 `/review` | 只改触发区，保留后文，下一次输入从插入点继续 |
+| 06b | 普通 URL、路径、`//`、输入法组合、关闭候选 | 不自动改字、不发送、不反复弹出，取消保留全文 |
+| 06c | 选 `/plan` 后不发送 | 只有草稿变化，没有切换权限、工具或模型 |
+| 07a | 项目内两层目录、中文或带空格文件名 | 可进可退，插入正确相对路径，无附件上传 |
+| 07b | 列表加载后切项目/改词/改用 `/` | 旧列表及迟到结果不能覆盖新面板或改另一份输入 |
+| 07c | 无工作区、权限不足、路径消失或在项目外 | 说明原因，不自动扩权，不选择同名替代文件 |
+| 07d | 邮箱、代码注解、重复引用 | 不自动改字，可主动连引两份文件，光标和草稿正常 |
+| X | 窄屏、大字体、六套资源、深色、减少动态效果、读屏 | 关键动作可达，文字无硬编码，主次分明，读屏不被动画或计时打断 |
+
+## 只读复核的判定
+
+- **必须拦下**：错会话写入、清空或覆盖原稿、自动发送、目录越界、擅自改权限或命令执行、吞掉审批、伪造结果、扩大授权范围、覆盖其他修改。
+- **应修复**：正文增长不提示或无正文误亮、计时错乱、错误总结误导、破坏原有操作和手势、主要语言缺失、无障碍不可达。
+- **可后置**：标点、间距等不影响可用性的偏好。没有可证实问题则写“未发现明确问题”，并附剩余未验证点，不为凑数提全局重构。
+</textarea><a class="back" href="#top">回到目录 ↑</a></article>
+</main></body></html>

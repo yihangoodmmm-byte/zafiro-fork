@@ -1,0 +1,21 @@
+<resources>
+    <string name="message_attach_title">Add attachments</string>
+    <string name="message_attach_hint">Photos and files are added to this message only. They do not change the workspace.</string>
+    <string name="message_attach_progress">Importing attachments: %1$d / %2$d</string>
+    <string name="message_attach_failed">Some attachments could not be imported. Retry or remove them before sending.</string>
+    <string name="message_attach_unknown">Unnamed attachment</string>
+    <string name="message_attach_access_denied">Cannot read this attachment. You can remove it and pick it again.</string>
+    <string name="message_attach_unreadable">Could not import this attachment</string>
+    <string name="message_attach_remove">Remove</string>
+    <string name="message_attach_retry">Retry failed items</string>
+    <string name="workspace_scope_hint">The workspace is the default local directory for this conversation, not a message attachment.</string>
+    <string name="workspace_unbind_hint">Unbinding does not delete files.</string>
+    <string name="workspace_permission_lost">Workspace access was lost. Restore access or choose a different directory.</string>
+    <string name="workspace_permission_short">Access lost</string>
+    <string name="workspace_directory_unavailable">Directory unavailable</string>
+    <string name="workspace_ready">Directory available</string>
+    <string name="workspace_reauthorize">Restore access</string>
+    <string name="workspace_open_workbench">Open this directory in Workbench</string>
+    <string name="workspace_name">Workspace: %1$s</string>
+    <string name="workspace_name_status">%1$s · %2$s</string>
+</resources>

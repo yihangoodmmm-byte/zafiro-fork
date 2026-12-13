@@ -30,10 +30,15 @@ sealed interface ApprovalRequest {
          * 带上它才能回答「到底碰了哪一条」——[ruleName] 对内置规则恒为 `default`，信息量为零。
          */
         val matchedPattern: String,
+        val target: String? = null,
+        val identity: String? = null,
     ) : ApprovalRequest
 
     /**
      * 屏幕控制知情同意（调用需要无障碍或悬浮窗能力的工具前置知情门）。
      */
-    data object ScreenControlConsent : ApprovalRequest
+    data class ScreenControlConsent(
+        val toolName: String? = null,
+        val operation: String? = null,
+    ) : ApprovalRequest
 }

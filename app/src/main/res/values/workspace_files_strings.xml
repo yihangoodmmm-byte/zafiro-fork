@@ -1,0 +1,21 @@
+<resources>
+    <string name="message_attach_title">添加附件</string>
+    <string name="message_attach_hint">照片和文件只添加到这条消息，不会更改工作区。</string>
+    <string name="message_attach_progress">正在导入附件：%1$d / %2$d</string>
+    <string name="message_attach_failed">部分附件未导入。请重试或移除失败项后再发送。</string>
+    <string name="message_attach_unknown">未能读取名称的附件</string>
+    <string name="message_attach_access_denied">无权读取附件；也可以移除后重新选择。</string>
+    <string name="message_attach_unreadable">无法导入此附件</string>
+    <string name="message_attach_remove">移除</string>
+    <string name="message_attach_retry">仅重试失败项</string>
+    <string name="workspace_scope_hint">工作区是这段对话的默认本地目录，不是消息附件。</string>
+    <string name="workspace_unbind_hint">解除绑定不会删除文件。</string>
+    <string name="workspace_permission_lost">工作区访问权限已失效。请重新授权或更换目录。</string>
+    <string name="workspace_permission_short">权限已失效</string>
+    <string name="workspace_directory_unavailable">目录不可用</string>
+    <string name="workspace_ready">目录可用</string>
+    <string name="workspace_reauthorize">重新授权</string>
+    <string name="workspace_open_workbench">打开此目录的工作台</string>
+    <string name="workspace_name">工作区：%1$s</string>
+    <string name="workspace_name_status">%1$s · %2$s</string>
+</resources>

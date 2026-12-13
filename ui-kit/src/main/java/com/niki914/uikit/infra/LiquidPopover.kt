@@ -35,13 +35,14 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.rememberUpdatedState
+import com.niki914.uikit.base.theme.LocalReduceMotion
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -160,25 +161,31 @@ internal fun LiquidPopoverSurface(
     // 0f = 完全收起于锚点按钮形态，1f = 完全展开为菜单形态
     val animProgress = remember { Animatable(if (expanded) 1f else 0f) }
 
-    LaunchedEffect(expanded) {
-        if (expanded) {
+    val reduced = LocalReduceMotion.current
+    val progressCallback by rememberUpdatedState(onProgressChanged)
+    LaunchedEffect(expanded, reduced) {
+        if (reduced) {
+            val target = if (expanded) 1f else 0f
+            animProgress.snapTo(target)
+            progressCallback?.invoke(target)
+        } else if (expanded) {
             animProgress.animateTo(
                 targetValue = 1f,
                 animationSpec = tween(durationMillis = 240, easing = FastOutSlowInEasing),
             ) {
-                onProgressChanged?.invoke(value)
+                progressCallback?.invoke(value)
             }
         } else {
             animProgress.animateTo(
                 targetValue = 0f,
                 animationSpec = tween(durationMillis = 180, easing = FastOutSlowInEasing),
             ) {
-                onProgressChanged?.invoke(value)
+                progressCallback?.invoke(value)
             }
         }
     }
 
-    val progress = animProgress.value
+    val progress = if (reduced) (if (expanded) 1f else 0f) else animProgress.value
     if (progress <= 0f && !expanded) return
 
     val focusManager = LocalFocusManager.current
@@ -434,7 +441,7 @@ fun LiquidMenuItem(
     }
     val animatedBgColor by animateColorAsState(
         targetValue = targetBgColor,
-        animationSpec = tween(durationMillis = 240, easing = LinearOutSlowInEasing),
+        animationSpec = tween(durationMillis = if (LocalReduceMotion.current) 0 else 240, easing = LinearOutSlowInEasing),
         label = "menuItemBgColor",
     )
 

@@ -1,0 +1,10 @@
+<resources>
+    <string name="setup_search">プロバイダーや URL を検索</string>
+    <string name="setup_no_provider">一致するプロバイダーがありません</string>
+    <string name="setup_retry">再試行</string>
+    <string name="setup_manual">モデル ID を手入力</string>
+    <string name="setup_edit_key">API キーを編集</string>
+    <string name="setup_check">接続を確認してモデルを探す</string>
+    <string name="setup_first_message">設定を保存しました。ホームでメッセージを送信し、モデルが応答するか確認してください。</string>
+    <string name="setup_invalid_endpoint">有効な HTTP または HTTPS の URL を入力してください。</string>
+</resources>

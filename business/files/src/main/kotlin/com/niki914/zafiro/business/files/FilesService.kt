@@ -1,6 +1,7 @@
 package com.niki914.zafiro.business.files
 
 import android.net.Uri
+import android.provider.OpenableColumns
 import android.os.Environment
 import com.niki914.zafiro.api.model.FileRef
 import com.niki914.zafiro.api.model.WorkspaceDirectory
@@ -13,10 +14,15 @@ import com.niki914.zafiro.service.requireService
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.ensureActive
 import java.io.File
 import java.io.IOException
+import java.nio.file.AccessDeniedException
+import java.nio.file.Files
+import java.nio.file.NoSuchFileException
+import java.nio.file.attribute.BasicFileAttributes
 
-/** [FilesService.attach] 的结果：四种，各自对应一句 toast。 */
+/** Outcome of importing a document or binding a local directory. */
 sealed interface FileAttachResult {
 
     data class Ok(val file: FileRef) : FileAttachResult
@@ -31,26 +37,19 @@ sealed interface FileAttachResult {
     data object Unreadable : FileAttachResult
 }
 
-/**
- * 用户选中的文件 / 文件夹的落地能力：SAF uri → 真实路径 →（必要时）要权限 → 探一次可达性。
- *
- * 调用方只有 Compose 对话页的附件入口；经 ServiceRegistry 取。
- */
-interface FilesService {
+enum class WorkspaceAccess { Available, Unavailable, PermissionRequired }
 
-    /** 纯解析：拿不到真实路径返回 null。不碰权限、不碰文件系统。 */
+interface FilesService {
     fun resolve(uri: String): FileRef?
 
-    /**
-     * 「选完文件之后」的完整流程：解析 → 缺存储权限就申请
-     * （默认链可能弹框 / 跳设置页，最长等 60s）→ 复查可达性。**拿到权限才返回 [FileAttachResult.Ok]**。
-     *
-     * 挂起是必需的：跳设置页那条路要等用户回来。调用点不要用 `runBlocking` 包它。
-     */
+    /** Import one document with the system picker's URI grant, not broad storage access. */
     suspend fun attach(uri: String): FileAttachResult
 
-    /** Bind a directory picked through SAF, or a user-entered absolute path. */
     suspend fun bindWorkspace(input: String): FileAttachResult = FileAttachResult.Unresolvable
+
+    suspend fun workspaceAccess(path: String): WorkspaceAccess = withContext(Dispatchers.IO) {
+        if (WorkspaceDirectory.resolve(path) == path) WorkspaceAccess.Available else WorkspaceAccess.Unavailable
+    }
 }
 
 /**
@@ -70,19 +69,82 @@ class FilesServiceImpl : FilesService {
         return DocumentPathResolver.resolve(parsedUri, resolver)?.let(::FileRef)
     }
 
-    override suspend fun attach(uri: String): FileAttachResult {
-        // 解析可能依赖存储权限：「最近 / 下载」的 docId 要查 MediaStore，没权限就查不到。
-        // 所以解不出来时先要一次权限再解，而不是直接判 Unresolvable。
-        val file = resolve(uri) ?: run {
-            if (!ensureStorageAccess()) return FileAttachResult.NoPermission
-            resolve(uri) ?: return FileAttachResult.Unresolvable
-        }
-        if (!ensureStorageAccess()) return FileAttachResult.NoPermission
-        return when (FileProbe.probe(file.path)) {
-            FileReachability.Reachable -> FileAttachResult.Ok(file)
-            FileReachability.Missing, FileReachability.PermissionDenied -> FileAttachResult.Unreadable
+    override suspend fun attach(uri: String): FileAttachResult = withContext(Dispatchers.IO) {
+        val app = appService.getApplication()
+        val source = Uri.parse(uri)
+        if (source.scheme != "content") return@withContext FileAttachResult.Unresolvable
+        val resolver = app.contentResolver
+        try {
+            val displayName = runCatchingCancellable {
+                resolver.query(source, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
+                    ?.use { if (it.moveToFirst()) it.getString(0) else null }
+            }.getOrNull()
+            val name = displayName.orEmpty().map { c ->
+                if (c == '/' || c == '\\' || Character.isISOControl(c)) '_' else c
+            }.joinToString("").trim().takeLast(80)
+                .takeUnless { it.isBlank() || it == "." || it == ".." }
+                ?: "attachment"
+            val root = File(app.filesDir, "message_attachments").apply { mkdirs() }
+            val folder = Files.createTempDirectory(root.toPath(), "import-").toFile()
+            val target = File(folder, name)
+            var complete = false
+            try {
+                val stream = resolver.openInputStream(source) ?: return@withContext FileAttachResult.Unreadable
+                stream.use { input ->
+                    target.outputStream().buffered().use { output ->
+                        val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+                        while (true) {
+                            ensureActive()
+                            val count = input.read(buffer)
+                            if (count < 0) break
+                            output.write(buffer, 0, count)
+                        }
+                    }
+                }
+                complete = true
+                FileAttachResult.Ok(FileRef(target.path))
+            } finally {
+                if (!complete) {
+                    target.delete()
+                    folder.delete()
+                }
+            }
+        } catch (_: SecurityException) {
+            FileAttachResult.NoPermission
+        } catch (_: IOException) {
+            FileAttachResult.Unreadable
         }
     }
+
+    override suspend fun workspaceAccess(path: String): WorkspaceAccess = withContext(Dispatchers.IO) {
+        try {
+            val directory = File(path)
+            val attrs = Files.readAttributes(directory.toPath(), BasicFileAttributes::class.java)
+            when {
+                !attrs.isDirectory || directory.canonicalPath != path -> WorkspaceAccess.Unavailable
+                !directory.canWrite() || !directory.canExecute() -> WorkspaceAccess.PermissionRequired
+                else -> {
+                    Files.newDirectoryStream(directory.toPath()).use { it.iterator().hasNext() }
+                    WorkspaceAccess.Available
+                }
+            }
+        } catch (_: AccessDeniedException) {
+            WorkspaceAccess.PermissionRequired
+        } catch (_: SecurityException) {
+            WorkspaceAccess.PermissionRequired
+        } catch (_: NoSuchFileException) {
+            if (isSharedPath(path) && permissions.status(Permission.STORAGE) != PermissionState.GRANTED &&
+                File(path).parentFile?.canRead() == false
+            ) WorkspaceAccess.PermissionRequired else WorkspaceAccess.Unavailable
+        } catch (_: IOException) {
+            WorkspaceAccess.Unavailable
+        } catch (_: java.nio.file.DirectoryIteratorException) {
+            WorkspaceAccess.Unavailable
+        }
+    }
+
+    private fun isSharedPath(path: String): Boolean =
+        path == "/sdcard" || path.startsWith("/sdcard/") || path.startsWith("/storage/")
 
     override suspend fun bindWorkspace(input: String): FileAttachResult {
         val selection = input.trim()
@@ -99,7 +161,7 @@ class FilesServiceImpl : FilesService {
 
         suspend fun probe() = withContext(Dispatchers.IO) { writableWorkspace(path, primaryRoot.takeIf { fromPicker }) }
         probe()?.let { return FileAttachResult.Ok(FileRef(it)) }
-        val shared = fromPicker || path == "/sdcard" || path.startsWith("/sdcard/") || path.startsWith("/storage/")
+        val shared = fromPicker || isSharedPath(path)
         if (!shared || permissions.status(Permission.STORAGE) == PermissionState.GRANTED) {
             return FileAttachResult.Unreadable
         }

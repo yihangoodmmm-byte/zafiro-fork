@@ -133,6 +133,9 @@ fun SavedConfigDetailContent(
             status = uiState.modelCatalogStatus,
             onDismissRequest = { viewModel.sendIntent(ConfigureIntent.HideModelCatalogSheet) },
             onSelect = { viewModel.sendIntent(ConfigureIntent.SelectCatalogModel(it)) },
+            onRetry = { viewModel.sendIntent(ConfigureIntent.ShowModelCatalogSheet) },
+            onManualEntry = { viewModel.sendIntent(ConfigureIntent.EnterModelManually) },
+            onEditApiKey = { viewModel.sendIntent(ConfigureIntent.EditCatalogApiKey) },
         )
 
         ConfirmationLiquidDialog(

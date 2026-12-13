@@ -2,6 +2,8 @@ package com.niki914.uikit.infra
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -11,6 +13,8 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -46,6 +50,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.unit.dp
+import com.niki914.uikit.base.theme.LocalReduceMotion
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.paneTitle
+import androidx.compose.ui.semantics.semantics
 import com.niki914.uikit.infra.shape.G2FieldShape
 import java.util.concurrent.atomic.AtomicLong
 
@@ -107,6 +115,7 @@ fun LiquidDialog(
     title: (@Composable () -> Unit)? = null,
     text: (@Composable () -> Unit)? = null,
     actions: (@Composable RowScope.() -> Unit)? = null,
+    accessibilityPaneTitle: String? = null,
     content: (@Composable ColumnScope.() -> Unit)? = null,
 ) {
     val hostState = LocalLiquidDialogHostState.current
@@ -123,6 +132,7 @@ fun LiquidDialog(
                 title = title,
                 text = text,
                 actions = actions,
+                accessibilityPaneTitle = accessibilityPaneTitle,
                 content = content,
             )
         }
@@ -144,6 +154,7 @@ private fun LiquidDialogSurface(
     title: (@Composable () -> Unit)? = null,
     text: (@Composable () -> Unit)? = null,
     actions: (@Composable RowScope.() -> Unit)? = null,
+    accessibilityPaneTitle: String? = null,
     content: (@Composable ColumnScope.() -> Unit)? = null,
 ) {
     val colorScheme = MaterialTheme.colorScheme
@@ -156,8 +167,10 @@ private fun LiquidDialogSurface(
     // 直接闪现。这里先按 false 渲染一帧再翻转，强制播放入场过渡；对常驻
     // 组合（先 false 后翻 true）的调用姿势无影响。
     var dialogMounted by remember { mutableStateOf(false) }
-    val effectiveVisible = dialogMounted && visible
-    LaunchedEffect(Unit) {
+    val reduced = LocalReduceMotion.current
+    val effectiveVisible = visible && (reduced || dialogMounted)
+    LaunchedEffect(visible, reduced) {
+        if (!visible || reduced || dialogMounted) return@LaunchedEffect
         withFrameNanos { }
         dialogMounted = true
     }
@@ -184,12 +197,12 @@ private fun LiquidDialogSurface(
 
     AnimatedVisibility(
         visible = effectiveVisible,
-        enter = fadeIn(animationSpec = tween(240, easing = FastOutSlowInEasing)) +
+        enter = if (reduced) EnterTransition.None else fadeIn(animationSpec = tween(240, easing = FastOutSlowInEasing)) +
                 scaleIn(
                     initialScale = 1.04f,
                     animationSpec = tween(240, easing = FastOutSlowInEasing),
                 ),
-        exit = fadeOut(animationSpec = tween(180, easing = FastOutSlowInEasing)) +
+        exit = if (reduced) ExitTransition.None else fadeOut(animationSpec = tween(180, easing = FastOutSlowInEasing)) +
                 scaleOut(
                     targetScale = 1.02f,
                     animationSpec = tween(180, easing = FastOutSlowInEasing),
@@ -218,6 +231,7 @@ private fun LiquidDialogSurface(
                 modifier = Modifier
                     .fillMaxSize()
                     .background(scrimColor)
+                    .clearAndSetSemantics {}
                     .clickable(
                         enabled = true,
                         interactionSource = interactionSource,
@@ -238,12 +252,8 @@ private fun LiquidDialogSurface(
                     .verticalScroll(scrollState)
                     .clip(panelShape)
                     .background(panelSurfaceColor)
-                    .clickable(
-                        enabled = true,
-                        interactionSource = interactionSource,
-                        indication = null,
-                        onClick = {},
-                    )
+                    .semantics { accessibilityPaneTitle?.let { paneTitle = it } }
+                    .pointerInput(Unit) { detectTapGestures { } }
                     .padding(horizontal = 24.dp, vertical = 24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(12.dp),

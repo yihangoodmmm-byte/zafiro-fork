@@ -1,0 +1,12 @@
+<resources>
+    <string name="slash_heading">よく使うプロンプト</string>
+    <string name="slash_plan_title">計画を提案</string>
+    <string name="slash_plan_body">現行実装を調べ、問題、変更案、影響範囲、確認方法を説明してください。ファイルは変更せず、計画だけを提示して確認を待ってください。</string>
+    <string name="slash_review_title">変更をレビュー</string>
+    <string name="slash_review_body">現在の変更だけを確認し、影響順に問題とファイルの位置を示してください。事実と要確認事項を分け、ファイルは変更しないでください。</string>
+    <string name="slash_fix_title">エラーを調査</string>
+    <string name="slash_fix_body">以下のエラーから原因を推定し、最小限の修正案と確認手順を提示してください。まだファイルは変更しないでください。</string>
+    <string name="slash_explain_title">実装を説明</string>
+    <string name="slash_explain_body">実際の入口から呼び出しをたどり、状態の変化と注意点を具体例で説明してください。</string>
+    <string name="slash_item">%1$s · %2$s</string>
+</resources>

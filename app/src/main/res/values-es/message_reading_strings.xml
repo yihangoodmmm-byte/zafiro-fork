@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="read_copy">Copiar</string>
+    <string name="read_edit_prompt">Editar pregunta</string>
+    <string name="read_regenerate">Volver a generar la respuesta</string>
+    <string name="read_options">Opciones de respuesta</string>
+    <string name="read_fork">Crear una rama desde esta respuesta</string>
+    <string name="read_branch_hint">Al editar o crear una rama, se conserva el chat original y se continúa en uno nuevo.</string>
+    <string name="read_usage">Uso de este turno</string>
+    <string name="read_prev">Versión anterior</string>
+    <string name="read_next">Versión siguiente</string>
+    <string name="read_version">Versión %1$d de %2$d</string>
+    <string name="read_code">Código</string>
+    <string name="read_copy_code">Copiar código</string>
+    <string name="read_wrap">Ajustar líneas</string>
+    <string name="read_collapsed">Contraído</string>
+    <string name="read_expanded">Expandido</string>
+    <string name="read_interrupted">Interrumpido</string>
+    <string name="read_latest">Ir al último mensaje</string>
+    <string name="read_change_failed">No se completó la acción. Revisa el chat e inténtalo de nuevo.</string>
+    <string name="chat_response_token_usage">Respuesta %1$d · Entrada %2$s · Salida %3$d · %4$s tokens/s</string>
+    <string name="chat_response_token_estimated">Estimación · %1$s</string>
+    <string name="ui_voice_read">Leer respuesta</string>
+    <string name="ui_voice_read_stop">Detener lectura</string>
+    <string name="chat_restore_failed_input">Recuperar en el cuadro de texto</string>
+    <string name="chat_restore_draft_occupied">Ya hay un borrador. No se ha sobrescrito.</string>
+</resources>

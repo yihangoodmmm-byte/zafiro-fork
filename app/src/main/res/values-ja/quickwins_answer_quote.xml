@@ -1,0 +1,5 @@
+<resources>
+    <string name="answer_quote_select">引用を選択</string>
+    <string name="answer_quote_insert">下書きに追加</string>
+    <string name="answer_quote_hint">長押しして引用するテキストを選択</string>
+</resources>

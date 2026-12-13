@@ -1,0 +1,24 @@
+<resources>
+    <string name="message_attach_title">Añadir archivos adjuntos</string>
+    <string name="message_attach_hint">Las fotos y los archivos se añaden solo a este mensaje. No cambian el espacio de trabajo.</string>
+    <string name="message_attach_progress">Importando adjuntos: %1$d / %2$d</string>
+    <string name="message_attach_failed">No se pudieron importar algunos adjuntos. Vuelve a intentarlo o quítalos antes de enviar.</string>
+    <string name="message_attach_unknown">Adjunto sin nombre</string>
+    <string name="message_attach_access_denied">No se puede leer este adjunto. Puedes quitarlo y volver a seleccionarlo.</string>
+    <string name="message_attach_unreadable">No se pudo importar este adjunto</string>
+    <string name="message_attach_remove">Quitar</string>
+    <string name="message_attach_retry">Reintentar solo los fallidos</string>
+    <string name="workspace_scope_hint">El espacio de trabajo es la carpeta local predeterminada de esta conversación, no un adjunto.</string>
+    <string name="workspace_unbind_hint">Desvincular no elimina archivos.</string>
+    <string name="workspace_permission_lost">Se perdió el acceso al espacio de trabajo. Restablece el acceso o elige otra carpeta.</string>
+    <string name="workspace_permission_short">Sin acceso</string>
+    <string name="workspace_directory_unavailable">Carpeta no disponible</string>
+    <string name="workspace_ready">Carpeta disponible</string>
+    <string name="workspace_reauthorize">Restablecer acceso</string>
+    <string name="workspace_open_workbench">Abrir esta carpeta en el entorno de trabajo</string>
+    <string name="workspace_name">Espacio de trabajo: %1$s</string>
+    <string name="workspace_name_status">%1$s · %2$s</string>
+    <string name="ui_voice_no_match">No se reconoció el dictado</string>
+    <string name="ui_voice_read_unavailable">La lectura en voz alta no está disponible</string>
+    <string name="ui_voice_unavailable">La entrada de voz no está disponible</string>
+</resources>

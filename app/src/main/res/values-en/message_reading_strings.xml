@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="read_copy">Copy</string>
+    <string name="read_edit_prompt">Edit question</string>
+    <string name="read_regenerate">Regenerate answer</string>
+    <string name="read_options">Answer options</string>
+    <string name="read_fork">Branch from this answer</string>
+    <string name="read_branch_hint">Editing or branching keeps the original chat and continues in a new one.</string>
+    <string name="read_usage">Usage for this turn</string>
+    <string name="read_prev">Previous version</string>
+    <string name="read_next">Next version</string>
+    <string name="read_version">Version %1$d of %2$d</string>
+    <string name="read_code">Code</string>
+    <string name="read_copy_code">Copy code</string>
+    <string name="read_wrap">Wrap lines</string>
+    <string name="read_collapsed">Collapsed</string>
+    <string name="read_expanded">Expanded</string>
+    <string name="read_interrupted">Interrupted</string>
+    <string name="read_latest">Jump to latest</string>
+    <string name="read_change_failed">Action not completed. Check the current chat and try again.</string>
+</resources>

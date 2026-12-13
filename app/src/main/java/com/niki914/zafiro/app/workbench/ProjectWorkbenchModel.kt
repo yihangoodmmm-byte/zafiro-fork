@@ -74,6 +74,7 @@ internal sealed interface ProjectIntent {
     data class Input(val text: String) : ProjectIntent
     data class Query(val text: String) : ProjectIntent
     data class Draft(val documentOpenId: Long, val text: String) : ProjectIntent
+    data class OpenBoundWorkspace(val path: String, val app: Application) : ProjectIntent
     data class OpenProject(val path: String, val app: Application) : ProjectIntent
     data class Restore(val app: Application) : ProjectIntent
     data class Directory(val path: String) : ProjectIntent
@@ -259,6 +260,10 @@ internal class ProjectWorkbenchModel : ComposeMVIViewModel<ProjectIntent, Projec
                     FileAttachResult.Unresolvable -> updateState { copy(problem = ProjectFileProblem.InvalidDirectory) }
                     else -> updateState { copy(problem = ProjectFileProblem.Inaccessible) }
                 }
+            }
+            is ProjectIntent.OpenBoundWorkspace -> if (files == null && currentState.input.isEmpty()) {
+                updateState { copy(input = intent.path) }
+                openProject(intent.app, intent.path, rememberPath = false)
             }
             is ProjectIntent.Restore -> if (files == null) {
                 intent.app.getSharedPreferences("project_workbench", 0).getString("path", null)?.let {
@@ -508,11 +513,12 @@ internal class ProjectWorkbenchModel : ComposeMVIViewModel<ProjectIntent, Projec
         }
     }
 
-    private suspend fun openProject(app: Application, path: String) {
+    private suspend fun openProject(app: Application, path: String, rememberPath: Boolean = true) {
         if (currentState.dirty || currentState.terminalRunning || currentState.runs.any { it.status == ProjectRunStatus.Running }) return
         val storage = ProjectRunHistory(app)
         val (opened, entries, runs) = withContext(Dispatchers.IO) {
             val project = ProjectFiles.open(path)
+            if (!rememberPath && project.root.path != path) throw ProjectFileException(ProjectFileProblem.InvalidDirectory)
             Triple(project, project.list(""), storage.load(project.root.path))
         }
         history = storage
@@ -520,7 +526,7 @@ internal class ProjectWorkbenchModel : ComposeMVIViewModel<ProjectIntent, Projec
         searchJob?.cancel()
         files = opened
         val canonical = opened.root.path
-        app.getSharedPreferences("project_workbench", 0).edit().putString("path", canonical).apply()
+        if (rememberPath) app.getSharedPreferences("project_workbench", 0).edit().putString("path", canonical).apply()
         updateState { ProjectWorkbenchState(input = canonical, project = canonical, entries = entries, runs = runs,
             runsVisible = runsVisible, documentOpenId = documentOpenId + 1, offline = offline, discussion = discussion) }
     }

@@ -1,6 +1,7 @@
 package com.niki914.zafiro.app.ui
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import com.niki914.uikit.infra.nav.NavigationEntry
 import com.niki914.zafiro.app.ui.content.CustomPyToolDetailContent
 import com.niki914.zafiro.app.ui.content.CustomPyToolsSettingsContent
@@ -15,6 +16,7 @@ import com.niki914.zafiro.app.ui.nav.ExecutionRuleDetailPage
 import com.niki914.zafiro.app.ui.nav.HomePage
 import com.niki914.zafiro.app.ui.nav.BrowserWorkbenchPage
 import com.niki914.zafiro.app.ui.nav.ProjectWorkbenchPage
+import com.niki914.zafiro.app.ui.nav.WorkspaceWorkbenchPage
 import com.niki914.zafiro.app.ui.nav.ProjectRunsPage
 import com.niki914.zafiro.app.workbench.ProjectWorkbenchModel
 import com.niki914.uikit.infra.nav.pageViewModel
@@ -75,6 +77,7 @@ fun ZafiroPageContent(
     onPopToRight: () -> Unit,
     onResetTo: (ZafiroPage) -> Unit,
     selectedConversationId: String?,
+    exactConversationSelection: Boolean,
     onConversationSelected: (String) -> Unit,
     onConversationSelectionConsumed: (String) -> Unit,
     activeConversationId: String?,
@@ -83,7 +86,7 @@ fun ZafiroPageContent(
 ) {
     when (val page = entry.page) {
         BrowserWorkbenchPage -> BrowserWorkbenchContent()
-        ProjectWorkbenchPage, ProjectRunsPage -> {
+        ProjectWorkbenchPage, ProjectRunsPage, is WorkspaceWorkbenchPage -> {
             val chat = parentPageViewModel<HomeChatViewModel> { it == HomePage }
             val bindChat: ((String) -> Unit)? = if (chat == null) null else { path ->
                 chat.sendIntent(HomeChatIntent.WorkspaceSelected(path))
@@ -93,11 +96,24 @@ fun ZafiroPageContent(
                 chat.sendIntent(HomeChatIntent.AppendProjectReference(reference))
                 onPop()
             }
-            val workbench = parentPageViewModel<ProjectWorkbenchModel> { it == HomePage }
-                ?: pageViewModel<ProjectWorkbenchModel>()
+            val workspacePath = (page as? WorkspaceWorkbenchPage)?.path
+            val workbench = if (workspacePath == null) {
+                parentPageViewModel<ProjectWorkbenchModel> { it == HomePage } ?: pageViewModel<ProjectWorkbenchModel>()
+            } else pageViewModel<ProjectWorkbenchModel>()
+            val sourceDraft = remember(page, chat) {
+                chat?.uiStateFlow?.value?.let { Triple(it.draftEpoch, it.currentConversationId, it.workspacePath) }
+            }
             ProjectWorkbenchContent(
                 onOpenBrowser = { onPush(BrowserWorkbenchPage) }, onBindChat = bindChat, onAddReference = addReference,
-                openRuns = page == ProjectRunsPage, viewModel = workbench,
+                openRuns = page == ProjectRunsPage, viewModel = workbench, initialWorkspacePath = workspacePath,
+                initialSourcePath = (page as? WorkspaceWorkbenchPage)?.sourcePath,
+                onAppendRunLog = if (chat != null && sourceDraft != null && workspacePath != null && sourceDraft.third == workspacePath) {
+                    { text ->
+                        chat.sendIntent(HomeChatIntent.AppendRunLog(text, sourceDraft.first, sourceDraft.second, workspacePath))
+                        onPop()
+                    }
+                } else null,
+                initialSourceLine = (page as? WorkspaceWorkbenchPage)?.sourceLine ?: 1,
             )
         }
 
@@ -144,6 +160,7 @@ fun ZafiroPageContent(
             onPush = onPush,
             onPushFromLeft = onPushFromLeft,
             selectedConversationId = selectedConversationId,
+            exactConversationSelection = exactConversationSelection,
             onConversationSelectionConsumed = onConversationSelectionConsumed,
             onActiveConversationChanged = onActiveConversationChanged,
         )

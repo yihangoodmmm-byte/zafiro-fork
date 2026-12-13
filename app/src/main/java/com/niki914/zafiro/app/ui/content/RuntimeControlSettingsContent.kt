@@ -14,6 +14,9 @@ import com.niki914.uikit.infra.component.settings.SettingsSpecPageContent
 import com.niki914.uikit.infra.nav.pageViewModel
 import com.niki914.zafiro.repo.TokenCountText
 import com.niki914.zafiro.app.R
+import com.niki914.zafiro.repo.DEFAULT_COMPACTION_THRESHOLD_TOKENS
+import com.niki914.zafiro.repo.DEFAULT_LLM_IDLE_TIMEOUT_SECONDS
+import com.niki914.zafiro.repo.DEFAULT_LLM_RETRY_MAX_ATTEMPTS
 import com.niki914.zafiro.app.ui.model.RuntimeControlDialog
 import com.niki914.zafiro.app.ui.model.RuntimeControlIntent
 import com.niki914.zafiro.app.ui.model.RuntimeControlViewModel
@@ -41,7 +44,12 @@ fun RuntimeControlSettingsContent(
     }
 
     val spec = SettingsPageSpec(
-        description = null,
+        description = stringResource(
+            R.string.batch07_runtime_defaults,
+            DEFAULT_LLM_IDLE_TIMEOUT_SECONDS,
+            DEFAULT_LLM_RETRY_MAX_ATTEMPTS,
+            DEFAULT_COMPACTION_THRESHOLD_TOKENS,
+        ),
         sections = listOf(
             SettingsSectionSpec(
                 title = stringResource(R.string.ui_settings_runtime_group_network),

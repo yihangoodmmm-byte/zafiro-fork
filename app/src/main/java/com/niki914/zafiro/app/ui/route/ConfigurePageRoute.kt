@@ -108,6 +108,8 @@ internal fun ConfigurePageRoute(
         onConfirmEndpointMismatch = { viewModel.sendIntent(ConfigureIntent.ConfirmEndpointMismatch) },
         onCancelEndpointMismatch = { viewModel.sendIntent(ConfigureIntent.CancelEndpointMismatch) },
         onShowModelCatalogSheet = { viewModel.sendIntent(ConfigureIntent.ShowModelCatalogSheet) },
+        onManualModelEntry = { viewModel.sendIntent(ConfigureIntent.EnterModelManually) },
+        onEditCatalogApiKey = { viewModel.sendIntent(ConfigureIntent.EditCatalogApiKey) },
         onHideModelCatalogSheet = { viewModel.sendIntent(ConfigureIntent.HideModelCatalogSheet) },
         onSelectCatalogModel = { viewModel.sendIntent(ConfigureIntent.SelectCatalogModel(it)) },
         requestedFocusField = pendingFocusField,

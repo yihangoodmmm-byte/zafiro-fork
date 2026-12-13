@@ -1,0 +1,12 @@
+<resources>
+    <string name="mention_folder">Папка проекта: %1$s</string>
+    <string name="mention_up">На уровень выше</string>
+    <string name="mention_directory">Папка: %1$s</string>
+    <string name="mention_bind">Сначала выберите проект</string>
+    <string name="mention_missing">Файл отсутствует или недоступен</string>
+    <string name="mention_unavailable">Не удалось открыть папку. Проверьте разрешения проекта.</string>
+    <string name="mention_loading">Загрузка папки…</string>
+    <string name="mention_empty">Папка пуста</string>
+    <string name="mention_no_match">В этой папке нет совпадений</string>
+    <string name="mention_more">Есть другие результаты. Продолжайте ввод для фильтрации.</string>
+</resources>

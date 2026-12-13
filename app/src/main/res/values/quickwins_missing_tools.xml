@@ -1,0 +1,5 @@
+<resources>
+    <string name="qw_main_tool_missing">主命令退出码 127：可能找不到命令，请查看日志确认缺少的工具。</string>
+    <string name="qw_check_tool_missing">检查命令退出码 127：可能找不到命令，请查看检查日志。</string>
+    <string name="qw_missing_tool_names">日志报告找不到：%1$s</string>
+</resources>

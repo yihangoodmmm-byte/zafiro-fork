@@ -1,0 +1,5 @@
+<resources>
+    <string name="qw_main_tool_missing">Основная команда завершилась с кодом 127: возможно, команда не найдена. Проверьте журнал.</string>
+    <string name="qw_check_tool_missing">Команда проверки завершилась с кодом 127: возможно, команда не найдена. Проверьте журнал проверки.</string>
+    <string name="qw_missing_tool_names">Не найдено по журналу: %1$s</string>
+</resources>

@@ -58,9 +58,14 @@ enum class ZafiroSettingsGroup(
         summaryRes = R.string.ui_settings_execution_rules_summary,
         routeSuffix = "execution-rules",
     ),
+    Advanced(
+        titleRes = R.string.batch07_advanced,
+        summaryRes = R.string.batch07_advanced_summary,
+        routeSuffix = "advanced",
+    ),
     Theme(
         titleRes = R.string.ui_settings_general_group_appearance,
-        summaryRes = null,
+        summaryRes = R.string.batch07_appearance_summary,
         routeSuffix = "theme",
     ),
     GeneralSettings(

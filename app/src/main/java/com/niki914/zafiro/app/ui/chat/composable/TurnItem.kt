@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -21,12 +20,11 @@ import com.niki914.zafiro.app.R
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import java.util.Locale
 import androidx.compose.ui.unit.dp
 import com.niki914.zafiro.app.ui.chat.composable.section.SectionList
 import com.niki914.zafiro.app.ui.chat.composable.section.WorkflowReportCard
-import com.niki914.zafiro.app.ui.chat.model.TurnSection
 import com.niki914.zafiro.app.ui.chat.model.TurnUiModel
+import com.niki914.zafiro.app.ui.chat.composable.action.BranchPager
 import com.niki914.zafiro.app.ui.chat.composable.action.TurnActionRow
 import com.niki914.zafiro.app.ui.chat.composable.attachment.HomeChatAttachmentRow
 import com.niki914.zafiro.app.ui.chat.composable.bubble.AgentMessageRow
@@ -65,8 +63,10 @@ internal fun TurnItem(
     onToggleUserAction: () -> Unit = {},
     onToggleAgentAction: () -> Unit = {},
     onCopyText: (String) -> Unit = {},
+    onCopyAnswer: (() -> Unit)? = null,
     onReGenerate: () -> Unit = {},
-    onFork: () -> Unit = {},
+    onMore: () -> Unit = {},
+    canChangeHistory: Boolean = true,
     onRewind: () -> Unit = {},
     onReadAloud: (() -> Unit)? = null,
     isReadingAloud: Boolean = false,
@@ -79,6 +79,9 @@ internal fun TurnItem(
 ) {
     val alwaysVisible = actionsDisplay == MessageActionsDisplay.Always
     val messageStyle = LocalChatMessageStyle.current
+    val hasAnswer = turn.sections.isNotEmpty() || turn.workflowReport != null
+    val hasReplyText = onCopyAnswer != null
+    val hasGroupText = userGroupText.isNotBlank()
 
     Column(modifier = modifier.fillMaxWidth()) {
         // ── 1. 用户内容流 ──
@@ -124,7 +127,8 @@ internal fun TurnItem(
 
         // 用户操作栏
         AnimatedVisibility(
-            visible = isUserGroupTail && userRowEligible && (alwaysVisible || showUserActionRow),
+            visible = isUserGroupTail && userRowEligible && (hasGroupText || canChangeHistory) &&
+                (alwaysVisible || showUserActionRow || !hasGroupText),
             enter = expandVertically() + fadeIn(),
             exit = shrinkVertically() + fadeOut(),
         ) {
@@ -132,86 +136,57 @@ internal fun TurnItem(
                 UserBubbleToActionSpacing()
                 TurnActionRow(
                     source = ActionSource.User,
-                    onCopy = { onCopyText(userGroupText) },
-                    onReGenerate = onReGenerate,
-                    onFork = onFork,
-                    onRewind = onRewind,
+                    onCopy = if (hasGroupText) ({ onCopyText(userGroupText) }) else null,
+                    onReGenerate = onReGenerate.takeIf { canChangeHistory && !hasAnswer },
+                    onEditPrompt = onRewind.takeIf { canChangeHistory },
                 )
             }
         }
 
         // ── 2. 助手生成流 ──
-        if (turn.sections.isNotEmpty() || turn.workflowReport != null) {
+        if (hasAnswer) {
             UserToAssistantSpacing()
             val assistantStream: @Composable () -> Unit = {
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                turn.workflowReport?.let { report ->
-                    WorkflowReportCard(report = report, active = isTurnActive)
-                    if (turn.sections.isNotEmpty()) AssistantSectionSpacing()
-                }
-                SectionList(
-                    sections = turn.sections,
-                    onContentTap = {
-                        onContentTap()
-                        if (!alwaysVisible) {
-                            onToggleAgentAction()
-                        }
-                    },
-                )
-
-                turn.responseUsage.forEachIndexed { index, usage ->
-                    val input = usage.inputTokens?.toString() ?: "—"
-                    val rate = usage.tokensPerSecond?.let { String.format(Locale.getDefault(), "%.1f", it) } ?: "—"
-                    val label = stringResource(R.string.chat_response_token_usage, index + 1, input, usage.outputTokens, rate)
-                    Text(
-                        text = if (usage.estimated) stringResource(R.string.chat_response_token_estimated, label) else label,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                Column(Modifier.fillMaxWidth()) {
+                    turn.workflowReport?.let { report ->
+                        WorkflowReportCard(report = report, active = isTurnActive)
+                        if (turn.sections.isNotEmpty()) AssistantSectionSpacing()
+                    }
+                    SectionList(
+                        sections = turn.sections,
+                        onContentTap = {
+                            onContentTap()
+                            if (!alwaysVisible && canToggleAgentAction) onToggleAgentAction()
+                        },
                     )
-                }
-
-                if (onRestoreFailedInput != null) {
-                    TextButton(onClick = onRestoreFailedInput) {
-                        Text(stringResource(R.string.chat_restore_failed_input))
+                    if (onRestoreFailedInput != null) {
+                        TextButton(onClick = onRestoreFailedInput) {
+                            Text(stringResource(R.string.chat_restore_failed_input))
+                        }
                     }
-                }
-
-                // 助手操作栏：严格遵守完成态护栏（生成中绝不露出）
-                AnimatedVisibility(
-                    visible = canToggleAgentAction && (alwaysVisible || showAgentActionRow || isReadingAloud),
-                    enter = expandVertically() + fadeIn(),
-                    exit = shrinkVertically() + fadeOut(),
-                ) {
-                    Column(modifier = Modifier.fillMaxWidth()) {
-                        AssistantToActionSpacing()
-                        TurnActionRow(
-                            source = ActionSource.Agent,
-                            onCopy = {
-                                val allText = turn.sections
-                                    .filterIsInstance<TurnSection.Text>()
-                                    .joinToString("\n\n") { it.text }
-                                onCopyText(allText)
-                            },
-                            onReGenerate = onReGenerate,
-                            onFork = onFork,
-                            onRewind = onRewind,
-                            onReadAloud = onReadAloud,
-                            isReadingAloud = isReadingAloud,
-                            branchIndex = branchIndex,
-                            branchCount = branchCount,
-                            onSwitchBranch = onSwitchBranch,
-                        )
+                    BranchPager(branchIndex, branchCount, canChangeHistory, onSwitchBranch)
+                    // 纯工具或错误没有正文可点，此时保留可见入口。
+                    AnimatedVisibility(
+                        visible = canToggleAgentAction &&
+                            (alwaysVisible || showAgentActionRow || isReadingAloud || !hasReplyText),
+                        enter = expandVertically() + fadeIn(),
+                        exit = shrinkVertically() + fadeOut(),
+                    ) {
+                        Column(Modifier.fillMaxWidth()) {
+                            AssistantToActionSpacing()
+                            TurnActionRow(
+                                source = ActionSource.Agent,
+                                onCopy = onCopyAnswer,
+                                onReGenerate = onReGenerate.takeIf { canChangeHistory },
+                                onReadAloud = onReadAloud,
+                                isReadingAloud = isReadingAloud,
+                                onMore = onMore.takeIf { canChangeHistory || turn.responseUsage.isNotEmpty() },
+                            )
+                        }
                     }
                 }
             }
-            }
-            if (messageStyle) {
-                AgentMessageRow { assistantStream() }
-            } else {
-                assistantStream()
-            }
+            if (messageStyle) AgentMessageRow { assistantStream() } else assistantStream()
         }
     }
 }

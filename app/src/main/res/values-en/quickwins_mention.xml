@@ -1,0 +1,12 @@
+<resources>
+    <string name="mention_folder">Project folder: %1$s</string>
+    <string name="mention_up">Parent folder</string>
+    <string name="mention_directory">Folder: %1$s</string>
+    <string name="mention_bind">Select a project first</string>
+    <string name="mention_missing">File is missing or unavailable</string>
+    <string name="mention_unavailable">Cannot access the project folder. Check project permissions.</string>
+    <string name="mention_loading">Loading folder…</string>
+    <string name="mention_empty">Folder is empty</string>
+    <string name="mention_no_match">No matches in this folder</string>
+    <string name="mention_more">More results. Keep typing to filter.</string>
+</resources>

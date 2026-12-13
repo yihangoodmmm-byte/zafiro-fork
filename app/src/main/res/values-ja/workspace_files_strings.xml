@@ -1,0 +1,24 @@
+<resources>
+    <string name="message_attach_title">添付ファイルを追加</string>
+    <string name="message_attach_hint">写真とファイルはこのメッセージにだけ追加されます。ワークスペースは変更されません。</string>
+    <string name="message_attach_progress">添付ファイルを取り込み中：%1$d / %2$d</string>
+    <string name="message_attach_failed">一部の添付ファイルを取り込めませんでした。送信前に再試行するか削除してください。</string>
+    <string name="message_attach_unknown">名前を取得できない添付ファイル</string>
+    <string name="message_attach_access_denied">添付ファイルを読み取れません。削除して選び直すこともできます。</string>
+    <string name="message_attach_unreadable">この添付ファイルを取り込めませんでした</string>
+    <string name="message_attach_remove">添付から外す</string>
+    <string name="message_attach_retry">失敗した項目だけ再試行</string>
+    <string name="workspace_scope_hint">ワークスペースはこの会話の既定のローカルフォルダーであり、添付ファイルではありません。</string>
+    <string name="workspace_unbind_hint">関連付けを解除してもファイルは削除されません。</string>
+    <string name="workspace_permission_lost">ワークスペースへのアクセス権が失われました。再許可するか別のフォルダーを選んでください。</string>
+    <string name="workspace_permission_short">アクセス権なし</string>
+    <string name="workspace_directory_unavailable">フォルダーを利用できません</string>
+    <string name="workspace_ready">フォルダーを利用できます</string>
+    <string name="workspace_reauthorize">アクセスを再許可</string>
+    <string name="workspace_open_workbench">このフォルダーをワークベンチで開く</string>
+    <string name="workspace_name">ワークスペース：%1$s</string>
+    <string name="workspace_name_status">%1$s · %2$s</string>
+    <string name="ui_voice_no_match">音声を認識できませんでした</string>
+    <string name="ui_voice_read_unavailable">読み上げを利用できません</string>
+    <string name="ui_voice_unavailable">音声入力を利用できません</string>
+</resources>

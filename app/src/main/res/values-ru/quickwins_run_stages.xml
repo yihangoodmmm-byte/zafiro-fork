@@ -1,0 +1,4 @@
+<resources>
+    <string name="qw_main_result">Основная команда: %1$s</string>
+    <string name="qw_stage_unconfirmed">Не подтверждено</string>
+</resources>

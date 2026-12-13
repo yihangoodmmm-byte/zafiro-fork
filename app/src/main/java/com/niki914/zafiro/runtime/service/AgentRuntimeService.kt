@@ -61,6 +61,8 @@ class AgentRuntimeService : Service() {
             context = this,
             channelManager = notificationChannelManager,
             status = agentControl.status.value,
+            contentIntent = ResidentNotificationBuilder.createContentIntent(this, agentManager.main.conversation.value.id?.value),
+            approveIntent = null,
         )
         startForeground(ResidentNotificationBuilder.NOTIFICATION_ID, initialNotification)
         observeStatus()
@@ -165,6 +167,8 @@ class AgentRuntimeService : Service() {
             context = this,
             channelManager = notificationChannelManager,
             status = status,
+            contentIntent = ResidentNotificationBuilder.createContentIntent(this, agentManager.main.conversation.value.id?.value),
+            approveIntent = null,
         )
         val manager = getSystemService(NotificationManager::class.java)
         manager.notify(ResidentNotificationBuilder.NOTIFICATION_ID, notification)

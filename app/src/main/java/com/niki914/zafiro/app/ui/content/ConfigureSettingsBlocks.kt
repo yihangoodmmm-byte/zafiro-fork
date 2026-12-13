@@ -130,7 +130,7 @@ internal fun ConfigureConnectionSettingsBlock(
         )
         SettingsItemDivider()
         SettingNavigationItem(
-            title = stringResource(R.string.catalog_fetch_models),
+            title = stringResource(R.string.setup_check),
             onClick = {
                 if (!uiState.isSaving) {
                     onClearActiveField()

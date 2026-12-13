@@ -14,7 +14,7 @@ interface ConversationDao {
         private const val LOG_TAG = "niki914_zafiro_ConversationDao"
     }
 
-    @Query("SELECT * FROM conversation WHERE trashed_at IS NULL ORDER BY updated_at DESC")
+    @Query("SELECT * FROM conversation WHERE trashed_at IS NULL ORDER BY updated_at DESC, created_at DESC, id DESC")
     fun observeConversations(): Flow<List<ConversationEntity>>
 
     /**
@@ -121,6 +121,12 @@ interface ConversationDao {
 
     @Query("UPDATE conversation SET leaf_id = :leafId WHERE id = :conversationId AND trashed_at IS NULL")
     suspend fun updateLeafId(conversationId: String, leafId: String): Int
+
+    @Query("UPDATE conversation SET last_run_outcome = :outcome WHERE id = :id AND trashed_at IS NULL")
+    suspend fun markRunStarted(id: String, outcome: String): Int
+
+    @Query("UPDATE conversation SET last_run_outcome = :outcome WHERE id = :id AND last_run_outcome = :pending")
+    suspend fun markRunFinished(id: String, outcome: String, pending: String): Int
 
     @Query("UPDATE conversation SET config_id = :configId WHERE id = :conversationId AND trashed_at IS NULL")
     suspend fun updateConfigId(conversationId: String, configId: String): Int

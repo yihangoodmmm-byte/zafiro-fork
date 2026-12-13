@@ -61,3 +61,5 @@ sealed interface ToolOutcome {
         val resultText: String? = null,
     ) : ToolOutcome
 }
+
+const val TOOL_RESULT_UNKNOWN_REASON = "Tool result was not recorded."

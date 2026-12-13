@@ -53,6 +53,7 @@ import com.niki914.uikit.infra.component.SettingsDetailPageDefaults
 import com.niki914.uikit.infra.liquidScreenActionButtonBottomPadding
 import com.niki914.zafiro.animation.PointerCurveMath
 import com.niki914.zafiro.app.R
+import com.niki914.uikit.base.theme.LocalReduceMotion
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
@@ -71,7 +72,8 @@ fun StartupPageContent(
     onDemoComplete: () -> Unit,
 ) {
     val density = LocalDensity.current
-    val interactive = demoHasPlayed
+    val reduced = LocalReduceMotion.current
+    val interactive = demoHasPlayed || reduced
     val scrollState = rememberScrollState()
 
     var containerWidthPx by remember { mutableFloatStateOf(0f) }
@@ -202,12 +204,16 @@ fun StartupPageContent(
     }
 
     // ---- Button show/hide animation ----
-    val atBottom = scrollProgress >= 0.85f
+    val atBottom = reduced || scrollProgress >= 0.85f
     var buttonComposed by remember { mutableStateOf(false) }
     val buttonAlphaAnim = remember { Animatable(0f) }
 
-    LaunchedEffect(atBottom) {
-        if (atBottom) {
+    LaunchedEffect(atBottom, reduced) {
+        if (reduced) {
+            buttonScale.snapTo(1f)
+            buttonAlphaAnim.snapTo(1f)
+            buttonComposed = true
+        } else if (atBottom) {
             buttonComposed = true
             buttonAlphaAnim.animateTo(1f, tween(300))
         } else if (buttonComposed) {

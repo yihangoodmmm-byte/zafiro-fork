@@ -3,6 +3,11 @@ package com.niki914.zafiro.app.ui.model
 import androidx.annotation.StringRes
 import androidx.lifecycle.viewModelScope
 import com.niki914.logging.Logger
+import com.niki914.okia.mcp.McpServerDiscoverySnapshot
+import com.niki914.zafiro.api.AgentManager
+import com.niki914.zafiro.business.agent.AgentImpl
+import com.niki914.zafiro.chat.McpServerDefinition
+import com.niki914.zafiro.service.findService
 import com.niki914.uikit.base.ComposeMVIViewModel
 import com.niki914.zafiro.api.util.tryOrDefault
 import com.niki914.zafiro.api.util.tryOrNull
@@ -24,6 +29,7 @@ data class McpServerItem(
     val url: String,
     val enabled: Boolean,
     val headers: Map<String, String> = emptyMap(),
+    val discovery: McpServerDiscoverySnapshot? = null,
 )
 
 data class McpServerFormState(
@@ -167,7 +173,14 @@ class McpSettingsViewModel :
         updateState { copy(isLoading = true) }
         val startedAtMs = System.currentTimeMillis()
         runCatchingCancellable {
-            val loadedItems = XRepo.mcp.list().map { it.toItem() }
+            val configured = XRepo.mcp.list()
+            val engine = (findService<AgentManager>()?.main as? AgentImpl)?.engine
+            val discovered = runCatchingCancellable {
+                engine?.mcpDiscoveryFor(configured.map {
+                    McpServerDefinition.Http(name = it.name, url = it.url, enabled = it.enabled, headers = it.headers)
+                }).orEmpty()
+            }.onFailure { Logger.w(LOG_TAG, "Could not read MCP discovery status", it) }.getOrDefault(emptyMap())
+            val loadedItems = configured.map { it.toItem().copy(discovery = discovered[it.name]) }
             Logger.d(
                 LOG_TAG,
                 "load servers=${loadedItems.size} " +

@@ -1,22 +1,21 @@
 package com.niki914.zafiro.app.ui.content
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
@@ -24,12 +23,12 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.PushPin
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -41,11 +40,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import com.niki914.uikit.infra.ReportTitleBarCollapsed
-import com.niki914.uikit.infra.component.OptionRow
-import com.niki914.uikit.infra.component.SettingsItemSurface
 import com.niki914.uikit.infra.liquidScreenBottomPadding
 import com.niki914.uikit.infra.liquidScreenTopPadding
 import com.niki914.uikit.infra.scrollbar.LiquidScrollableContainer
@@ -64,7 +63,6 @@ internal fun ConversationHistoryListContent(
     pinnedConversations: List<PinnedConversation>,
     runStates: Map<String, ConversationRunState>,
     activeConversationId: String?,
-    deleteErrorMessage: String?,
     selecting: Boolean,
     selectedIds: Set<String>,
     onConversationClick: (String) -> Unit,
@@ -74,26 +72,10 @@ internal fun ConversationHistoryListContent(
     modifier: Modifier = Modifier,
     onOpenTrash: (() -> Unit)? = null,
 ) {
-    val deleteErrorPrefix = deleteErrorMessage?.let {
-        stringResource(R.string.ui_conversation_history_delete_error, it)
-    }
     val sections = remember(conversations, pinnedConversations) {
         groupByTimeline(conversations, pinnedConversations)
     }
-    val pinnedIds = remember(pinnedConversations) {
-        pinnedConversations.map { it.id }.toSet()
-    }
-    var collapsedBuckets by rememberSaveable { mutableStateOf(emptySet<TimelineBucket>()) }
-    var initialPulseConsumed by rememberSaveable { mutableStateOf(false) }
-    val initialPulsedId = remember {
-        if (!initialPulseConsumed) {
-            initialPulseConsumed = true
-            activeConversationId
-        } else {
-            null
-        }
-    }
-
+    var collapsedBuckets by rememberSaveable { mutableStateOf(emptyList<String>()) }
     val listState = rememberLazyListState()
     val overscrollController = rememberLiquidOverscrollController()
     val scrollbarState = rememberLazyListStateAdapter(listState, overscrollController)
@@ -136,113 +118,73 @@ internal fun ConversationHistoryListContent(
         ) {
             if (!selecting) {
                 item(key = "conversation_search") {
-                    OptionRow(
-                        title = stringResource(R.string.ui_history_search_title),
-                        leadingContent = { Icon(Icons.Default.Search, contentDescription = null) },
-                        onClick = onOpenSearch,
-                    )
-                }
-                if (onOpenTrash != null) {
-                    item(key = "conversation_trash") {
-                        OptionRow(
-                            title = stringResource(R.string.ui_history_trash_title),
-                            leadingContent = { Icon(Icons.Default.Delete, contentDescription = null) },
-                            onClick = onOpenTrash,
-                        )
-                    }
-                }
-            }
-            sections.forEach { section ->
-            val expanded = section.bucket !in collapsedBuckets
-            // 一个 section = 一个 item：header 与它的行同住一个 item，折叠时靠 item
-            // 自身的高度动画把下方 section 平滑拉上来（布局推挤，不是各行各自补间，故不会互相穿透）。
-            item(key = "section_${section.bucket}", contentType = "timeline_section") {
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    TimelineSectionHeader(
-                        title = stringResource(section.bucket.labelRes()),
-                        leadingIcon = if (section.bucket == TimelineBucket.Pinned) {
-                            Icons.Default.PushPin
-                        } else {
-                            null
-                        },
-                        isExpanded = expanded,
-                        onToggle = {
-                            collapsedBuckets = if (section.bucket in collapsedBuckets) {
-                                collapsedBuckets - section.bucket
-                            } else {
-                                collapsedBuckets + section.bucket
-                            }
-                        },
+                    Row(
                         modifier = Modifier.fillMaxWidth(),
-                    )
-                    AnimatedVisibility(
-                        visible = expanded,
-                        enter = expandVertically(),
-                        exit = shrinkVertically(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
-                        Column(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                        Row(
+                            Modifier.weight(1f).clip(G2CardShape(18.dp))
+                                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                                .clickable(role = Role.Button, onClick = onOpenSearch)
+                                .heightIn(min = 48.dp).padding(horizontal = 14.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            section.conversations.forEach { conversation ->
-                                key(conversation.id) {
-                                    ConversationHistoryItem(
-                                        conversation = conversation,
-                                        isPinned = conversation.id in pinnedIds,
-                                        inPinnedSection = section.bucket == TimelineBucket.Pinned,
-                                        initialPulsed = conversation.id == initialPulsedId,
-                                        currentTimeMillis = currentTimeMillis,
-                                        selected = conversation.id in selectedIds,
-                                        runState = runStates[conversation.id]
-                                            ?: ConversationRunState.Idle,
-                                        onClick = {
-                                            if (selecting) {
-                                                onConversationToggleSelection(conversation.id)
-                                            } else {
-                                                onConversationClick(conversation.id)
-                                            }
-                                        },
-                                        onLongClick = {
-                                            if (selecting) {
-                                                onConversationToggleSelection(conversation.id)
-                                            } else {
-                                                onConversationLongClick(conversation)
-                                            }
-                                        },
-                                        modifier = Modifier.fillMaxWidth(),
-                                    )
-                                }
+                            Icon(Icons.Default.Search, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(
+                                stringResource(R.string.ui_history_search_hint),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        if (onOpenTrash != null) {
+                            IconButton(onClick = onOpenTrash) {
+                                Icon(Icons.Default.Delete, stringResource(R.string.ui_history_trash_title))
                             }
                         }
                     }
                 }
             }
-        }
-
-        if (deleteErrorPrefix != null) {
-            item {
-                ConversationHistoryInlineErrorText(error = deleteErrorPrefix)
+            sections.forEach { section ->
+                val bucket = section.bucket.name
+                val expanded = bucket !in collapsedBuckets
+                item(key = "section_$bucket", contentType = "timeline_section") {
+                    TimelineSectionHeader(
+                        title = stringResource(section.bucket.labelRes()) + " · " + section.conversations.size,
+                        leadingIcon = if (section.bucket == TimelineBucket.Pinned) Icons.Default.PushPin else null,
+                        isExpanded = expanded,
+                        onToggle = {
+                            collapsedBuckets = if (expanded) collapsedBuckets + bucket else collapsedBuckets - bucket
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+                // 会话逐行惰性组合，长时间桶不会在滚入视口时一次性生成全部内容。
+                if (expanded) {
+                    items(section.conversations, key = { "chat_${it.rootId}" }, contentType = { "conversation" }) { row ->
+                        ConversationHistoryItem(
+                            conversation = row,
+                            active = activeConversationId != null && activeConversationId in row.versionIds,
+                            selecting = selecting,
+                            currentTimeMillis = currentTimeMillis,
+                            selected = row.rootId in selectedIds,
+                            runState = runStates[row.id] ?: ConversationRunState.Idle,
+                            onClick = {
+                                if (selecting) onConversationToggleSelection(row.rootId) else onConversationClick(row.id)
+                            },
+                            onLongClick = {
+                                if (selecting) onConversationToggleSelection(row.rootId) else onConversationLongClick(row)
+                            },
+                            modifier = Modifier.animateItem(),
+                        )
+                    }
+                }
             }
         }
     }
 }
-}
 
-/**
- * 紧凑型会话行：
- * - 常态无卡片容器底色，文字直接呈现在背景上；
- * - 从主页面进入对话列表时，同一个会话短暂高亮（highlightPulseKey 触发 500ms 脉冲渐变）；
- * - 按下/长按时采用设置页同款 SettingsItemSurface 平滑渐变卡片圆角背景（G2CardShape(20.dp)）；
- * - 移除右侧 chevron，标题单行加宽；
- * - 标题右侧展示派生图标（Regenerate / Fork / Rewind）+ 相对更新时间，图标与时间浑然一体（同色、居右）；
- * - 置顶段里的行：独占容器底色 + 右上角只留时间（隐去图钉与派生前缀图标）；
- *   同一会话在时间桶里仍走普通样式，另用一个图钉标识它是置顶项。
- * - 预览单行截断，填满可用宽度，字体适度调小；
- * - 自动剥除重复的派生前缀。
- */
 /** 时间线 section header（轻量文本行）：labelLarge 淡色标题 + 右 chevron，整行可点 toggle。 */
 @Composable
 private fun TimelineSectionHeader(
@@ -257,16 +199,18 @@ private fun TimelineSectionHeader(
         animationSpec = spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessMedium),
         label = "timelineChevron",
     )
-    val titleColor = MaterialTheme.colorScheme.primary
+    val titleColor = MaterialTheme.colorScheme.onSurfaceVariant
+    val status = stringResource(if (isExpanded) R.string.read_expanded else R.string.read_collapsed)
     Row(
         modifier = modifier
             .clip(G2CardShape(14.dp))
+            .semantics { stateDescription = status }
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
                 onClick = onToggle,
             )
-            .padding(horizontal = 4.dp, vertical = 8.dp),
+            .heightIn(min = 48.dp).padding(horizontal = 6.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (leadingIcon != null) {
@@ -294,19 +238,4 @@ private fun TimelineSectionHeader(
                 .graphicsLayer { rotationZ = chevronRotation },
         )
     }
-}
-
-@Composable
-private fun ConversationHistoryInlineErrorText(
-    error: String,
-) {
-    Text(
-        text = error,
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.error,
-        textAlign = TextAlign.Start,
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 4.dp),
-    )
 }

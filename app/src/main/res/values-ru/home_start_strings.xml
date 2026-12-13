@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="start_title">Чем займёмся сегодня?</string>
+    <string name="start_photos">Выбрать фото</string>
+    <string name="start_files">Прикрепить файлы</string>
+    <string name="start_plan">Составить план</string>
+    <string name="start_plan_prompt">Помоги составить конкретный план для достижения цели:</string>
+    <string name="start_attached">Что вы хотите узнать о вложении?</string>
+    <string name="start_summarize">Выделить главное</string>
+    <string name="start_photo_prompt">Опиши изображения, перечисли ключевые детали и укажи, что трудно разобрать.</string>
+    <string name="start_files_prompt">Кратко изложи содержание вложений, выдели главное и укажи дальнейшие шаги.</string>
+    <string name="start_draft">У вас есть неотправленное сообщение</string>
+    <string name="start_resume">Продолжить редактирование</string>
+    <string name="start_setup">Подключите модель для начала работы</string>
+    <string name="start_choose">Выберите модель для этого чата</string>
+    <string name="start_loading">Загрузка моделей…</string>
+    <string name="start_load_failed">Не удалось загрузить настройки моделей</string>
+    <string name="start_retry">Повторить</string>
+    <string name="start_placeholder">Сообщение</string>
+    <string name="start_picker_missing">Нет приложения для выбора файлов.</string>
+    <string name="start_camera_missing">Не удалось открыть камеру. Выберите фото из галереи.</string>
+    <string name="chat_composer_setup_model">Настроить модель</string>
+    <string name="chat_composer_stopping">Остановка…</string>
+    <string name="chat_composer_working">Обработка…</string>
+    <string name="chat_context_title">Контекст</string>
+    <string name="chat_context_token_count">Токенов: %1$d</string>
+    <string name="ui_drawer_open">Открыть меню</string>
+    <string name="ui_voice_input">Голосовой ввод</string>
+    <string name="ui_voice_local_input">Голосовой ввод на устройстве</string>
+</resources>

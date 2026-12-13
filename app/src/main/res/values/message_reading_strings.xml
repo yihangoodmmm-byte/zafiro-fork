@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="read_copy">复制</string>
+    <string name="read_edit_prompt">修改问题</string>
+    <string name="read_regenerate">重新生成回答</string>
+    <string name="read_options">回答选项</string>
+    <string name="read_fork">从这条回答创建分支</string>
+    <string name="read_branch_hint">编辑或创建分支会保留原对话，并在新对话中继续。</string>
+    <string name="read_usage">本轮用量</string>
+    <string name="read_prev">上一个版本</string>
+    <string name="read_next">下一个版本</string>
+    <string name="read_version">版本 %1$d / %2$d</string>
+    <string name="read_code">代码</string>
+    <string name="read_copy_code">复制代码</string>
+    <string name="read_wrap">自动换行</string>
+    <string name="read_collapsed">已折叠</string>
+    <string name="read_expanded">已展开</string>
+    <string name="read_interrupted">已中断</string>
+    <string name="read_latest">回到最新消息</string>
+    <string name="read_change_failed">操作未完成，请检查当前对话后重试。</string>
+</resources>

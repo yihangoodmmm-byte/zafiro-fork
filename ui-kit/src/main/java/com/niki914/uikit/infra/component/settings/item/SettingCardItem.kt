@@ -11,6 +11,7 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -28,6 +29,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import com.niki914.uikit.base.theme.LocalReduceMotion
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -48,6 +50,7 @@ import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.layoutId
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -140,7 +143,7 @@ fun SettingCardItem(
     val animatedChevronRotation by animateFloatAsState(
         targetValue = if (isExpanded) 90f else 0f,
         animationSpec = tween(
-            durationMillis = SettingsTokens.ArrowAnimationDurationMs,
+            durationMillis = if (LocalReduceMotion.current) 0 else SettingsTokens.ArrowAnimationDurationMs,
             easing = FastOutSlowInEasing,
         ),
         label = "settingCardChevronRotation",
@@ -166,6 +169,9 @@ fun SettingCardItem(
             highlightPulseDurationMillis = highlightPulseDurationMillis,
             onClick = effectiveOnClick,
             onLongClick = onLongClick,
+            checked = (effectiveTrailingSlot as? SettingTrailingSlot.Toggle)?.checked
+                ?.takeIf { trailingAction == null },
+            trailingActionLabel = (effectiveTrailingSlot as? SettingTrailingSlot.ActionText)?.text,
             onTrailingActionClick = trailingAction,
             trailingActionBoundsInWindow = if (trailingAction != null) trailingActionBounds else null,
         ) {
@@ -177,7 +183,7 @@ fun SettingCardItem(
                 animatedChevronRotation = animatedChevronRotation,
                 enabled = enabled,
                 onCardClick = effectiveOnClick,
-                onTrailingBoundsChanged = { trailingActionBounds = it },
+                onTrailingBoundsChanged = if (trailingAction != null) { bounds -> trailingActionBounds = bounds } else null,
             )
         }
 
@@ -225,12 +231,13 @@ internal fun SettingHeaderRowLayout(
 ) {
     val gutterPx = with(LocalDensity.current) { SettingsTokens.SlotGutter.roundToPx() }
     val density = LocalDensity.current
+    val direction = LocalLayoutDirection.current
 
     var rowBounds by remember { mutableStateOf<Rect?>(null) }
     var previewBounds by remember { mutableStateOf<Rect?>(null) }
     var actionBounds by remember { mutableStateOf<Rect?>(null) }
 
-    LaunchedEffect(rowBounds, previewBounds, actionBounds, trailingSlot) {
+    LaunchedEffect(rowBounds, previewBounds, actionBounds, trailingSlot, direction) {
         if (onTrailingBoundsChanged == null) return@LaunchedEffect
 
         val hasTrailingAction = when (trailingSlot) {
@@ -255,15 +262,21 @@ internal fun SettingHeaderRowLayout(
         val row = rowBounds ?: return@LaunchedEffect
 
         val left = minOf(p?.left ?: Float.MAX_VALUE, a?.left ?: Float.MAX_VALUE)
-        val right = maxOf(p?.right ?: Float.MIN_VALUE, a?.right ?: Float.MIN_VALUE)
+        val right = maxOf(p?.right ?: -Float.MAX_VALUE, a?.right ?: -Float.MAX_VALUE)
 
         val minTargetWidthPx = with(density) { 64.dp.toPx() }
-        val rightPaddingPx = with(density) { SettingsTokens.ContentPadding.calculateRightPadding(LayoutDirection.Ltr).toPx() }
+        val endPaddingPx = with(density) { SettingsTokens.ContentPadding.calculateEndPadding(direction).toPx() }
         val topPaddingPx = with(density) { SettingsTokens.ContentPadding.calculateTopPadding().toPx() }
         val bottomPaddingPx = with(density) { SettingsTokens.ContentPadding.calculateBottomPadding().toPx() }
 
-        val finalRight = maxOf(right + rightPaddingPx, row.right + rightPaddingPx)
-        val finalLeft = minOf(left - with(density) { 8.dp.toPx() }, finalRight - minTargetWidthPx)
+        val hitSlopPx = with(density) { 8.dp.toPx() }
+        val (finalLeft, finalRight) = if (direction == LayoutDirection.Ltr) {
+            val end = maxOf(right, row.right) + endPaddingPx
+            minOf(left - hitSlopPx, end - minTargetWidthPx) to end
+        } else {
+            val end = minOf(left, row.left) - endPaddingPx
+            end to maxOf(right + hitSlopPx, end + minTargetWidthPx)
+        }
         val finalTop = row.top - topPaddingPx
         val finalBottom = row.bottom + bottomPaddingPx
 
@@ -292,9 +305,9 @@ internal fun SettingHeaderRowLayout(
             Box(
                 modifier = Modifier
                     .layoutId(SettingHeaderSlotId.Preview)
-                    .onGloballyPositioned { coords ->
+                    .then(if (onTrailingBoundsChanged != null) Modifier.onGloballyPositioned { coords ->
                         previewBounds = coords.boundsInWindow()
-                    }
+                    } else Modifier)
             ) {
                 SettingTrailingPreviewContent(
                     trailingSlot = trailingSlot,
@@ -307,9 +320,9 @@ internal fun SettingHeaderRowLayout(
             Box(
                 modifier = Modifier
                     .layoutId(SettingHeaderSlotId.Action)
-                    .onGloballyPositioned { coords ->
+                    .then(if (onTrailingBoundsChanged != null) Modifier.onGloballyPositioned { coords ->
                         actionBounds = coords.boundsInWindow()
-                    }
+                    } else Modifier)
             ) {
                 SettingTrailingActionContent(
                     trailingSlot = trailingSlot,
@@ -322,9 +335,9 @@ internal fun SettingHeaderRowLayout(
         },
         modifier = modifier
             .fillMaxWidth()
-            .onGloballyPositioned { coords ->
+            .then(if (onTrailingBoundsChanged != null) Modifier.onGloballyPositioned { coords ->
                 rowBounds = coords.boundsInWindow()
-            },
+            } else Modifier),
     ) { measurables, constraints ->
         val effectiveWidth = constraints.maxWidth
 
@@ -531,7 +544,7 @@ private fun SettingCenterContent(
                     lineHeight = SettingsTokens.SummaryLineHeight,
                 ),
                 color = finalSummaryColor,
-                maxLines = SettingsTokens.MaxSummaryLines,
+                maxLines = if (LocalDensity.current.fontScale > 1.3f) Int.MAX_VALUE else SettingsTokens.MaxSummaryLines,
                 overflow = TextOverflow.Ellipsis,
             )
         }
@@ -622,6 +635,7 @@ private fun SettingTrailingActionContent(
             LiquidToggle(
                 checked = trailingSlot.checked,
                 enabled = enabled && trailingSlot.enabled,
+                exposeSemantics = onCardClick != null && trailingSlot.onCheckedChange != null,
                 onCheckedChange = trailingSlot.onCheckedChange ?: { onCardClick?.invoke(); Unit },
             )
         }

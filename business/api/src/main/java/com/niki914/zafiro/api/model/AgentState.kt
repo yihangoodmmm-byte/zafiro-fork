@@ -21,6 +21,7 @@ sealed interface AgentState {
     data class Idle(
         val lastOutcome: TurnOutcome? = null,
         val lastText: String? = null,
+        val restored: Boolean = false,
     ) : AgentState
 
     /** 正在输出正文。`text == null` = 回合已发起、模型尚未开口。 */
@@ -37,7 +38,7 @@ sealed interface AgentState {
     ) : AgentState
 
     /** 等待工具执行确认。UI 从 [request] 自行派生展示文案。 */
-    data class WaitingApproval(val request: ApprovalRequest) : AgentState
+    data class WaitingApproval(val request: ApprovalRequest, val canStop: Boolean = false) : AgentState
 
     /** 正在停止中：底层资源正在清理与取消，尚未完全进入 [Idle]。不带文本。 */
     data object Stopping : AgentState
@@ -47,6 +48,7 @@ sealed interface AgentState {
 enum class TurnOutcome {
     Completed,
     Failed,
+    Unknown,
 
     /** 用户打断，或回合尾没有终态事件。 */
     Interrupted,

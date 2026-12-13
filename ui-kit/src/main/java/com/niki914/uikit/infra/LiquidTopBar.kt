@@ -2,11 +2,6 @@ package com.niki914.uikit.infra
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.ContentTransform
-import androidx.compose.animation.EnterTransition
-import androidx.compose.animation.ExitTransition
-import androidx.compose.animation.SizeTransform
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -14,9 +9,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -24,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.LocalTextStyle
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -34,7 +27,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.TextStyle
@@ -46,8 +38,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kyant.backdrop.Backdrop
 import com.kyant.backdrop.backdrops.LayerBackdrop
-import com.niki914.uikit.base.LocalAppDarkTheme
 import com.niki914.uikit.base.theme.LocalAppearancePrefs
+import com.niki914.uikit.base.theme.LocalReduceMotion
 
 /**
  * 顶栏前景组件：基于插槽解耦与三大正交因子（滚动、遮挡、覆盖）驱动。
@@ -81,9 +73,8 @@ fun LiquidTopBar(
     rightButton: (@Composable () -> Unit)? = null,
     overlayContent: (@Composable () -> Unit)? = null,
 ) {
-    val isDarkTheme = LocalAppDarkTheme.current
-    val buttonDuration = 280
-    val titleDuration = 320
+    val reduced = LocalReduceMotion.current
+    val buttonDuration = if (reduced) 0 else 280
 
     // 标题排版两档：常规档保持 20sp/SemiBold（与改动前逐像素一致）；
     // 大字报档放大到 28sp/Bold 并收紧字距，槽高不变（按钮仍是 72dp 命中区）。
@@ -94,21 +85,21 @@ fun LiquidTopBar(
             fontWeight = FontWeight.Bold,
             letterSpacing = (-0.4).sp,
             textAlign = TextAlign.Center,
-            color = if (isDarkTheme) Color.White else Color.Black,
+            color = MaterialTheme.colorScheme.onBackground,
         )
     } else {
         TextStyle(
             fontSize = 20.sp,
             fontWeight = FontWeight.SemiBold,
             textAlign = TextAlign.Center,
-            color = if (isDarkTheme) Color.White else Color.Black,
+            color = MaterialTheme.colorScheme.onBackground,
         )
     }
 
     // 遮挡因子动画：当外部浮层（如右上角 Popover）展开时淡出，收起时淡入
     val occludedAlpha by animateFloatAsState(
         targetValue = if (isOccluded) 0f else 1f,
-        animationSpec = tween(durationMillis = 200, easing = LinearOutSlowInEasing),
+        animationSpec = tween(durationMillis = if (reduced) 0 else 200, easing = LinearOutSlowInEasing),
         label = "topBarOccludedAlpha",
     )
 
@@ -145,37 +136,7 @@ fun LiquidTopBar(
                 .fillMaxHeight()
                 .padding(horizontal = titleHorizontalPadding),
             contentKey = { it.key ?: it },
-            transitionSpec = {
-                val titleEasing = FastOutSlowInEasing
-                val enterForward = slideInHorizontally(
-                    animationSpec = tween(titleDuration, easing = titleEasing),
-                    initialOffsetX = { fullWidth -> fullWidth },
-                ) + fadeIn(tween(titleDuration, easing = titleEasing))
-                val exitForward = slideOutHorizontally(
-                    animationSpec = tween(titleDuration, easing = titleEasing),
-                    targetOffsetX = { fullWidth -> -fullWidth },
-                ) + fadeOut(tween(titleDuration, easing = titleEasing))
-                val enterBack = slideInHorizontally(
-                    animationSpec = tween(titleDuration, easing = titleEasing),
-                    initialOffsetX = { fullWidth -> -fullWidth },
-                ) + fadeIn(tween(titleDuration, easing = titleEasing))
-                val exitBack = slideOutHorizontally(
-                    animationSpec = tween(titleDuration, easing = titleEasing),
-                    targetOffsetX = { fullWidth -> fullWidth },
-                ) + fadeOut(tween(titleDuration, easing = titleEasing))
-
-                when (titleDirection) {
-                    TitleDirection.Forward -> enterForward togetherWith exitForward
-                    TitleDirection.Back -> enterBack togetherWith exitBack
-                    TitleDirection.None -> {
-                        ContentTransform(
-                            targetContentEnter = EnterTransition.None,
-                            initialContentExit = ExitTransition.None,
-                            sizeTransform = SizeTransform(clip = false),
-                        )
-                    }
-                }.using(SizeTransform(clip = false))
-            },
+            transitionSpec = { liquidNavigationTransition(titleDirection, reduced) },
             label = "title",
         ) { targetTitle ->
             Box(

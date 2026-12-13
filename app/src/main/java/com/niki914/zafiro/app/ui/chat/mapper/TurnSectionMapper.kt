@@ -4,6 +4,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.Refresh
 import com.niki914.zafiro.app.R
+import com.niki914.zafiro.app.ui.chat.model.toolAnomaly
 import com.niki914.zafiro.app.ui.chat.model.ActionBodyUi
 import com.niki914.zafiro.app.ui.chat.model.ActionContainerTone
 import com.niki914.zafiro.app.ui.chat.model.ActionUiModel
@@ -55,7 +56,7 @@ internal fun HomeChatTurn.toTurnUiModel(
     fun flushTools() {
         if (currentTools.isEmpty()) return
         val runKey = "${id}_tools_$toolRunIndex"
-        val isRunExpanded = userToggledKeys[runKey] ?: currentTools.any { it.isExpanded || it.isFailed || it.isInterrupted }
+        val isRunExpanded = userToggledKeys[runKey] ?: currentTools.any { it.toolAnomaly != null }
         sections.add(
             TurnSection.ToolRun(
                 key = runKey,
@@ -71,7 +72,10 @@ internal fun HomeChatTurn.toTurnUiModel(
     for ((blockIndex, block) in blocks.withIndex()) {
         when (block) {
             is HomeChatBlock.Tool -> {
-                if (block.status.workflowReport != null) continue
+                if (block.status.workflowReport != null) {
+                    flushTools()
+                    continue
+                }
                 val actionKey = "${id}_tool_${block.status.callId ?: blockIndex}"
                 val isRunning = block.status.state == HomeToolState.Running
                 val bodyUi = block.status.toActionBodyUi(alwaysShowDetailed = alwaysShowDetailed)
@@ -92,6 +96,7 @@ internal fun HomeChatTurn.toTurnUiModel(
                         isRunning = isRunning,
                         isFailed = block.status.state == HomeToolState.Failed,
                         isInterrupted = block.status.isInterrupted,
+                        statusLabelRes = block.status.statusLabelRes,
                         isExpanded = isExpanded,
                         isUserToggled = isUserToggled,
                         isThinking = false,
@@ -151,6 +156,7 @@ internal fun HomeChatTurn.toTurnUiModel(
                             isExpanded = isExpanded,
                             isUserToggled = isUserToggled,
                             isThinking = true,
+                            thinkingLength = block.text.takeIf { it.isNotBlank() }?.let { it.codePointCount(0, it.length) } ?: 0,
                             body = ActionBodyUi.Custom.Thinking(
                                 text = block.text,
                                 isComplete = block.isComplete,

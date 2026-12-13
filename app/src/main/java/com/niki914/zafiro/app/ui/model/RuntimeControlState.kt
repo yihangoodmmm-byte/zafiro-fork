@@ -5,6 +5,9 @@ import com.niki914.zafiro.service.findService
 import com.niki914.logging.Logger
 import com.niki914.uikit.base.ComposeMVIViewModel
 import com.niki914.zafiro.api.util.runCatchingCancellable
+import com.niki914.zafiro.repo.DEFAULT_COMPACTION_THRESHOLD_TOKENS
+import com.niki914.zafiro.repo.DEFAULT_LLM_IDLE_TIMEOUT_SECONDS
+import com.niki914.zafiro.repo.DEFAULT_LLM_RETRY_MAX_ATTEMPTS
 import com.niki914.zafiro.repo.XRepo
 import com.niki914.zafiro.settings.model.RepetitionSensitivity
 
@@ -16,12 +19,12 @@ sealed interface RuntimeControlDialog {
 }
 
 data class RuntimeControlUiState(
-    val idleTimeoutSeconds: Long = 60L,
-    val retryMaxAttempts: Int = 3,
+    val idleTimeoutSeconds: Long = DEFAULT_LLM_IDLE_TIMEOUT_SECONDS,
+    val retryMaxAttempts: Int = DEFAULT_LLM_RETRY_MAX_ATTEMPTS,
     val keepScreenOn: Boolean = true,
     val repetitionSensitivity: RepetitionSensitivity = RepetitionSensitivity.DEFAULT,
-    val compactionThresholdTokens: Int = 80_000,
-    val compactionThresholdInput: String = "80000",
+    val compactionThresholdTokens: Int = DEFAULT_COMPACTION_THRESHOLD_TOKENS,
+    val compactionThresholdInput: String = DEFAULT_COMPACTION_THRESHOLD_TOKENS.toString(),
     val activeDialog: RuntimeControlDialog? = null,
     val isLoading: Boolean = false,
 )

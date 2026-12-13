@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="chat_draft_cleared">已清空輸入</string>
+    <string name="chat_draft_restore">復原</string>
+    <string name="read_new_reply_below">有新內容</string>
+    <string name="workspace_checking_short">核驗權限中…</string>
+</resources>

@@ -62,6 +62,8 @@ internal fun LiquidTextFieldContainer(
     expandedActionsRow: (@Composable RowScope.() -> Unit)? = null,
     backdrop: Backdrop? = null,
     leadingContent: (@Composable RowScope.() -> Unit)? = null,
+    editingValue: TextFieldValue? = null,
+    onEditingChange: ((TextFieldValue) -> Unit)? = null,
     trailingContent: (@Composable RowScope.() -> Unit)? = null,
 ) {
     var textFieldValue by remember {
@@ -106,11 +108,13 @@ internal fun LiquidTextFieldContainer(
     }
 
     BasicTextField(
-        value = textFieldValue,
+        value = editingValue ?: textFieldValue,
         onValueChange = { nextValue ->
-            textFieldValue = nextValue
-            if (nextValue.text != value) {
-                onValueChange(nextValue.text)
+            if (onEditingChange != null) {
+                onEditingChange(nextValue)
+            } else {
+                textFieldValue = nextValue
+                if (nextValue.text != value) onValueChange(nextValue.text)
             }
         },
         modifier = modifier
@@ -165,7 +169,7 @@ internal fun LiquidTextFieldContainer(
                             .widthIn(min = 0.dp),
                         contentAlignment = Alignment.CenterStart,
                     ) {
-                        if (textFieldValue.text.isEmpty() && placeholder != null) {
+                        if ((editingValue ?: textFieldValue).text.isEmpty() && placeholder != null) {
                             Text(
                                 text = placeholder,
                                 style = MaterialTheme.typography.bodyLarge,

@@ -348,7 +348,7 @@ class ConversationHistoryViewModelTest {
 
         deps.activeStatesFlow.value = mapOf(
             "a" to AgentState.Generating("thinking..."),
-            "b" to AgentState.WaitingApproval(ApprovalRequest.ScreenControlConsent),
+            "b" to AgentState.WaitingApproval(ApprovalRequest.ScreenControlConsent()),
         )
         advanceUntilIdle()
         assertEquals(ConversationRunState.Running, viewModel.uiStateFlow.value.runStates["a"])

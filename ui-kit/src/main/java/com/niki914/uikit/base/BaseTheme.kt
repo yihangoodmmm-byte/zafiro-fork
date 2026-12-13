@@ -11,14 +11,22 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.core.view.WindowCompat
 import com.niki914.uikit.base.theme.AppearancePrefs
 import com.niki914.uikit.base.theme.DarkColorScheme
 import com.niki914.uikit.base.theme.LightColorScheme
 import com.niki914.uikit.base.theme.LocalAppearancePrefs
+import com.niki914.uikit.base.theme.LocalReduceMotion
+import com.niki914.uikit.base.theme.LocalSystemReducedMotion
+import com.niki914.uikit.base.theme.rememberSystemReducedMotion
 import com.niki914.uikit.base.theme.buildTypography
 
 fun resolveThemeColorScheme(darkTheme: Boolean): ColorScheme =
@@ -33,9 +41,22 @@ fun BaseTheme(
     paintWindowBackground: Boolean = true,
     /** 外观偏好：玻璃质感与排版密度；配色不受它影响。 */
     appearance: AppearancePrefs = AppearancePrefs(),
+    reduceMotion: Boolean = false,
+    interfaceHaptics: Boolean = true,
+    systemReducedMotion: Boolean = rememberSystemReducedMotion(),
     content: @Composable () -> Unit, // 实际要应用主题的 Composable 内容
 ) {
     val colorScheme = resolveThemeColorScheme(darkTheme)
+    val typography = remember(appearance.posterTypography) { buildTypography(appearance.posterTypography) }
+    val platformHaptics = rememberUpdatedState(LocalHapticFeedback.current)
+    val hapticsEnabled = rememberUpdatedState(interfaceHaptics)
+    val haptics = remember {
+        object : HapticFeedback {
+            override fun performHapticFeedback(hapticFeedbackType: HapticFeedbackType) {
+                if (hapticsEnabled.value) platformHaptics.value.performHapticFeedback(hapticFeedbackType)
+            }
+        }
+    }
 
     // 系统栏样式跟随应用主题（唯一来源，运行时切主题即时生效）。
     // enableEdgeToEdge 默认按【系统】昼夜决定纱罩与导航栏图标颜色；应用内主题与系统
@@ -69,11 +90,14 @@ fun BaseTheme(
     CompositionLocalProvider(
         LocalAppDarkTheme provides darkTheme,
         LocalAppearancePrefs provides appearance,
+        LocalReduceMotion provides (reduceMotion || systemReducedMotion),
+        LocalSystemReducedMotion provides systemReducedMotion,
+        LocalHapticFeedback provides haptics,
     ) {
         // 应用 MaterialTheme
         MaterialTheme(
             colorScheme = colorScheme, // 使用选择的颜色方案
-            typography = buildTypography(appearance.posterTypography),
+            typography = typography,
             content = content // 渲染传入的内容
         )
     }

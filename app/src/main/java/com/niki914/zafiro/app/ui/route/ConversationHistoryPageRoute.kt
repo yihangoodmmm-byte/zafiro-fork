@@ -16,6 +16,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.niki914.uikit.infra.ConfirmationLiquidDialog
@@ -58,7 +59,13 @@ internal fun ConversationHistoryPageRoute(
     val latestOnBack by rememberUpdatedState(onBack)
     val latestOnConversationSelected by rememberUpdatedState(onConversationSelected)
     val latestOnCurrentConversationDeleted by rememberUpdatedState(onCurrentConversationDeleted)
-    val deleteLabel = stringResource(R.string.ui_conversation_action_delete)
+    val backLabel = stringResource(R.string.library_back)
+    val closeLabel = stringResource(R.string.library_done)
+    val selectLabel = stringResource(R.string.library_select)
+    val selectAllLabel = stringResource(
+        if (uiState.selectedIds.size == uiState.conversations.size) R.string.library_none else R.string.library_all,
+    )
+    val deleteLabel = stringResource(R.string.library_move)
     val pinLabel = stringResource(R.string.ui_conversation_action_pin)
     val unpinLabel = stringResource(R.string.ui_conversation_action_unpin)
     val selectionCountTitle = stringResource(
@@ -75,6 +82,9 @@ internal fun ConversationHistoryPageRoute(
     LaunchedEffect(viewModel) {
         viewModel.uiEffect.collect { effect ->
             when (effect) {
+                is ConversationHistoryEffect.ShowMessage ->
+                    Toast.makeText(latestContext, effect.resourceId, Toast.LENGTH_SHORT).show()
+
                 is ConversationHistoryEffect.ShowExportMessage ->
                     Toast.makeText(latestContext, effect.resourceId, Toast.LENGTH_LONG).show()
 
@@ -119,7 +129,8 @@ internal fun ConversationHistoryPageRoute(
 
     // 选择态只在列表有内容时进入才有意义；加载 / 出错时不给入口。
     val canEnterSelection =
-        uiState.conversations.isNotEmpty() && !uiState.isLoading && uiState.errorMessage == null
+        uiState.conversations.isNotEmpty() && !uiState.isLoading &&
+            uiState.errorMessage == null && !uiState.movingToTrash
     val pageChromeContribution = remember(
         uiState.selecting,
         uiState.searching,
@@ -127,8 +138,11 @@ internal fun ConversationHistoryPageRoute(
         trashLabel,
         closeTrashLabel,
         canEnterSelection,
+        uiState.movingToTrash,
+        uiState.selectedIds.isNotEmpty(),
         searchLabel,
         closeSearchLabel,
+        backLabel, closeLabel, selectLabel, selectAllLabel,
         selectionCountTitle,
         deleteLabel,
         pinLabel,
@@ -166,37 +180,32 @@ internal fun ConversationHistoryPageRoute(
                 leftAction = TopBarActionSpec(
                     icon = Icons.Default.Close,
                     onClick = { viewModel.sendIntent(ConversationHistoryIntent.ExitSelection) },
-                    contentDescription = "Close Button",
+                    contentDescription = closeLabel,
                 ),
-                menuItems = listOf(
-                    PageChromeMenuItem(
-                        key = "delete",
-                        title = deleteLabel,
-                        onClick = { viewModel.sendIntent(ConversationHistoryIntent.RequestBatchDelete) },
-                    ),
-                    PageChromeMenuItem(
-                        key = "pin",
-                        title = pinLabel,
-                        onClick = {
-                            viewModel.sendIntent(
-                                ConversationHistoryIntent.BatchSetPinned(
-                                    true
-                                )
-                            )
-                        },
-                    ),
-                    PageChromeMenuItem(
-                        key = "unpin",
-                        title = unpinLabel,
-                        onClick = {
-                            viewModel.sendIntent(
-                                ConversationHistoryIntent.BatchSetPinned(
-                                    false
-                                )
-                            )
-                        },
-                    ),
-                ),
+                menuItems = buildList {
+                    add(PageChromeMenuItem(
+                        key = "select_all",
+                        title = selectAllLabel,
+                        onClick = { viewModel.sendIntent(ConversationHistoryIntent.ToggleAll) },
+                    ))
+                    if (uiState.selectedIds.isNotEmpty() && !uiState.movingToTrash) {
+                        add(PageChromeMenuItem(
+                            key = "pin",
+                            title = pinLabel,
+                            onClick = { viewModel.sendIntent(ConversationHistoryIntent.BatchSetPinned(true)) },
+                        ))
+                        add(PageChromeMenuItem(
+                            key = "unpin",
+                            title = unpinLabel,
+                            onClick = { viewModel.sendIntent(ConversationHistoryIntent.BatchSetPinned(false)) },
+                        ))
+                        add(PageChromeMenuItem(
+                            key = "delete",
+                            title = deleteLabel,
+                            onClick = { viewModel.sendIntent(ConversationHistoryIntent.RequestBatchDelete) },
+                        ))
+                    }
+                },
                 backHandler = PageBackHandler(
                     shouldConsumeBack = { true },
                     onConsumeBack = { viewModel.sendIntent(ConversationHistoryIntent.ExitSelection) },
@@ -208,7 +217,7 @@ internal fun ConversationHistoryPageRoute(
                     TopBarActionSpec(
                         icon = Icons.Default.Checklist,
                         onClick = { viewModel.sendIntent(ConversationHistoryIntent.EnterSelection) },
-                        contentDescription = "Select Button",
+                        contentDescription = selectLabel,
                     )
                 } else {
                     null
@@ -216,7 +225,7 @@ internal fun ConversationHistoryPageRoute(
                 rightAction = TopBarActionSpec(
                     icon = Icons.AutoMirrored.Filled.ArrowForward,
                     onClick = { latestOnBack() },
-                    contentDescription = "Back Button",
+                    contentDescription = backLabel,
                 ),
                 backHandler = PageBackHandler(
                     shouldConsumeBack = { true },
@@ -231,6 +240,7 @@ internal fun ConversationHistoryPageRoute(
         viewModel.sendIntent(ConversationHistoryIntent.ClearUnread(id))
         latestOnConversationSelected(id)
     }
+    val historyState = rememberSaveableStateHolder()
     if (uiState.trashOpen) {
         ConversationTrashContent(
             state = uiState,
@@ -252,34 +262,14 @@ internal fun ConversationHistoryPageRoute(
         return
     }
 
-    ConversationHistoryPageContent(
-        uiState = uiState,
-        onOpenTrash = { viewModel.sendIntent(ConversationHistoryIntent.OpenTrash) },
-        onConversationClick = openConversation,
-        onOpenSearch = { viewModel.sendIntent(ConversationHistoryIntent.OpenSearch) },
-        onExport = { viewModel.sendIntent(ConversationHistoryIntent.RequestExport(it)) },
-        onConversationDelete = { id ->
-            viewModel.sendIntent(ConversationHistoryIntent.Delete(id))
-        },
-        onConversationRename = { id, newTitle ->
-            viewModel.sendIntent(ConversationHistoryIntent.Rename(id, newTitle))
-        },
-        onConversationFork = { id ->
-            viewModel.sendIntent(ConversationHistoryIntent.Fork(id))
-        },
-        onConversationPin = { id, pinned ->
-            viewModel.sendIntent(ConversationHistoryIntent.SetPinned(id, pinned))
-        },
-        onConversationToggleSelection = { id ->
-            viewModel.sendIntent(ConversationHistoryIntent.ToggleSelection(id))
-        },
-        onConfirmBatchDelete = {
-            viewModel.sendIntent(ConversationHistoryIntent.ConfirmBatchDelete)
-        },
-        onDismissBatchDelete = {
-            viewModel.sendIntent(ConversationHistoryIntent.DismissBatchDeleteConfirmation)
-        },
-    )
+    // 搜索与回收站是同一导航条目内的子视图；返回时保留列表位置与折叠分组。
+    historyState.SaveableStateProvider("history_list") {
+        ConversationHistoryPageContent(
+            uiState = uiState,
+            onConversationClick = openConversation,
+            onIntent = viewModel::sendIntent,
+        )
+    }
     val dismissExport = { viewModel.sendIntent(ConversationHistoryIntent.DismissExport) }
     ConfirmationLiquidDialog(
         visible = uiState.exportConfirmationId != null,

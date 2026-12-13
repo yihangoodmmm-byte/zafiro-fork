@@ -1,0 +1,10 @@
+<resources>
+    <string name="setup_search">Search providers or endpoints</string>
+    <string name="setup_no_provider">No matching providers</string>
+    <string name="setup_retry">Retry</string>
+    <string name="setup_manual">Enter model ID manually</string>
+    <string name="setup_edit_key">Edit API key</string>
+    <string name="setup_check">Check connection and find models</string>
+    <string name="setup_first_message">Configuration saved. Go to Home and send a message to check whether the model can reply.</string>
+    <string name="setup_invalid_endpoint">Enter a valid HTTP or HTTPS URL.</string>
+</resources>

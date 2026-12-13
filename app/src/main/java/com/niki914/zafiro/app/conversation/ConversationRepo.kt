@@ -13,7 +13,9 @@ import com.niki914.zafiro.api.util.runCatchingCancellable
 import com.niki914.zafiro.app.R
 import com.niki914.zafiro.app.conversation.ConversationRepo.getConversation
 import com.niki914.zafiro.chat.agentic.TeamTaskStore
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -83,9 +85,15 @@ object ConversationRepo {
     }
 
     fun observeConversations(): Flow<List<ConversationSummary>> {
-        return dao().observeLatestBranches().map { rows ->
-            rows.map { it.toSummary() }
-        }
+        // 与 latestBranch 的排序一致；只读会话元数据，不为每行另查分支或聊天正文。
+        return dao().observeConversations().map { rows ->
+            rows.groupBy { it.rootId.ifBlank { it.id } }.values.map { versions ->
+                val latest = versions.first().toSummary()
+                if (versions.size == 1) latest else latest.copy(
+                    versionIds = versions.mapTo(mutableSetOf()) { it.id },
+                )
+            }
+        }.flowOn(Dispatchers.Default)
     }
 
     /**
@@ -125,6 +133,7 @@ object ConversationRepo {
             draftText = "", // 死字段：不读取旧库会话草稿，改由 XRepo 全局接管
             snapshot = snapshot,
             configId = conversation.configId,
+            lastRunOutcome = conversation.lastRunOutcome,
         ).also {
             Logger.i(
                 LOG_TAG,
@@ -255,6 +264,7 @@ object ConversationRepo {
                 draftText = "",
                 leafId = truncated.lastOrNull()?.id,
                 configId = source.configId,
+                lastRunOutcome = source.lastRunOutcome.takeIf { keepEntryCount == projected.size },
                 rootId = rootId,
                 parentId = parentId,
                 forkTurn = forkTurn,
@@ -459,7 +469,7 @@ object ConversationRepo {
 
     // ── 内部 ────────────────────────────────────────────────────────────────
 
-    private fun dao(): ConversationDao {
+    internal fun dao(): ConversationDao {
         return requireNotNull(database) {
             "ConversationRepo.init(context) must be called before use."
         }.conversationDao()

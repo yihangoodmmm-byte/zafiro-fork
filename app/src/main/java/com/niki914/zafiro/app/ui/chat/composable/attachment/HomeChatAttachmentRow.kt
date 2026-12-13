@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.niki914.uikit.infra.shape.G2CardShape
+import com.niki914.zafiro.app.R
 import com.niki914.zafiro.app.ui.model.home.HomeChatFile
 import com.niki914.zafiro.app.ui.model.home.HomeChatImage
 import com.niki914.zafiro.app.ui.model.home.formatFileNameMiddleTruncated
@@ -135,7 +136,7 @@ internal fun HomeChatImageCard(
         if (onRemove != null) {
             CardRemoveOverlay(
                 size = size,
-                contentDescription = "Remove Image Icon",
+                contentDescription = stringResource(R.string.message_attach_remove),
                 onRemove = onRemove,
             )
         }
@@ -231,7 +232,7 @@ internal fun HomeChatFileCard(
         if (onRemove != null) {
             CardRemoveOverlay(
                 size = size,
-                contentDescription = "Remove File Icon",
+                contentDescription = stringResource(R.string.message_attach_remove),
                 onRemove = onRemove,
             )
         }

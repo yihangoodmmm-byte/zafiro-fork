@@ -6,6 +6,9 @@ import com.niki914.zafiro.api.model.DraftImage
 import com.niki914.zafiro.api.model.FileRef
 import com.niki914.zafiro.api.model.ToolInvocation
 import com.niki914.zafiro.api.model.TOOL_INTERRUPTED_REASON
+import com.niki914.zafiro.api.model.TOOL_RESULT_UNKNOWN_REASON
+import com.niki914.zafiro.app.R
+import com.niki914.zafiro.chat.agentic.stream.ParsedToolResult
 import com.niki914.zafiro.api.model.ToolOutcome
 import com.niki914.zafiro.api.model.TurnBlock
 import com.niki914.zafiro.api.model.TurnFailureCode
@@ -93,6 +96,12 @@ private fun ToolInvocation.toStatus(outcome: ToolOutcome?): HomeToolStatus {
         } else StepCheck.fromResult(name, resultText),
         failedReason = failedReason,
         isInterrupted = failedReason == TOOL_INTERRUPTED_REASON,
+        statusLabelRes = when {
+            failedReason == TOOL_RESULT_UNKNOWN_REASON -> R.string.batch06_unknown
+            outcome is ToolOutcome.Failed && ParsedToolResult.decode(resultText, name).code == "CONFIRM_DENIED" ->
+                R.string.batch06_denied
+            else -> null
+        },
         displayNameRes = ToolPresentation.displayNameResOf(name),
         inputText = ToolPresentation.inputOf(name, argumentsJson),
         images = (outcome as? ToolOutcome.Succeeded)?.images.orEmpty().map { it.toHomeImage() },

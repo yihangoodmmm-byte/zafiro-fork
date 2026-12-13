@@ -1,0 +1,12 @@
+<resources>
+    <string name="slash_heading">常用提示</string>
+    <string name="slash_plan_title">先給我方案</string>
+    <string name="slash_plan_body">先調查現有實作，說明問題、建議變更、影響範圍和驗收方式。只回覆方案，不修改檔案，等我確認。</string>
+    <string name="slash_review_title">審查現有變更</string>
+    <string name="slash_review_body">只審查目前變更，依影響列出問題與檔案位置，區分事實和待確認事項。不要修改檔案。</string>
+    <string name="slash_fix_title">定位錯誤</string>
+    <string name="slash_fix_body">根據下列錯誤找出最可能的原因，提出最小修正與驗證步驟，先不要修改檔案。</string>
+    <string name="slash_explain_title">解釋實作</string>
+    <string name="slash_explain_body">從實際入口梳理呼叫鏈，用例子解釋關鍵狀態變化和易錯點。</string>
+    <string name="slash_item">%1$s · %2$s</string>
+</resources>

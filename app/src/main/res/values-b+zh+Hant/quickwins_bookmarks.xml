@@ -1,0 +1,5 @@
+<resources>
+    <string name="quickwin_bookmark_add">記住此訊息</string>
+    <string name="quickwin_bookmark_remove">取消書籤</string>
+    <string name="quickwin_bookmarks">書籤</string>
+</resources>

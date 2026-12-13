@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="read_copy">Копировать</string>
+    <string name="read_edit_prompt">Изменить вопрос</string>
+    <string name="read_regenerate">Создать ответ заново</string>
+    <string name="read_options">Действия с ответом</string>
+    <string name="read_fork">Создать ветку с этого ответа</string>
+    <string name="read_branch_hint">При изменении или создании ветки исходный чат сохранится. Вы продолжите в новом чате.</string>
+    <string name="read_usage">Расход за этот ход</string>
+    <string name="read_prev">Предыдущая версия</string>
+    <string name="read_next">Следующая версия</string>
+    <string name="read_version">Версия %1$d из %2$d</string>
+    <string name="read_code">Код</string>
+    <string name="read_copy_code">Копировать код</string>
+    <string name="read_wrap">Перенос строк</string>
+    <string name="read_collapsed">Свёрнуто</string>
+    <string name="read_expanded">Развёрнуто</string>
+    <string name="read_interrupted">Прервано</string>
+    <string name="read_latest">К последнему сообщению</string>
+    <string name="read_change_failed">Действие не выполнено. Проверьте текущий чат и повторите попытку.</string>
+    <string name="chat_response_token_usage">Ответ %1$d · Ввод %2$s · Вывод %3$d · %4$s токенов/с</string>
+    <string name="chat_response_token_estimated">Оценка · %1$s</string>
+    <string name="ui_voice_read">Прочитать ответ</string>
+    <string name="ui_voice_read_stop">Остановить чтение</string>
+    <string name="chat_restore_failed_input">Вернуть в поле ввода</string>
+    <string name="chat_restore_draft_occupied">В поле ввода есть черновик. Он не перезаписан.</string>
+</resources>

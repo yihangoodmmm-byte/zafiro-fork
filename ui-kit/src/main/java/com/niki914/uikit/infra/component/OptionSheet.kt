@@ -22,8 +22,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.sp
 import com.niki914.uikit.infra.shape.G2FieldShape
+import com.niki914.uikit.base.theme.LocalReduceMotion
 import kotlinx.coroutines.launch
 
 /**
@@ -48,6 +51,7 @@ fun OptionSheet(
     content: @Composable ColumnScope.(dismissThen: (() -> Unit) -> Unit) -> Unit,
 ) {
     if (!visible) return
+    val reduced = LocalReduceMotion.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val scope = rememberCoroutineScope()
 
@@ -74,13 +78,13 @@ fun OptionSheet(
                         style = MaterialTheme.typography.titleMedium.copy(fontSize = 18.sp),
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
+                        modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp).semantics { heading() },
                     )
                 }
                 header()
                 content { action ->
                     scope.launch {
-                        sheetState.hide()
+                        if (!reduced) sheetState.hide()
                         onDismissRequest()
                         action()
                     }
@@ -99,7 +103,7 @@ fun OptionRow(
     title: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    checked: Boolean = false,
+    checked: Boolean? = null,
     enabled: Boolean = true,
     leadingContent: (@Composable () -> Unit)? = null,
 ) {
@@ -108,6 +112,7 @@ fun OptionRow(
     val highlightShape = G2FieldShape(20.dp)
     SettingsItemSurface(
         enabled = enabled,
+        selected = checked,
         onClick = onClick,
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
         minHeight = 64.dp,
@@ -115,7 +120,7 @@ fun OptionRow(
             .padding(horizontal = 12.dp, vertical = 4.dp)
             .clip(highlightShape)
             .then(
-                if (checked) {
+                if (checked == true) {
                     Modifier.background(MaterialTheme.colorScheme.primaryContainer)
                 } else {
                     Modifier
@@ -129,14 +134,14 @@ fun OptionRow(
             Text(
                 text = title,
                 style = MaterialTheme.typography.bodyLarge,
-                color = if (checked) {
+                color = if (checked == true) {
                     MaterialTheme.colorScheme.onPrimaryContainer
                 } else {
                     MaterialTheme.colorScheme.onSurface
                 },
             )
         }
-        if (checked) {
+        if (checked == true) {
             Icon(
                 imageVector = Icons.Default.Check,
                 contentDescription = null,

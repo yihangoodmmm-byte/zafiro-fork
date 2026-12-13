@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="chat_draft_cleared">入力を消去しました</string>
+    <string name="chat_draft_restore">元に戻す</string>
+    <string name="read_new_reply_below">新しい内容</string>
+    <string name="workspace_checking_short">アクセス権を確認中…</string>
+</resources>

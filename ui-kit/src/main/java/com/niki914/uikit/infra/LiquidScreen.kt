@@ -19,6 +19,8 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import com.niki914.uikit.base.theme.LocalReduceMotion
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -90,6 +92,7 @@ fun LiquidScreen(
     val screenBackdrop = contentBackdrop
     val titleHorizontalPadding = with(density) { 12.dp * 2 + 48.sp.toDp() }
     val dialogHostState = remember { LiquidDialogHostState() }
+    val pageSemantics = if (dialogHostState.hasActiveDialog) Modifier.clearAndSetSemantics {} else Modifier
     val topInset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val titleBarHeight = 56.dp
     val buttonSlotHeight = 72.dp
@@ -119,7 +122,7 @@ fun LiquidScreen(
     }
     val collapsed = titleBarScroll.collapsed
 
-    val collapseAnimSpec = tween<Float>(durationMillis = 280, easing = LinearOutSlowInEasing)
+    val collapseAnimSpec = tween<Float>(durationMillis = if (LocalReduceMotion.current) 0 else 280, easing = LinearOutSlowInEasing)
     val barTarget = collapsed
     val titleTarget = if (state.isTitleCollapsible) collapsed else true
 
@@ -158,6 +161,7 @@ fun LiquidScreen(
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
+                        .then(pageSemantics)
                         .nestedScroll(titleBarScrollConnection)
                         .layerBackdrop(contentBackdrop)
                         .background(MaterialTheme.colorScheme.background),
@@ -186,6 +190,7 @@ fun LiquidScreen(
         Box(
             modifier = Modifier
                 .zIndex(3f)
+                .then(pageSemantics)
                 .align(Alignment.TopCenter)
                 .fillMaxWidth()
                 .height(chromeHeight),

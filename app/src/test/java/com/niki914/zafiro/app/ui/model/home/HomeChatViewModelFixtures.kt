@@ -246,6 +246,14 @@ internal class FakeHomeConversationStore(
     private var draft = ""
     var savedTurnOptions = ChatTurnOptions()
 
+    private val workspaces = mutableMapOf<String, String>()
+
+    override suspend fun loadWorkspace(key: String): String? = workspaces[key]
+
+    override suspend fun saveWorkspace(key: String, path: String?) {
+        if (path == null) workspaces.remove(key) else workspaces[key] = path
+    }
+
     override suspend fun loadTurnOptions() = savedTurnOptions
 
     override suspend fun saveTurnOptions(options: ChatTurnOptions) {

@@ -1,0 +1,10 @@
+<resources>
+    <string name="setup_search">Поиск провайдера или URL</string>
+    <string name="setup_no_provider">Нет подходящих провайдеров</string>
+    <string name="setup_retry">Повторить</string>
+    <string name="setup_manual">Ввести ID модели вручную</string>
+    <string name="setup_edit_key">Изменить ключ API</string>
+    <string name="setup_check">Проверить подключение и найти модели</string>
+    <string name="setup_first_message">Настройки сохранены. Отправьте сообщение на главном экране, чтобы проверить ответ модели.</string>
+    <string name="setup_invalid_endpoint">Введите действительный URL с HTTP или HTTPS.</string>
+</resources>

@@ -1,0 +1,5 @@
+<resources>
+    <string name="ui_conversation_more">更多操作</string>
+    <string name="ui_history_manage">在歷史中管理</string>
+    <string name="quickwin_sidebar_group_hint">此操作影響整個版本群組（%1$d 個版本）</string>
+</resources>

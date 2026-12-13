@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
@@ -18,7 +17,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.produceState
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -41,11 +39,11 @@ internal val AgentAvatarSize: Dp = 36.dp
 private val AgentAvatarGap: Dp = 10.dp
 
 /** 昵称与消息体之间的垂直间距。 */
-private val AgentNameGap: Dp = 4.dp
+private val AgentNameGap: Dp = 6.dp
 
 /** 头像右下角小圆角（消息气泡左下收窄，与用户气泡右下收窄对称）。 */
-internal val AgentBubbleCorner = 18.dp
-internal val AgentBubbleTailCorner = 4.dp
+internal val AgentBubbleCorner = 21.dp
+internal val AgentBubbleTailCorner = 12.dp
 
 /** 落盘路径 → 异步解码 ImageBitmap（IO dispatcher）；失败回 null，由调用方回退 emoji / 首字母。 */
 @Composable
@@ -114,11 +112,7 @@ internal fun AgentAvatar(
     }
 }
 
-/**
- * 对方消息行：左头像 + 昵称 + 消息体（[content]）。
- *
- * 消息体由调用方给（助手正文气泡 / 工具卡片 / 时间线），这里只负责对齐与昵称。
- */
+/** 身份放在正文上方，表格与代码可使用整行宽度。 */
 @Composable
 internal fun AgentMessageRow(
     modifier: Modifier = Modifier,
@@ -126,25 +120,21 @@ internal fun AgentMessageRow(
     profile: AgentProfile = LocalAgentProfile.current,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val name = resolvedAgentName(profile)
-    Row(
-        modifier = modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.Top,
-    ) {
-        AgentAvatar(profile = profile)
-        Spacer(modifier = Modifier.width(AgentAvatarGap))
-        Column(modifier = Modifier.weight(1f)) {
+    Column(modifier.fillMaxWidth()) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            AgentAvatar(size = 26.dp, profile = profile)
             if (showName) {
+                Spacer(Modifier.width(AgentAvatarGap))
                 Text(
-                    text = name,
-                    style = MaterialTheme.typography.labelMedium,
+                    text = resolvedAgentName(profile),
+                    style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                Spacer(modifier = Modifier.height(AgentNameGap))
             }
-            content()
         }
+        Spacer(Modifier.height(AgentNameGap))
+        content()
     }
 }

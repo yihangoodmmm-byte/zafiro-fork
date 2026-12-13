@@ -1,0 +1,5 @@
+<resources>
+    <string name="ui_conversation_more">その他の操作</string>
+    <string name="ui_history_manage">履歴で管理</string>
+    <string name="quickwin_sidebar_group_hint">バージョングループ全体に適用されます（%1$d 件）</string>
+</resources>

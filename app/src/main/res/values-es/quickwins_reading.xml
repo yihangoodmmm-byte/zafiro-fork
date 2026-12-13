@@ -1,0 +1,18 @@
+<resources>
+    <string name="qw_find">Buscar en la conversación</string>
+    <string name="qw_no_matches">No hay turnos coincidentes</string>
+    <string name="qw_collapse">Contraer</string>
+    <string name="qw_share">Compartir respuesta</string>
+    <string name="qw_share_file">La respuesta larga se compartirá como archivo de texto</string>
+    <string name="qw_share_error">No se pudo compartir la respuesta</string>
+    <string name="qw_version">Versión %1$d</string>
+    <string name="qw_version_current">Versión %1$d (actual)</string>
+    <plurals name="qw_more_lines">
+        <item quantity="one">%1$d línea más</item>
+        <item quantity="other">%1$d líneas más</item>
+    </plurals>
+    <plurals name="qw_thinking_chars">
+        <item quantity="one">%1$d carácter</item>
+        <item quantity="other">%1$d caracteres</item>
+    </plurals>
+</resources>

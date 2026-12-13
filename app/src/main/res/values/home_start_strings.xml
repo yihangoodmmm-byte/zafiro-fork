@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="start_title">今天想做点什么？</string>
+    <string name="start_photos">选择照片</string>
+    <string name="start_files">添加文件</string>
+    <string name="start_plan">制定计划</string>
+    <string name="start_plan_prompt">帮我制定一份可执行的计划，目标是：</string>
+    <string name="start_attached">想了解附件里的什么？</string>
+    <string name="start_summarize">提取要点</string>
+    <string name="start_photo_prompt">请概括图片中的内容，列出关键信息，并标明看不清的部分。</string>
+    <string name="start_files_prompt">请概括附件的内容，列出要点和需要跟进的事项。</string>
+    <string name="start_draft">有一条未发送的消息</string>
+    <string name="start_resume">继续编辑</string>
+    <string name="start_setup">先接入一个模型</string>
+    <string name="start_choose">为这次对话选择模型</string>
+    <string name="start_loading">正在读取模型…</string>
+    <string name="start_load_failed">没能读取模型配置</string>
+    <string name="start_retry">重新读取</string>
+    <string name="start_placeholder">输入消息</string>
+    <string name="start_picker_missing">没有可用的文件选择器。</string>
+    <string name="start_camera_missing">无法打开相机，请从相册选择照片。</string>
+</resources>

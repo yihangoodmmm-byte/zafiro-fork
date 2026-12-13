@@ -1,200 +1,110 @@
 package com.niki914.zafiro.app.ui.chat.composable.action
 
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.CallSplit
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.automirrored.filled.Undo
-import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.filled.VolumeUp
+import androidx.compose.material.icons.outlined.ContentCopy
+import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.niki914.zafiro.app.R
-import androidx.compose.ui.unit.sp
 import com.niki914.zafiro.app.ui.model.home.ActionSource
 
+/** 只显示有目标的动作。最新一轮还未产生回答时，重发入口留在问题侧。 */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun TurnActionRow(
+internal fun TurnActionRow(
     source: ActionSource,
-    onCopy: () -> Unit,
-    onReGenerate: () -> Unit,
-    onFork: () -> Unit,
-    onRewind: () -> Unit = {},
+    onCopy: (() -> Unit)?,
+    onReGenerate: (() -> Unit)?,
+    onEditPrompt: (() -> Unit)? = null,
     onReadAloud: (() -> Unit)? = null,
     isReadingAloud: Boolean = false,
-    branchIndex: Int = 1,
-    branchCount: Int = 1,
-    onSwitchBranch: (Int) -> Unit = {},
-    modifier: Modifier = Modifier,
+    onMore: (() -> Unit)? = null,
 ) {
-    val isAgent = source == ActionSource.Agent
-
-    Box(
-        modifier = modifier.fillMaxWidth(),
-        contentAlignment = if (isAgent) Alignment.CenterStart else Alignment.CenterEnd,
+    val user = source == ActionSource.User
+    FlowRow(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = if (user) Arrangement.End else Arrangement.Start,
     ) {
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(2.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            ActionButton(
-                icon = Icons.Default.ContentCopy,
-                contentDescription = "Copy Icon",
-                onClick = onCopy,
+        if (onCopy != null) {
+            MessageButton(Icons.Outlined.ContentCopy, stringResource(R.string.read_copy), onCopy)
+        }
+        if (onReadAloud != null) {
+            MessageButton(
+                if (isReadingAloud) Icons.Default.Stop else Icons.Default.VolumeUp,
+                stringResource(if (isReadingAloud) R.string.ui_voice_read_stop else R.string.ui_voice_read),
+                onReadAloud,
             )
-            if (isAgent) {
-                if (onReadAloud != null) {
-                    ActionButton(
-                        icon = if (isReadingAloud) Icons.Default.Stop else Icons.Default.VolumeUp,
-                        contentDescription = stringResource(
-                            if (isReadingAloud) R.string.ui_voice_read_stop else R.string.ui_voice_read,
-                        ),
-                        onClick = onReadAloud,
-                    )
-                }
-                ActionButton(
-                    icon = Icons.Default.Refresh,
-                    contentDescription = "Regenerate Icon",
-                    onClick = onReGenerate,
-                )
-                ActionButton(
-                    icon = Icons.AutoMirrored.Filled.CallSplit,
-                    contentDescription = "Fork Icon",
-                    onClick = onFork,
-                )
-                // 分支翻页器：挂在 Agent 行、排在 Regenerate/Fork 之后
-                if (branchCount > 1) {
-                    BranchPager(
-                        index = branchIndex,
-                        count = branchCount,
-                        onSwitchBranch = onSwitchBranch,
-                    )
-                }
-            } else {
-                ActionButton(
-                    icon = Icons.Default.Refresh,
-                    contentDescription = "Regenerate Icon",
-                    onClick = onReGenerate,
-                )
-                ActionButton(
-                    icon = Icons.AutoMirrored.Filled.Undo,
-                    contentDescription = "Rewind Icon",
-                    onClick = onRewind,
-                )
+        }
+        if (onReGenerate != null) {
+            MessageButton(Icons.Default.Refresh, stringResource(R.string.read_regenerate), onReGenerate)
+        }
+        if (onEditPrompt != null) {
+            TextButton(onClick = onEditPrompt) {
+                Icon(Icons.Outlined.Edit, null, Modifier.size(17.dp))
+                Text(stringResource(R.string.read_edit_prompt))
             }
+        }
+        if (onMore != null) {
+            MessageButton(Icons.Default.MoreHoriz, stringResource(R.string.read_options), onMore)
         }
     }
 }
 
-/**
- * 重新生成分支翻页器：‹ n/N ›。
- * 紧凑无背景、无波纹；只有一版时不渲染。
- */
+/** 翻页与操作栏分离，点按展示操作时仍能直接比较各版本。 */
 @Composable
-private fun BranchPager(
-    index: Int,
-    count: Int,
-    onSwitchBranch: (Int) -> Unit,
-) {
-    val colorScheme = MaterialTheme.colorScheme
-    val enabledColor = colorScheme.onSurfaceVariant.copy(alpha = 0.82f)
-    val disabledColor = colorScheme.onSurfaceVariant.copy(alpha = 0.32f)
-
+internal fun BranchPager(index: Int, count: Int, enabled: Boolean, onSwitch: (Int) -> Unit) {
+    if (count <= 1 || index !in 1..count) return
     Row(verticalAlignment = Alignment.CenterVertically) {
-        PagerChevron(
-            icon = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
-            contentDescription = "Previous Branch",
-            enabled = index > 1,
-            tint = if (index > 1) enabledColor else disabledColor,
-            onClick = { onSwitchBranch(-1) },
+        MessageButton(
+            Icons.AutoMirrored.Filled.KeyboardArrowLeft,
+            stringResource(R.string.read_prev),
+            onClick = { onSwitch(-1) },
+            enabled = enabled && index > 1,
         )
         Text(
-            text = "$index/$count",
-            style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
-            color = enabledColor,
-            maxLines = 1,
-            modifier = Modifier.padding(horizontal = 6.dp),
+            text = stringResource(R.string.read_version, index, count),
+            modifier = Modifier.weight(1f, fill = false),
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        PagerChevron(
-            icon = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-            contentDescription = "Next Branch",
-            enabled = index < count,
-            tint = if (index < count) enabledColor else disabledColor,
-            onClick = { onSwitchBranch(1) },
+        MessageButton(
+            Icons.AutoMirrored.Filled.KeyboardArrowRight,
+            stringResource(R.string.read_next),
+            onClick = { onSwitch(1) },
+            enabled = enabled && index < count,
         )
     }
 }
 
 @Composable
-private fun PagerChevron(
-    icon: ImageVector,
-    contentDescription: String,
-    enabled: Boolean,
-    tint: Color,
-    onClick: () -> Unit,
-) {
-    Box(
-        modifier = Modifier
-            .size(28.dp)
-            .clickable(
-                enabled = enabled,
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null,
-                onClick = onClick,
-            ),
-        contentAlignment = Alignment.Center,
-    ) {
+private fun MessageButton(icon: ImageVector, label: String, onClick: () -> Unit, enabled: Boolean = true) {
+    IconButton(onClick = onClick, enabled = enabled, modifier = Modifier.size(48.dp)) {
         Icon(
             imageVector = icon,
-            contentDescription = contentDescription,
-            modifier = Modifier.size(16.dp),
-            tint = tint,
-        )
-    }
-}
-
-@Composable
-private fun ActionButton(
-    icon: ImageVector,
-    contentDescription: String,
-    onClick: () -> Unit,
-) {
-    val colorScheme = MaterialTheme.colorScheme
-
-    Box(
-        modifier = Modifier
-            .size(28.dp)
-            .clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null,
-                onClick = onClick,
-            ),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = contentDescription,
-            modifier = Modifier.size(16.dp),
-            tint = colorScheme.onSurfaceVariant.copy(alpha = 0.82f),
+            contentDescription = label,
+            modifier = Modifier.size(19.dp),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = if (enabled) 1f else 0.35f),
         )
     }
 }

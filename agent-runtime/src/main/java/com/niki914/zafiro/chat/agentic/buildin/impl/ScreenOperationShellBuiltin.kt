@@ -1,5 +1,8 @@
 package com.niki914.zafiro.chat.agentic.buildin.impl
 
+import com.niki914.zafiro.api.model.ApprovalRequest
+import com.niki914.zafiro.chat.agentic.accessibility.ScreenApprovalCall
+import kotlinx.coroutines.withContext
 import com.niki914.zafiro.chat.agentic.ScreenOperationCoordinator
 import com.niki914.zafiro.chat.agentic.accessibility.AccessibilityController
 import com.niki914.zafiro.chat.agentic.buildin.BuiltinToolRequest
@@ -35,7 +38,11 @@ class ScreenOperationShellBuiltin : TextResultBuiltinTool() {
     override val inputSchemaJson: String? get() = SCREEN_SHELL_SCHEMA
 
     override suspend fun invokeText(request: BuiltinToolRequest): TextToolResult =
-        ScreenOperationCoordinator.execute { invokeScreen(request) }
+        ScreenOperationCoordinator.execute {
+            withContext(ScreenApprovalCall(ApprovalRequest.ScreenControlConsent(name, request.argumentsJson))) {
+                invokeScreen(request)
+            }
+        }
 
     private suspend fun invokeScreen(request: BuiltinToolRequest): TextToolResult {
         AccessibilityController.ensurePointerShown()
@@ -91,6 +98,7 @@ class ScreenOperationShellBuiltin : TextResultBuiltinTool() {
         executor: suspend () -> BuiltinToolResult,
     ): TextToolResult {
         val result = executor()
+        if (result.code == "CONFIRM_DENIED") return TextToolResult.failure("CONFIRM_DENIED", result.message.orEmpty())
         if (!result.ok) {
             val captureResult = AccessibilityController.captureScreen()
             val enhanced = when (result.code) {

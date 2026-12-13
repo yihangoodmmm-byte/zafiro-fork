@@ -1,0 +1,5 @@
+<resources>
+    <string name="qw_main_tool_missing">Main command exited with 127: a command may be missing. Check the log for the tool name.</string>
+    <string name="qw_check_tool_missing">Check command exited with 127: a command may be missing. See the check log.</string>
+    <string name="qw_missing_tool_names">Reported missing in log: %1$s</string>
+</resources>

@@ -89,6 +89,7 @@ class AgentImpl(
     private val roundActive = MutableStateFlow(false)
     internal val isRoundActive: Boolean get() = roundActive.value
     private var streamJob: Job? = null
+    private var journaledRun: ConversationId? = null
     private var roundToken = 0
     private var lastStatusEmitMs = 0L
 
@@ -125,7 +126,8 @@ class AgentImpl(
 
     override val status: StateFlow<AgentState> =
         combine(statusFlow, approvalFlow) { engineState, pending ->
-            pending?.let { AgentState.WaitingApproval(it) } ?: engineState
+            if (engineState is AgentState.Stopping) engineState
+            else pending?.let { AgentState.WaitingApproval(it, canStop = roundActive.value) } ?: engineState
         }.stateIn(scope, SharingStarted.Eagerly, AgentState.Idle())
 
     private val approvalMutex = Mutex()
@@ -261,6 +263,7 @@ class AgentImpl(
         foldWith(ConversationReducer.startTurn(conversationFlow.value, query, images, files))
 
         val token = ++roundToken
+        journaledRun = null
         streamJob = scope.launch {
             try {
                 runCatchingCancellable {
@@ -269,10 +272,19 @@ class AgentImpl(
                         LOG_TAG,
                         "round started conversationId=${conversationId.value} queryLength=${query.length}"
                     )
+                    if (isPersistent) {
+                        store().markRunStarted(conversationId)
+                        journaledRun = conversationId
+                    }
                     engine.stream(query = query, images = contentImages, files = files, options = options)
                         .collect { event ->
                             if (event is LlmStreamEvent.Error && event.code == LlmErrorCode.ContextOverflow && consumeDraft) {
                                 draftFlow.compareAndSet(Draft(), draft)
+                            }
+                            when (event) {
+                                is LlmStreamEvent.Completed -> checkpointRun(TurnOutcome.Completed)
+                                is LlmStreamEvent.Error -> checkpointRun(TurnOutcome.Failed)
+                                else -> Unit
                             }
                             fold(event)
                         }
@@ -281,6 +293,7 @@ class AgentImpl(
                         LOG_TAG,
                         "round failed errorType=${throwable::class.simpleName} message=${throwable.message}"
                     )
+                    checkpointRun(TurnOutcome.Failed)
                     val message = throwable.message?.trim()?.takeIf(String::isNotEmpty)
                     if (message != null) fold(LlmStreamEvent.Error(message = message))
                     else {
@@ -291,6 +304,7 @@ class AgentImpl(
             } finally {
                 if (roundToken == token && statusFlow.value !is AgentState.Stopping) {
                     if (statusFlow.value.isRunning) {
+                        checkpointRun(TurnOutcome.Interrupted)
                         reducedStatus = AgentStateReducer.interrupt(reducedStatus)
                         emitStatus(reducedStatus.status)
                     }
@@ -305,24 +319,28 @@ class AgentImpl(
     override fun stop() {
         if (!roundActive.value || statusFlow.value is AgentState.Stopping) return
 
-        activeApproval?.result?.complete(ApprovalDecision.Deny)
-
-        // 写回唯一真源 reduced（不是只改派生流）：只写 conversationFlow 的话，之后
-        // 任何一条 fold（如流终态守卫那条 Error）都会按旧快照重算整棵树，把刚标记为
-        // 打断的工具块复活成转圈。
-        foldWith(reduced.copy(conversation = ConversationReducer.interrupt(reduced.conversation)))
         reducedStatus = AgentStateReducer.stopping(reducedStatus)
         emitStatus(reducedStatus.status)
 
         val currentJob = streamJob
         val token = roundToken
         scope.launch {
+            var stopped = false
             try {
-                engine.stopCurrentRound()
+                val engineStopped = runCatchingCancellable { engine.stopCurrentRound() }
+                    .onFailure { Logger.w(LOG_TAG, "Could not confirm round stop", it) }
+                    .isSuccess
                 currentJob?.cancelAndJoin()
+                stopped = engineStopped
             } finally {
                 if (roundToken == token) {
-                    reducedStatus = AgentStateReducer.interrupt(reducedStatus)
+                    val terminal = reducedStatus.status as? AgentState.Idle
+                    if (terminal == null) {
+                        if (stopped) checkpointRun(TurnOutcome.Interrupted)
+                        foldWith(reduced.copy(conversation = ConversationReducer.interrupt(reduced.conversation)))
+                        reducedStatus = if (stopped) AgentStateReducer.interrupt(reducedStatus)
+                        else reducedStatus.copy(status = AgentState.Idle(TurnOutcome.Unknown))
+                    }
                     emitStatus(reducedStatus.status)
                     streamJob = null
                     roundActive.value = false
@@ -389,6 +407,7 @@ class AgentImpl(
         store().setLastOpened(id)
         reduced = Reduced(stored.conversation.copy(id = id))
         conversationFlow.value = stored.conversation.copy(id = id)
+        stored.lastRunOutcome?.let { emitStatus(AgentState.Idle(it, restored = true)) }
         Logger.i(LOG_TAG, "loaded id=${id.value} turns=${stored.conversation.turns.size}")
     }
 
@@ -520,6 +539,13 @@ class AgentImpl(
         conversationFlow.value = reduced.conversation
     }
 
+    private suspend fun checkpointRun(outcome: TurnOutcome) {
+        val id = journaledRun ?: return
+        val snapshot = engine.committedConversation() ?: return
+        runCatchingCancellable { store().markRunFinished(id, outcome, snapshot) }
+            .onFailure { Logger.w(LOG_TAG, "Could not persist round outcome for ${id.value}", it) }
+    }
+
     private fun fold(event: LlmStreamEvent) {
         var next = ConversationReducer.reduce(reduced, event)
         if (event is LlmStreamEvent.Completed || event is LlmStreamEvent.Error) {
@@ -546,7 +572,7 @@ class AgentImpl(
         }
         foldWith(next)
         reducedStatus = AgentStateReducer.reduce(reducedStatus, event)
-        publishStatus(reducedStatus.status, event)
+        if (statusFlow.value !is AgentState.Stopping) publishStatus(reducedStatus.status, event)
     }
 
     /**
@@ -607,21 +633,19 @@ class AgentImpl(
         conversationFlow.value = reduced.conversation
     }
 
+    override suspend fun importImage(uri: String): Attachment? =
+        engine.ingestUserImage(uri)?.let { Attachment(path = it.path, mimeType = USER_IMAGE_MIME) }
+
     /** Pending 草稿项 → 落盘 → 归约成 Ready；失败即移除该项（消费方从状态看到它消失）。 */
     private suspend fun ingest(pending: DraftImage.Pending) {
-        val ingested = runCatchingCancellable { engine.ingestUserImage(pending.uri) }.getOrNull()
+        val ingested = runCatchingCancellable { importImage(pending.uri) }.getOrNull()
         updateDraft { current ->
             val rest =
                 current.images.filterNot { it is DraftImage.Pending && it.uri == pending.uri }
             val images = if (ingested == null) {
                 rest
             } else {
-                rest + DraftImage.Ready(
-                    Attachment(
-                        path = ingested.path,
-                        mimeType = USER_IMAGE_MIME
-                    )
-                )
+                rest + DraftImage.Ready(ingested)
             }
             current.copy(images = images)
         }

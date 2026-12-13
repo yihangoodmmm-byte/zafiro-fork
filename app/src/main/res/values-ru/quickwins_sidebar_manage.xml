@@ -1,0 +1,5 @@
+<resources>
+    <string name="ui_conversation_more">Другие действия</string>
+    <string name="ui_history_manage">Управлять в истории</string>
+    <string name="quickwin_sidebar_group_hint">Применяется ко всей группе версий (%1$d)</string>
+</resources>

@@ -12,17 +12,11 @@ import com.niki914.zafiro.app.ui.nav.ZafiroSettingsGroup
 @Composable
 internal fun SettingsHomePageRoute(
     onPush: (ZafiroPage) -> Unit,
+    advanced: Boolean = false,
 ) {
-    SettingsHomePageContent(
-        onOpenGroup = { group ->
-            onPush(
-                SettingsDetailPage(
-                    group = group,
-                    explicitTitleSpec = settingsDetailTitleSpec(group),
-                )
-            )
-        },
-    )
+    SettingsHomePageContent(advanced = advanced, onOpenGroup = { group ->
+        onPush(SettingsDetailPage(group = group, explicitTitleSpec = settingsDetailTitleSpec(group)))
+    })
 }
 
 private fun settingsDetailTitleSpec(group: ZafiroSettingsGroup): PageTitleSpec? {

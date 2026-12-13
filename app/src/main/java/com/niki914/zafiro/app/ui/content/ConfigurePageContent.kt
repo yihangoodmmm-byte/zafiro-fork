@@ -42,6 +42,8 @@ fun ConfigurePageContent(
     onConfirmEndpointMismatch: () -> Unit = {},
     onCancelEndpointMismatch: () -> Unit = {},
     onShowModelCatalogSheet: () -> Unit = {},
+    onManualModelEntry: () -> Unit = {},
+    onEditCatalogApiKey: () -> Unit = {},
     onHideModelCatalogSheet: () -> Unit = {},
     onSelectCatalogModel: (List<String>) -> Unit = {},
     requestedFocusField: ConfigureEditableField? = null,
@@ -117,6 +119,9 @@ fun ConfigurePageContent(
         status = uiState.modelCatalogStatus,
         onDismissRequest = onHideModelCatalogSheet,
         onSelect = onSelectCatalogModel,
+        onRetry = onShowModelCatalogSheet,
+        onManualEntry = onManualModelEntry,
+        onEditApiKey = onEditCatalogApiKey,
     )
 }
 

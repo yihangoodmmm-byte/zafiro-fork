@@ -20,7 +20,7 @@ internal fun ThinkingBody(
     Box(modifier = modifier.fillMaxWidth()) {
         ToolResultText(
             text = ui.text,
-            style = MaterialTheme.typography.bodySmall,
+            style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             autoScrollToEnd = ui.autoScrollToEnd,
         )

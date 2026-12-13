@@ -1,0 +1,4 @@
+<resources>
+    <string name="qw_main_result">主命令：%1$s</string>
+    <string name="qw_stage_unconfirmed">未核实</string>
+</resources>

@@ -40,8 +40,7 @@ internal fun isImportableImage(context: Context, uri: Uri, declaredType: String?
         declaredType?.startsWith("image/") == true
     }
     if (!isImage) return false
-    // 超过图片管线上限的图会被 ingest 拒，而拒了之后草稿项是**静默消失**的，
-    // 比「当一个文件附件」更糟。体积未知（-1）时放行，交给一致的上限去判。
+    // 大图保留为文件附件。体积未知时由图片导入管线校验。
     val size = tryOrNull {
         context.contentResolver.openAssetFileDescriptor(uri, "r")?.use { it.length }
     }
@@ -51,8 +50,7 @@ internal fun isImportableImage(context: Context, uri: Uri, declaredType: String?
 /**
  * 分流时认作图片的后缀。
  *
- * 不含 HEIC / HEIF：26/27 的 `BitmapFactory` 解不了，进来会在图片管线里静默失败，
- * 所以让它们继续走文件路径（= 今天的形态）。
+ * 不含 HEIC / HEIF：26/27 的 `BitmapFactory` 无法解码，因此保留为文件附件。
  */
 private val IMPORTABLE_IMAGE_EXTENSIONS = setOf("jpg", "jpeg", "png", "webp", "gif", "bmp")
 

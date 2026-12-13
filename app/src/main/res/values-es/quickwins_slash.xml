@@ -1,0 +1,12 @@
+<resources>
+    <string name="slash_heading">Indicaciones habituales</string>
+    <string name="slash_plan_title">Proponer un plan</string>
+    <string name="slash_plan_body">Examina la implementación actual y explica el problema, los cambios propuestos, su impacto y cómo validarlos. Responde solo con el plan, sin editar archivos, y espera mi confirmación.</string>
+    <string name="slash_review_title">Revisar cambios</string>
+    <string name="slash_review_body">Revisa solo los cambios actuales. Enumera los problemas por impacto, indica su ubicación y distingue los hechos de las dudas. No edites archivos.</string>
+    <string name="slash_fix_title">Diagnosticar un error</string>
+    <string name="slash_fix_body">Identifica la causa probable del error de abajo, sugiere una corrección mínima y explica cómo verificarla. Aún no edites archivos.</string>
+    <string name="slash_explain_title">Explicar la implementación</string>
+    <string name="slash_explain_body">Sigue la cadena de llamadas desde el punto de entrada real y explica con un ejemplo los cambios de estado y las dificultades.</string>
+    <string name="slash_item">%1$s · %2$s</string>
+</resources>

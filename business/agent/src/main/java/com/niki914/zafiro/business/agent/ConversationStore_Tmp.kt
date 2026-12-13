@@ -1,6 +1,7 @@
 package com.niki914.zafiro.business.agent
 
 import com.niki914.okia.conversation.SessionSnapshot
+import com.niki914.zafiro.api.model.TurnOutcome
 import com.niki914.zafiro.api.model.AgentState
 import com.niki914.zafiro.api.model.Conversation
 import com.niki914.zafiro.api.model.ConversationId
@@ -33,6 +34,9 @@ interface ConversationStore_Tmp {
     suspend fun saveDraft(id: ConversationId, draftText: String) {
     }
 
+    suspend fun markRunStarted(id: ConversationId) {}
+    suspend fun markRunFinished(id: ConversationId, outcome: TurnOutcome, snapshot: OkiaConversation) {}
+
     /** 记录最后打开的会话；null = 清空。 */
     suspend fun setLastOpened(id: ConversationId?)
 
@@ -58,4 +62,5 @@ data class StoredConversation_Tmp(
     val conversation: Conversation,
     val draftText: String = "",
     val configId: String = "",
+    val lastRunOutcome: TurnOutcome? = null,
 )

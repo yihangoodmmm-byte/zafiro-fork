@@ -20,6 +20,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.sp
 import com.niki914.uikit.infra.LocalLiquidScreenContentContext
 import com.niki914.uikit.infra.ReportTitleBarCollapsed
@@ -114,6 +116,7 @@ fun SettingsListPageContent(
                 color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier
                     .fillMaxWidth()
+                    .semantics { heading() }
                     .graphicsLayer {
                         // 大标题随滚动与向上拉扯超滚连续淡出（跟随内容移动，与顶栏布尔动画互补）。
                         val upwardOverscrollPx = (-overscrollController.overscrollOffset.value).coerceAtLeast(0f)

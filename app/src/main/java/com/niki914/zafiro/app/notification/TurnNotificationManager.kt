@@ -30,7 +30,7 @@ import com.niki914.zafiro.service.requireService
  * 3. 宿主隔离：由语音助手发起的回合静默跳过，不向用户弹横幅；
  * 4. 单一口径复用：通知文案与多语言严格复用 [ResidentNotificationBuilder]；
  * 5. 多会话并存与独立更新：通知 ID 派生自 conversationId.hashCode()，同会话自动刷新覆盖，不同会话独立并存；
- * 6. 点击仅切回前台：对齐常驻通知，不干预导航栈，保持用户原有上下文。
+ * 6. 点击回到产生该事件的会话。
  */
 object TurnNotificationManager {
 
@@ -75,7 +75,8 @@ object TurnNotificationManager {
             )
             return
         }
-        if (isConversationVisible(conversationId)) {
+        val visible = isConversationVisible(conversationId)
+        if (visible && state !is AgentState.WaitingApproval) {
             Logger.d(
                 TAG,
                 "skipping notification: conversation $conversationId is currently visible in foreground"
@@ -89,9 +90,13 @@ object TurnNotificationManager {
         val context =
             app ?: runCatchingCancellable { requireService<ApplicationService>().getApplication() }.getOrNull()
             ?: return
-        val titleRes = ResidentNotificationBuilder.resolveTitleResId(state)
+        val titleRes = if ((state as? AgentState.Idle)?.lastOutcome == TurnOutcome.Completed) {
+            R.string.batch06_completed
+        } else ResidentNotificationBuilder.resolveTitleResId(state)
         val title = context.getString(titleRes)
-        val body = ResidentNotificationBuilder.resolveBody(state, context) ?: title
+        val body = if (state is AgentState.WaitingApproval) {
+            context.getString(R.string.batch06_review_notification)
+        } else ResidentNotificationBuilder.resolveBody(state, context) ?: title
 
         val conversationRecord =
             runCatchingCancellable { ConversationRepo.getConversation(conversationId) }.getOrNull()
@@ -132,8 +137,6 @@ object TurnNotificationManager {
                     .build()
             }
         } else null
-        val approvalToken = (state as? AgentState.WaitingApproval)?.request
-            ?.let(ResidentNotificationManager::tokenFor)
         channelManager.post(AppNotificationChannel.Alerts, conversationId.hashCode()) {
             val icon =
                 context.applicationInfo.icon.takeIf { it != 0 } ?: android.R.drawable.ic_dialog_info
@@ -144,13 +147,9 @@ object TurnNotificationManager {
             setStyle(NotificationCompat.BigTextStyle().bigText(body))
             setContentIntent(contentIntent)
             setAutoCancel(true)
+            if (visible) setSilent(true)
             replyAction?.let { addAction(it) }
-            approvalToken?.let { token ->
-                addAction(0, context.getString(R.string.agent_resident_action_approve),
-                    ResidentNotificationBuilder.createApproveIntent(context, token))
-                addAction(0, context.getString(R.string.agent_resident_action_decline),
-                    ResidentNotificationBuilder.createDeclineIntent(context, token))
-            }
+
         }
     }
 

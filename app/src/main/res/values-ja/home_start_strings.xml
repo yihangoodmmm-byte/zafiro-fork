@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="start_title">今日は何をしますか？</string>
+    <string name="start_photos">写真を選ぶ</string>
+    <string name="start_files">ファイルを添付</string>
+    <string name="start_plan">計画を立てる</string>
+    <string name="start_plan_prompt">次の目標を達成するための具体的な計画を立ててください：</string>
+    <string name="start_attached">添付内容について何を知りたいですか？</string>
+    <string name="start_summarize">要点をまとめる</string>
+    <string name="start_photo_prompt">画像の内容をまとめて、重要な情報と読み取りにくい箇所を教えてください。</string>
+    <string name="start_files_prompt">添付内容をまとめて、要点と今後の対応を教えてください。</string>
+    <string name="start_draft">未送信のメッセージがあります</string>
+    <string name="start_resume">編集を続ける</string>
+    <string name="start_setup">まずモデルを設定しましょう</string>
+    <string name="start_choose">このチャットで使うモデルを選択</string>
+    <string name="start_loading">モデルを読み込み中…</string>
+    <string name="start_load_failed">モデル設定を読み込めませんでした</string>
+    <string name="start_retry">再読み込み</string>
+    <string name="start_placeholder">メッセージを入力</string>
+    <string name="start_picker_missing">ファイル選択アプリがありません。</string>
+    <string name="start_camera_missing">カメラを開けません。アルバムから写真を選んでください。</string>
+    <string name="chat_composer_setup_model">モデルを設定</string>
+    <string name="chat_composer_stopping">停止中…</string>
+    <string name="chat_composer_working">処理中…</string>
+    <string name="chat_context_title">コンテキスト</string>
+    <string name="chat_context_token_count">%1$d トークン</string>
+    <string name="ui_drawer_open">ナビゲーションを開く</string>
+    <string name="ui_voice_input">音声入力</string>
+    <string name="ui_voice_local_input">端末内の音声入力</string>
+</resources>

@@ -1,5 +1,9 @@
 package com.niki914.zafiro.chat.agentic.buildin.impl
 
+import com.niki914.zafiro.api.model.ApprovalRequest
+import com.niki914.zafiro.chat.agentic.accessibility.ScreenApprovalCall
+import com.niki914.zafiro.chat.agentic.accessibility.ScreenApprovalDeclined
+import kotlinx.coroutines.withContext
 import com.niki914.zafiro.chat.agentic.ScreenOperationCoordinator
 import com.niki914.zafiro.chat.agentic.accessibility.AccessibilityController
 import com.niki914.zafiro.chat.agentic.accessibility.NodeAction
@@ -54,7 +58,11 @@ class ScreenOperationAccessibilityBuiltin : TextResultBuiltinTool() {
     override val inputSchemaJson: String? get() = SCREEN_ACCESSIBILITY_SCHEMA
 
     override suspend fun invokeText(request: BuiltinToolRequest): TextToolResult =
-        ScreenOperationCoordinator.execute { invokeScreen(request) }
+        ScreenOperationCoordinator.execute {
+            withContext(ScreenApprovalCall(ApprovalRequest.ScreenControlConsent(name, request.argumentsJson))) {
+                invokeScreen(request)
+            }
+        }
 
     private suspend fun invokeScreen(request: BuiltinToolRequest): TextToolResult {
         AccessibilityController.ensurePointerShown()
@@ -83,7 +91,7 @@ class ScreenOperationAccessibilityBuiltin : TextResultBuiltinTool() {
                     onSuccess = { TextToolResult.success(it.yaml) },
                     onFailure = { e ->
                         TextToolResult.failure(
-                            ScreenOperationError.SERVICE_UNAVAILABLE.code,
+                            if (e is ScreenApprovalDeclined) "CONFIRM_DENIED" else ScreenOperationError.SERVICE_UNAVAILABLE.code,
                             // 给 LLM 的工具错误 fallback（模型消费的英文契约文本），非 UI 本地化文案，保持英文
                             e.message ?: "Service unavailable",
                         )
@@ -118,7 +126,7 @@ class ScreenOperationAccessibilityBuiltin : TextResultBuiltinTool() {
                         onSuccess = { TextToolResult.success(it) },
                         onFailure = { e ->
                             TextToolResult.failure(
-                                ScreenOperationError.SEARCH_FAILED.code,
+                                if (e is ScreenApprovalDeclined) "CONFIRM_DENIED" else ScreenOperationError.SEARCH_FAILED.code,
                                 e.message ?: "Search failed",
                             )
                         },
@@ -152,6 +160,7 @@ class ScreenOperationAccessibilityBuiltin : TextResultBuiltinTool() {
         expectedPackage: String?,
     ): TextToolResult {
         val actionResult = AccessibilityController.executeNodeAction(token, action, text)
+        if (actionResult.code == "CONFIRM_DENIED") return TextToolResult.failure("CONFIRM_DENIED", actionResult.message.orEmpty())
         if (!actionResult.ok) {
             val captureResult = AccessibilityController.captureScreen()
             return assembleActionResult(actionResult, captureResult)

@@ -3,6 +3,8 @@ package com.niki914.uikit.infra.component
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.snap
+import com.niki914.uikit.base.theme.LocalReduceMotion
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -46,6 +48,13 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.util.fastCoerceIn
 import androidx.compose.ui.util.lerp
 import com.kyant.backdrop.backdrops.layerBackdrop
@@ -68,6 +77,7 @@ fun LiquidToggle(
     onCheckedChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    exposeSemantics: Boolean = false,
 ) {
     val haptics = LocalHapticFeedback.current
     val colorScheme = MaterialTheme.colorScheme
@@ -90,7 +100,8 @@ fun LiquidToggle(
     val animatedFraction = remember { Animatable(if (checked) 1f else 0f) }
     val trackWidthPx = remember { mutableFloatStateOf(0f) }
     val density = LocalDensity.current
-    val progressAnimationSpec = spring(0.5f, 300f, 0.001f)
+    val reduced = LocalReduceMotion.current
+    val progressAnimationSpec = if (reduced) snap<Float>() else spring(0.5f, 300f, 0.001f)
     val progressAnimation = remember { Animatable(0f) }
     val stateMachine = remember { LiquidToggleStateMachine(initialChecked = checked) }
     var interactionState by remember {
@@ -103,7 +114,7 @@ fun LiquidToggle(
     }
     val visualChecked = liquidToggleVisualChecked(checked = checked, state = interactionState)
     val targetColor = if (visualChecked) onColor else offColor
-    val animatedTrackColor by animateColorAsState(targetColor, label = "trackColor")
+    val animatedTrackColor by animateColorAsState(targetColor, animationSpec = if (reduced) snap() else spring(), label = "trackColor")
     fun applyTransition(transition: LiquidToggleTransition) {
         interactionState = transition.state
         if (transition.emitThresholdTick) {
@@ -122,7 +133,7 @@ fun LiquidToggle(
     LaunchedEffect(checked) {
         interactionState = stateMachine.onExternalCheckedChange(checked).state
     }
-    LaunchedEffect(interactionState) {
+    LaunchedEffect(interactionState, reduced) {
         when (val current = interactionState) {
             is LiquidToggleInteractionState.Settled -> {
                 coroutineScope {
@@ -176,8 +187,17 @@ fun LiquidToggle(
         }
     }
 
+    val switchSemantics = if (exposeSemantics) Modifier.semantics(mergeDescendants = true) {
+        role = Role.Switch
+        toggleableState = if (checked) ToggleableState.On else ToggleableState.Off
+        if (enabled) onClick {
+            applyTransition(stateMachine.onThumbTap())
+            true
+        } else disabled()
+    } else Modifier
     Box(
         modifier = modifier
+            .then(switchSemantics)
             .width(trackWidth)
             .height(trackHeight),
         contentAlignment = Alignment.CenterStart

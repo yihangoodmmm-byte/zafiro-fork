@@ -45,7 +45,6 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
@@ -57,6 +56,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModelProvider
 import com.niki914.uikit.base.BaseTheme
 import com.niki914.uikit.base.theme.AppearancePrefs
+import com.niki914.uikit.base.theme.rememberSystemReducedMotion
 import com.niki914.uikit.infra.LiquidMenuItem
 import com.niki914.uikit.infra.LiquidPopover
 import com.niki914.uikit.infra.LiquidScreen
@@ -103,6 +103,9 @@ import com.niki914.zafiro.app.ui.nav.TopBarActionSpec
 import com.niki914.zafiro.app.ui.nav.ZafiroPage
 import com.niki914.zafiro.business.application.ApplicationService
 import com.niki914.zafiro.repo.XRepo
+import com.niki914.zafiro.app.ui.model.conversation.conversationLibrary
+import com.niki914.zafiro.app.ui.model.home.HomeTurnJump
+import com.niki914.zafiro.app.ui.model.home.BookmarkRepository
 import com.niki914.zafiro.service.findService
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -129,6 +132,10 @@ private fun ZafiroNavigationShell(
     val activity = context as? Activity
     val systemDarkTheme = isSystemInDarkTheme()
     val themePrefs = ThemeController.prefs
+    val reduceMotion by XRepo.reduceMotionSetting.collectAsState()
+    val interfaceHaptics by XRepo.interfaceHapticsSetting.collectAsState()
+    val systemReducedMotion = rememberSystemReducedMotion()
+    val reduced = reduceMotion || systemReducedMotion
     val markdownScale by XRepo.markdownScaleSetting.collectAsState()
     val liquidGlassEnabled by XRepo.liquidGlassEnabledSetting.collectAsState()
     val liquidGlassBlurDp by XRepo.liquidGlassBlurDpSetting.collectAsState()
@@ -150,7 +157,6 @@ private fun ZafiroNavigationShell(
         avatarPath = agentAvatarPath,
     )
     val isDarkTheme = themePrefs.resolveDarkTheme(systemDarkTheme)
-    val actionIconTint = if (isDarkTheme) Color.White else Color.Black
     val rootBackToHomeWindowMillis = 2_000L
     val rootBackToHomeHint = stringResource(R.string.ui_root_back_to_home_hint)
     val pageChromeHost = rememberPageChromeHost()
@@ -167,6 +173,7 @@ private fun ZafiroNavigationShell(
         }
     }
     var selectedConversationId by rememberSaveable { mutableStateOf<String?>(null) }
+    var exactConversationSelection by rememberSaveable { mutableStateOf(false) }
     var activeConversationId by rememberSaveable { mutableStateOf<String?>(null) }
     val initialPage = launchDecision.initialPage
     val controller = rememberNavigationController<ZafiroPage>(initialPage = initialPage)
@@ -193,8 +200,13 @@ private fun ZafiroNavigationShell(
             isDrawerOpen = true
         }
     }
+    val appContext = LocalContext.current.applicationContext
+    remember(appContext) { BookmarkRepository.init(appContext) }
+    val bookmarks by BookmarkRepository.items.collectAsState()
     val recentFlow = remember { ConversationRepo.observeConversations() }
     val recent by recentFlow.collectAsState(initial = emptyList())
+    val pins by XRepo.pinnedConversationUpdates.collectAsState()
+    val library = remember(recent, pins) { conversationLibrary(recent, pins) }
     val browserTabs = remember { findService<BrowserService>()?.tabs }
     val tabs = browserTabs?.collectAsState()?.value.orEmpty()
     val automatedTabs = tabs.filterNot { it.ownerId == MANUAL_BROWSER_OWNER }.map { it.id }
@@ -207,7 +219,7 @@ private fun ZafiroNavigationShell(
     val isChromeMenuOpen = chromeMenuExpanded && currentChrome.menuItems.isNotEmpty()
     val rightButtonAlpha by animateFloatAsState(
         targetValue = if (isChromeMenuOpen) 0f else 1f,
-        animationSpec = tween(durationMillis = 180, easing = FastOutSlowInEasing),
+        animationSpec = tween(durationMillis = if (reduced) 0 else 180, easing = FastOutSlowInEasing),
         label = "rightButtonAlpha",
     )
     val isSidebarRoot = currentPage == HomePage || currentPage == ProjectWorkbenchPage ||
@@ -268,7 +280,7 @@ private fun ZafiroNavigationShell(
         navigator.resetTo(page)
     }
 
-    fun openChat(id: String? = null, create: Boolean = false): Boolean {
+    fun openChat(id: String? = null, create: Boolean = false, exact: Boolean = false): Boolean {
         if (!controller.revealPage(HomePage)) return false
         closeChromeMenu()
         isDrawerOpen = false
@@ -276,6 +288,7 @@ private fun ZafiroNavigationShell(
             selectedConversationId = null
             HomeStartRequests.requestNewConversation()
         } else if (id != null) {
+            exactConversationSelection = exact
             selectedConversationId = id
         }
         return true
@@ -283,7 +296,10 @@ private fun ZafiroNavigationShell(
 
     LaunchedEffect(controller) {
         findService<ApplicationService>()?.conversationSwitchRequests?.collect { id ->
-            if (!openChat(id)) selectedConversationId = id
+            if (!openChat(id, exact = true)) {
+                exactConversationSelection = true
+                selectedConversationId = id
+            }
         }
     }
 
@@ -417,6 +433,9 @@ private fun ZafiroNavigationShell(
         BaseTheme(
             darkTheme = isDarkTheme,
             appearance = appearancePrefs,
+            reduceMotion = reduceMotion,
+            interfaceHaptics = interfaceHaptics,
+            systemReducedMotion = systemReducedMotion,
         ) {
             CompositionLocalProvider(
                 LocalMarkdownScale provides markdownScale,
@@ -430,7 +449,7 @@ private fun ZafiroNavigationShell(
                         // 折叠信号载体归属当前导航条目，由 LiquidScreen 经 nestedScroll 自动写入；
                         // 条目存活期保留，导航切页同帧隔离，返回时首帧恢复离开前状态。
                         titleBarScroll = currentEntry.titleBarScroll,
-                        actionsEnabled = !isPageTransitioning,
+                        actionsEnabled = reduced || !isPageTransitioning,
                         isOccluded = isChromeMenuOpen || currentChrome.isTitleOccluded,
                         rightButtonAlpha = rightButtonAlpha,
                         showLeftButton = showLeftButton,
@@ -444,7 +463,7 @@ private fun ZafiroNavigationShell(
                                     targetState = action.icon,
                                     transitionSpec = {
                                         val iconAnimationSpec = tween<Float>(
-                                            durationMillis = 280,
+                                            durationMillis = if (reduced) 0 else 280,
                                             easing = FastOutSlowInEasing,
                                         )
                                         (scaleIn(
@@ -462,8 +481,9 @@ private fun ZafiroNavigationShell(
                                     Box {
                                         ActionBarVectorIcon(
                                             imageVector = imageVector,
-                                            contentDescription = action.contentDescription,
-                                            tint = actionIconTint,
+                                            contentDescription = action.contentDescriptionRes?.let { stringResource(it) }
+                                                ?: action.contentDescription,
+                                            tint = MaterialTheme.colorScheme.onBackground,
                                         )
                                         if (isSidebarRoot && !showSidebar && browserPending && imageVector == Icons.Default.Menu) {
                                             Box(Modifier.align(Alignment.TopEnd).size(6.dp)
@@ -479,7 +499,7 @@ private fun ZafiroNavigationShell(
                                     targetState = action.icon,
                                     transitionSpec = {
                                         val iconAnimationSpec = tween<Float>(
-                                            durationMillis = 280,
+                                            durationMillis = if (reduced) 0 else 280,
                                             easing = FastOutSlowInEasing,
                                         )
                                         (scaleIn(
@@ -496,8 +516,9 @@ private fun ZafiroNavigationShell(
                                 ) { imageVector ->
                                     ActionBarVectorIcon(
                                         imageVector = imageVector,
-                                        contentDescription = action.contentDescription,
-                                        tint = actionIconTint,
+                                        contentDescription = action.contentDescriptionRes?.let { stringResource(it) }
+                                                ?: action.contentDescription,
+                                        tint = MaterialTheme.colorScheme.onBackground,
                                     )
                                 }
                             }
@@ -533,7 +554,9 @@ private fun ZafiroNavigationShell(
                                             onPopToRight = ::popToRight,
                                             onResetTo = ::resetTo,
                                             selectedConversationId = selectedConversationId,
+                                            exactConversationSelection = exactConversationSelection,
                                             onConversationSelected = { id ->
+                                                exactConversationSelection = false
                                                 selectedConversationId = id
                                             },
                                             onConversationSelectionConsumed = { id ->
@@ -593,8 +616,14 @@ private fun ZafiroNavigationShell(
                     NavigationSidebar(
                         selectedPage = if (currentPage == ProjectRunsPage) ProjectWorkbenchPage else currentPage,
                         activeConversationId = activeConversationId,
-                        recent = recent.distinctBy { it.rootId }.take(15),
+                        pinned = library.pinned.take(5),
+                        recent = library.recent.take(15),
                         browserPending = browserPending,
+                        bookmarks = bookmarks,
+                        onOpenBookmark = { bookmark ->
+                            HomeTurnJump.request(bookmark.conversationId, bookmark.turn.toInt())
+                            openChat(id = bookmark.conversationId)
+                        },
                         onNewConversation = { openChat(create = true) },
                         onSelectConversation = { openChat(id = it) },
                         onOpenPage = ::openSidebarPage,

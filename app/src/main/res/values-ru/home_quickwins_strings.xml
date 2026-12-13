@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="chat_draft_cleared">Поле ввода очищено</string>
+    <string name="chat_draft_restore">Восстановить</string>
+    <string name="read_new_reply_below">Новый текст</string>
+    <string name="workspace_checking_short">Проверка доступа…</string>
+</resources>

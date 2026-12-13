@@ -1,0 +1,5 @@
+<resources>
+    <string name="answer_quote_select">Seleccionar cita</string>
+    <string name="answer_quote_insert">Añadir al borrador</string>
+    <string name="answer_quote_hint">Mantén pulsado para seleccionar texto</string>
+</resources>

@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -31,6 +32,8 @@ fun LiquidTextField(
     expandedActionsRow: (@Composable RowScope.() -> Unit)? = null,
     backdrop: Backdrop? = null,
     leadingContent: (@Composable RowScope.() -> Unit)? = null,
+    editingValue: TextFieldValue? = null,
+    onEditingChange: ((TextFieldValue) -> Unit)? = null,
     trailingContent: (@Composable RowScope.() -> Unit)? = null,
 ) {
     LiquidTextFieldContainer(
@@ -51,5 +54,7 @@ fun LiquidTextField(
         backdrop = backdrop,
         leadingContent = leadingContent,
         trailingContent = trailingContent,
+        editingValue = editingValue,
+        onEditingChange = onEditingChange,
     )
 }

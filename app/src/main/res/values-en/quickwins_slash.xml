@@ -1,0 +1,12 @@
+<resources>
+    <string name="slash_heading">Common prompts</string>
+    <string name="slash_plan_title">Propose a plan</string>
+    <string name="slash_plan_body">Inspect the current implementation and explain the problem, proposed changes, impact, and acceptance checks. Give me a plan only; do not edit files. Wait for my approval.</string>
+    <string name="slash_review_title">Review changes</string>
+    <string name="slash_review_body">Review only the current changes. List issues by impact with file locations and distinguish facts from open questions. Do not edit files.</string>
+    <string name="slash_fix_title">Diagnose an error</string>
+    <string name="slash_fix_body">Use the error below to identify the likely cause, suggest a minimal fix, and explain how to verify it. Do not edit files yet.</string>
+    <string name="slash_explain_title">Explain the implementation</string>
+    <string name="slash_explain_body">Trace the call chain from the actual entry point and use an example to explain key state changes and pitfalls.</string>
+    <string name="slash_item">%1$s · %2$s</string>
+</resources>

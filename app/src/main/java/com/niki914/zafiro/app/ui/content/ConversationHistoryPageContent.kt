@@ -3,33 +3,36 @@ package com.niki914.zafiro.app.ui.content
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.CallSplit
 import androidx.compose.material.icons.automirrored.filled.Chat
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.SaveAlt
 import androidx.compose.material.icons.filled.PushPin
+import androidx.compose.material.icons.filled.SaveAlt
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.niki914.uikit.infra.ConfirmationLiquidDialog
-import com.niki914.uikit.infra.LiquidDialog
 import com.niki914.uikit.infra.component.OptionRow
 import com.niki914.uikit.infra.component.OptionSheet
 import com.niki914.uikit.infra.component.SettingsGroupCard
@@ -37,205 +40,144 @@ import com.niki914.uikit.infra.liquidScreenBottomPadding
 import com.niki914.uikit.infra.liquidScreenTopPadding
 import com.niki914.zafiro.app.R
 import com.niki914.zafiro.app.conversation.ConversationFormatter
-import com.niki914.zafiro.app.conversation.ConversationSummary
+import com.niki914.zafiro.app.ui.model.conversation.ConversationHistoryIntent
 import com.niki914.zafiro.app.ui.model.conversation.ConversationHistoryUiState
+import com.niki914.zafiro.app.ui.model.conversation.HistoryPanel
 
 @Composable
 internal fun ConversationHistoryPageContent(
     uiState: ConversationHistoryUiState,
     onConversationClick: (String) -> Unit,
-    onConversationDelete: (String) -> Unit,
-    onConversationToggleSelection: (String) -> Unit,
-    onOpenSearch: () -> Unit,
-    onExport: (String) -> Unit,
-    onConversationRename: ((String, String) -> Unit)? = null,
-    onConversationFork: ((String) -> Unit)? = null,
-    onConversationPin: ((String, Boolean) -> Unit)? = null,
-    onConfirmBatchDelete: (() -> Unit)? = null,
-    onDismissBatchDelete: (() -> Unit)? = null,
+    onIntent: (ConversationHistoryIntent) -> Unit,
     modifier: Modifier = Modifier,
-    onOpenTrash: (() -> Unit)? = null,
 ) {
-    var sheetConversation by remember { mutableStateOf<ConversationSummary?>(null) }
-    var renamingConversation by remember { mutableStateOf<ConversationSummary?>(null) }
-    var deleteConfirmation by remember { mutableStateOf<ConversationSummary?>(null) }
-    val pinnedIdSet = remember(uiState.pinnedConversations) {
-        uiState.pinnedConversations.map { it.id }.toSet()
+    val openTrash: (() -> Unit)? = if (uiState.movingToTrash) null else {
+        { onIntent(ConversationHistoryIntent.OpenTrash) }
     }
-
-    when {
-        uiState.isLoading -> ConversationHistoryMessageContent(
-            title = stringResource(R.string.ui_conversation_history_loading),
-            modifier = modifier,
-        )
-
-        uiState.errorMessage != null -> ConversationHistoryMessageContent(
-            title = stringResource(R.string.ui_conversation_history_error_title),
-            body = uiState.errorMessage,
-            modifier = modifier,
-        )
-
-        uiState.conversations.isEmpty() -> ConversationHistoryMessageContent(
-            title = stringResource(R.string.ui_conversation_history_empty_title),
-            body = stringResource(R.string.ui_conversation_history_empty_body),
-            modifier = modifier,
-            onOpenTrash = onOpenTrash,
-        )
-
-        else -> ConversationHistoryListContent(
-            conversations = uiState.conversations,
-            pinnedConversations = uiState.pinnedConversations,
-            runStates = uiState.runStates,
-            activeConversationId = uiState.activeConversationId,
-            deleteErrorMessage = uiState.deleteErrorMessage,
-            selecting = uiState.selecting,
-            selectedIds = uiState.selectedIds,
-            onConversationClick = onConversationClick,
-            onConversationToggleSelection = onConversationToggleSelection,
-            onOpenSearch = onOpenSearch,
-            onOpenTrash = onOpenTrash,
-            onConversationLongClick = { conversation ->
-                sheetConversation = conversation
-            },
-            modifier = modifier,
-        )
-    }
-
-    // 底部选项单 (OptionSheet)：载入、分叉、重命名、删除
-    OptionSheet(
-        visible = sheetConversation != null && renamingConversation == null && deleteConfirmation == null,
-        onDismissRequest = { sheetConversation = null },
-        title = sheetConversation?.let {
-            ConversationFormatter.sanitizeDisplayTitle(it.title).ifBlank {
-                stringResource(R.string.ui_conversation_history_untitled)
+    Column(modifier.fillMaxSize()) {
+        Box(Modifier.weight(1f)) {
+            when {
+                uiState.isLoading -> ConversationHistoryMessageContent(
+                    title = stringResource(R.string.ui_conversation_history_loading),
+                )
+                uiState.errorMessage != null -> ConversationHistoryMessageContent(
+                    title = stringResource(R.string.ui_conversation_history_error_title),
+                    onRetry = { onIntent(ConversationHistoryIntent.Load) },
+                    onOpenTrash = openTrash,
+                )
+                uiState.conversations.isEmpty() -> ConversationHistoryMessageContent(
+                    title = stringResource(R.string.ui_conversation_history_empty_title),
+                    body = stringResource(R.string.ui_conversation_history_empty_body),
+                    onOpenTrash = openTrash,
+                )
+                else -> ConversationHistoryListContent(
+                    conversations = uiState.conversations,
+                    pinnedConversations = uiState.pinnedConversations,
+                    runStates = uiState.runStates,
+                    activeConversationId = uiState.activeConversationId,
+                    selecting = uiState.selecting,
+                    selectedIds = uiState.selectedIds,
+                    onConversationClick = onConversationClick,
+                    onConversationToggleSelection = { onIntent(ConversationHistoryIntent.ToggleSelection(it)) },
+                    onOpenSearch = { onIntent(ConversationHistoryIntent.OpenSearch) },
+                    onOpenTrash = openTrash,
+                    onConversationLongClick = { onIntent(ConversationHistoryIntent.ShowPanel(it.id, HistoryPanel.Options)) },
+                )
             }
-        },
-    ) { dismissThen ->
-        OptionRow(
-            title = stringResource(R.string.ui_conversation_action_load),
-            leadingContent = {
-                Icon(Icons.AutoMirrored.Filled.Chat, contentDescription = null)
-            },
-            onClick = {
-                val target = sheetConversation
-                dismissThen {
-                    sheetConversation = null
-                    target?.let { onConversationClick(it.id) }
-                }
-            },
-        )
-        if (onConversationFork != null) {
+        }
+        when {
+            uiState.movingToTrash -> LinearProgressIndicator(
+                modifier = Modifier.fillMaxWidth().padding(bottom = liquidScreenBottomPadding()),
+            )
+            uiState.undoTargets.isNotEmpty() || uiState.deleteErrorMessage != null -> TrashResultBar(
+                moved = uiState.undoTargets.size,
+                hasFailure = uiState.deleteErrorMessage != null,
+                onUndo = { onIntent(ConversationHistoryIntent.UndoTrash) },
+                onDismiss = { onIntent(ConversationHistoryIntent.DismissUndo) },
+            )
+        }
+    }
+
+    val target = uiState.panelConversation
+    val dismiss = { onIntent(ConversationHistoryIntent.ClosePanel) }
+    if (target != null && uiState.panel == HistoryPanel.Options) {
+        val pinned = uiState.pinnedConversations.any { it.id == target.rootId || it.id in target.versionIds }
+        OptionSheet(
+            visible = true,
+            onDismissRequest = dismiss,
+            title = ConversationFormatter.sanitizeDisplayTitle(target.title)
+                .ifBlank { stringResource(R.string.ui_conversation_history_untitled) }.take(90),
+            bodyModifier = Modifier.verticalScroll(rememberScrollState()),
+        ) { dismissThen ->
+            OptionRow(
+                title = stringResource(if (pinned) R.string.ui_conversation_action_unpin else R.string.ui_conversation_action_pin),
+                leadingContent = { Icon(Icons.Default.PushPin, null) },
+                onClick = { dismissThen { onIntent(ConversationHistoryIntent.SetPinned(target.id, !pinned)) } },
+            )
+            OptionRow(
+                title = stringResource(R.string.ui_conversation_action_rename),
+                leadingContent = { Icon(Icons.Default.Edit, null) },
+                onClick = { dismissThen { onIntent(ConversationHistoryIntent.ShowPanel(target.id, HistoryPanel.Rename)) } },
+            )
+            OptionRow(
+                title = stringResource(R.string.ui_conversation_action_load),
+                leadingContent = { Icon(Icons.AutoMirrored.Filled.Chat, null) },
+                onClick = { dismissThen { onConversationClick(target.id) } },
+            )
             OptionRow(
                 title = stringResource(R.string.ui_conversation_action_fork),
-                leadingContent = {
-                    Icon(Icons.AutoMirrored.Filled.CallSplit, contentDescription = null)
-                },
-                onClick = {
-                    val target = sheetConversation
-                    dismissThen {
-                        sheetConversation = null
-                        target?.let { onConversationFork(it.id) }
-                    }
-                },
+                leadingContent = { Icon(Icons.AutoMirrored.Filled.CallSplit, null) },
+                onClick = { dismissThen { onIntent(ConversationHistoryIntent.Fork(target.id)) } },
             )
-        }
-        if (onConversationPin != null) {
-            val sheetId = sheetConversation?.id
-            val isPinned = sheetId != null && sheetId in pinnedIdSet
-            OptionRow(
-                title = stringResource(
-                    if (isPinned) {
-                        R.string.ui_conversation_action_unpin
-                    } else {
-                        R.string.ui_conversation_action_pin
-                    },
-                ),
-                leadingContent = {
-                    Icon(Icons.Default.PushPin, contentDescription = null)
-                },
-                onClick = {
-                    val target = sheetConversation
-                    dismissThen {
-                        sheetConversation = null
-                        target?.let { onConversationPin(it.id, !isPinned) }
-                    }
-                },
-            )
-        }
-        if (!uiState.exportInProgress) {
             OptionRow(
                 title = stringResource(R.string.ui_history_export_action),
-                leadingContent = { Icon(Icons.Default.SaveAlt, contentDescription = null) },
-                onClick = {
-                    val target = sheetConversation
-                    dismissThen {
-                        sheetConversation = null
-                        target?.let { onExport(it.id) }
-                    }
-                },
+                leadingContent = { Icon(Icons.Default.SaveAlt, null) },
+                enabled = !uiState.exportInProgress,
+                onClick = { dismissThen { onIntent(ConversationHistoryIntent.RequestExport(target.id)) } },
+            )
+            OptionRow(
+                title = stringResource(R.string.library_move),
+                enabled = !uiState.movingToTrash,
+                leadingContent = { Icon(Icons.Default.Delete, null, tint = MaterialTheme.colorScheme.error) },
+                onClick = { dismissThen { onIntent(ConversationHistoryIntent.ShowPanel(target.id, HistoryPanel.Delete)) } },
             )
         }
-        OptionRow(
-            title = stringResource(R.string.ui_conversation_action_rename),
-            leadingContent = {
-                Icon(Icons.Default.Edit, contentDescription = null)
-            },
-            onClick = {
-                val target = sheetConversation
-                dismissThen {
-                    sheetConversation = target
-                    renamingConversation = target
-                }
-            },
-        )
-        OptionRow(
-            title = stringResource(R.string.ui_conversation_action_delete),
-            leadingContent = {
-                Icon(Icons.Default.Delete, contentDescription = null)
-            },
-            onClick = {
-                val target = sheetConversation
-                dismissThen {
-                    sheetConversation = target
-                    deleteConfirmation = target
-                }
-            },
-        )
     }
+    ConversationHistoryDialogs(uiState, onIntent)
+}
 
-    // 重命名对话框 (LiquidDialog)
-    ConversationRenameDialog(
-        conversation = renamingConversation,
-        onDismissRequest = {
-            renamingConversation = null
-        },
-        onConfirmClick = { conversation, newTitle ->
-            renamingConversation = null
-            sheetConversation = null
-            onConversationRename?.invoke(conversation.id, newTitle)
-        },
-    )
-
-    // 删除确认对话框 (ConfirmationLiquidDialog)
-    ConversationDeleteConfirmationDialog(
-        conversation = deleteConfirmation,
-        onDismissRequest = {
-            deleteConfirmation = null
-        },
-        onConfirmClick = { conversation ->
-            deleteConfirmation = null
-            sheetConversation = null
-            onConversationDelete(conversation.id)
-        },
-    )
-
-    // 批量删除确认对话框 (ConfirmationLiquidDialog)
-    ConversationBatchDeleteConfirmationDialog(
-        visible = uiState.showBatchDeleteConfirmation,
-        count = uiState.selectedIds.size,
-        onDismissRequest = { onDismissBatchDelete?.invoke() },
-        onConfirmClick = { onConfirmBatchDelete?.invoke() },
-    )
+@Composable
+private fun TrashResultBar(
+    moved: Int,
+    hasFailure: Boolean,
+    onUndo: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)
+            .padding(bottom = liquidScreenBottomPadding())
+            .semantics { liveRegion = LiveRegionMode.Polite },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f).padding(vertical = 8.dp)) {
+            if (moved > 0) {
+                Text(stringResource(R.string.library_moved, moved), style = MaterialTheme.typography.bodyMedium)
+            }
+            if (hasFailure) {
+                Text(
+                    stringResource(R.string.library_move_failed),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
+        }
+        if (moved > 0) {
+            TextButton(onClick = onUndo) { Text(stringResource(R.string.library_undo)) }
+        }
+        IconButton(onClick = onDismiss) {
+            Icon(Icons.Default.Close, stringResource(R.string.library_done))
+        }
+    }
 }
 
 @Composable
@@ -244,6 +186,7 @@ private fun ConversationHistoryMessageContent(
     modifier: Modifier = Modifier,
     body: String? = null,
     onOpenTrash: (() -> Unit)? = null,
+    onRetry: (() -> Unit)? = null,
 ) {
     Box(
         modifier = modifier
@@ -273,6 +216,9 @@ private fun ConversationHistoryMessageContent(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center,
                     )
+                }
+                if (onRetry != null) {
+                    TextButton(onClick = onRetry) { Text(stringResource(R.string.library_retry)) }
                 }
                 if (onOpenTrash != null) {
                     TextButton(onClick = onOpenTrash) { Text(stringResource(R.string.ui_history_trash_title)) }

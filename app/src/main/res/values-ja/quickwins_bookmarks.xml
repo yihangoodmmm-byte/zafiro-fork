@@ -1,0 +1,5 @@
+<resources>
+    <string name="quickwin_bookmark_add">このメッセージを保存</string>
+    <string name="quickwin_bookmark_remove">ブックマークを削除</string>
+    <string name="quickwin_bookmarks">ブックマーク</string>
+</resources>

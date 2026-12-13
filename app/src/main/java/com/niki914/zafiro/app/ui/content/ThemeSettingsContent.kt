@@ -13,13 +13,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.core.os.LocaleListCompat
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.Text
-import androidx.compose.ui.Modifier
-import com.niki914.uikit.infra.component.SettingsGroupCard
+import com.niki914.uikit.base.theme.LocalSystemReducedMotion
 import com.niki914.uikit.infra.component.settings.SettingsPageSpec
 import com.niki914.uikit.infra.component.settings.SettingsRowAction
 import com.niki914.uikit.infra.component.settings.SettingsRowLeadingIcon
@@ -41,11 +35,9 @@ import com.niki914.zafiro.repo.XRepo
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
-/**
- * 外观与语言：深浅色模式（[ThemeController] 驱动）+ 语言（[ThemeSettingsViewModel] 驱动）+ Markdown 缩放。
- *
- * 两项都是选中即落盘；onboarding 首次配置需要吸底按钮时，由调用方传 [contentBottomPadding] 留位。
- */
+private const val THEME_ROW_ID = "theme.mode"
+private const val REDUCE_MOTION_ROW_ID = "theme.reduce_motion"
+private const val HAPTICS_ROW_ID = "theme.interface_haptics"
 private const val LANGUAGE_ROW_ID = "theme.language"
 private const val MARKDOWN_SCALE_ROW_ID = "theme.markdown_scale"
 private const val LIQUID_GLASS_ROW_ID = "theme.liquid_glass"
@@ -94,6 +86,9 @@ fun ThemeSettingsContent(
     val uiState by viewModel.uiStateFlow.collectAsState()
     val scope = rememberCoroutineScope()
     val prefs = ThemeController.prefs
+    val reduceMotion by XRepo.reduceMotionSetting.collectAsState()
+    val interfaceHaptics by XRepo.interfaceHapticsSetting.collectAsState()
+    val systemReducedMotion = LocalSystemReducedMotion.current
     val currentScale by XRepo.markdownScaleSetting.collectAsState()
     val currentScalePercent = (currentScale * 100).roundToInt()
     val liquidGlassEnabled by XRepo.liquidGlassEnabledSetting.collectAsState()
@@ -130,10 +125,16 @@ fun ThemeSettingsContent(
     val languageOptionList = languageOptions()
 
     val spec = SettingsPageSpec(
+        description = stringResource(R.string.batch07_appearance_defaults),
         sections = listOf(
             SettingsSectionSpec(
                 layout = SettingsSectionLayout.GroupedCard,
                 rows = listOf(
+                    SettingsRowSpec.Navigation(
+                        id = THEME_ROW_ID,
+                        title = stringResource(R.string.batch07_theme_mode),
+                        currentState = stringResource(modeOptions.first { it.first == prefs.mode }.second),
+                    ),
                     SettingsRowSpec.Navigation(
                         id = LANGUAGE_ROW_ID,
                         title = stringResource(R.string.ui_settings_general_language),
@@ -155,7 +156,28 @@ fun ThemeSettingsContent(
                 ),
             ),
             SettingsSectionSpec(
-                title = stringResource(R.string.ui_settings_appearance_effects),
+                title = stringResource(R.string.batch07_feedback_section),
+                rows = listOf(
+                    SettingsRowSpec.Toggle(
+                        id = REDUCE_MOTION_ROW_ID,
+                        title = stringResource(R.string.batch07_reduce_motion),
+                        summary = stringResource(
+                            if (systemReducedMotion) R.string.batch07_system_motion_disabled
+                            else R.string.batch07_reduce_motion_summary,
+                        ),
+                        checked = reduceMotion || systemReducedMotion,
+                        enabled = !systemReducedMotion,
+                    ),
+                    SettingsRowSpec.Toggle(
+                        id = HAPTICS_ROW_ID,
+                        title = stringResource(R.string.batch07_haptics),
+                        summary = stringResource(R.string.batch07_haptics_summary),
+                        checked = interfaceHaptics,
+                    ),
+                ),
+            ),
+            SettingsSectionSpec(
+                title = stringResource(R.string.batch07_advanced_visuals),
                 layout = SettingsSectionLayout.GroupedCard,
                 rows = listOfNotNull(
                     SettingsRowSpec.Toggle(
@@ -206,22 +228,10 @@ fun ThemeSettingsContent(
     SettingsSpecPageContent(
         spec = spec,
         contentBottomPadding = contentBottomPadding,
-        contentBeforeSections = {
-            SettingsGroupCard(title = stringResource(R.string.ui_settings_general_group_appearance)) {
-                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                    modeOptions.forEachIndexed { index, (mode, labelRes) ->
-                        SegmentedButton(
-                            selected = prefs.mode == mode,
-                            onClick = { scope.launch { ThemeController.setMode(mode) } },
-                            shape = SegmentedButtonDefaults.itemShape(index, modeOptions.size),
-                        ) { Text(stringResource(labelRes)) }
-                    }
-                }
-            }
-        },
         onAction = { action ->
             when (action) {
                 is SettingsRowAction.Navigate -> when (action.id) {
+                    THEME_ROW_ID -> viewModel.sendIntent(ThemeSettingsIntent.OpenThemeDialog)
                     LANGUAGE_ROW_ID -> viewModel.sendIntent(ThemeSettingsIntent.OpenLanguageDialog)
                     MARKDOWN_SCALE_ROW_ID -> onPush(MarkdownScalePage)
                     AGENT_PROFILE_ROW_ID -> onPush(AgentProfilePage)
@@ -229,6 +239,8 @@ fun ThemeSettingsContent(
 
                 is SettingsRowAction.ToggleChanged -> scope.launch {
                     when (action.id) {
+                        REDUCE_MOTION_ROW_ID -> viewModel.sendIntent(ThemeSettingsIntent.SetReduceMotion(action.checked))
+                        HAPTICS_ROW_ID -> viewModel.sendIntent(ThemeSettingsIntent.SetInterfaceHaptics(action.checked))
                         LIQUID_GLASS_ROW_ID -> XRepo.setLiquidGlassEnabled(action.checked)
                         POSTER_ROW_ID -> XRepo.setPosterTypographyEnabled(action.checked)
                         MESSAGE_STYLE_ROW_ID -> XRepo.setChatMessageStyleEnabled(action.checked)
@@ -245,6 +257,17 @@ fun ThemeSettingsContent(
                 else -> Unit
             }
         },
+    )
+
+    SingleChoiceLiquidDialog(
+        visible = uiState.themeDialogVisible,
+        onDismissRequest = { viewModel.sendIntent(ThemeSettingsIntent.DismissThemeDialog) },
+        title = stringResource(R.string.batch07_theme_mode),
+        options = modeOptions.map { (mode, label) -> mode to stringResource(label) },
+        selectedId = prefs.mode.storageKey,
+        optionId = { it.first.storageKey },
+        optionLabel = { it.second },
+        onSelect = { viewModel.sendIntent(ThemeSettingsIntent.SelectTheme(it.first)) },
     )
 
     SingleChoiceLiquidDialog(

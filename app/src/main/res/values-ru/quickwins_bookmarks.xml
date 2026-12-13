@@ -1,0 +1,5 @@
+<resources>
+    <string name="quickwin_bookmark_add">Сохранить сообщение</string>
+    <string name="quickwin_bookmark_remove">Удалить закладку</string>
+    <string name="quickwin_bookmarks">Закладки</string>
+</resources>

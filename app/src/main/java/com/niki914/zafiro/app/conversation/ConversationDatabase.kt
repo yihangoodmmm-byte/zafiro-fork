@@ -10,7 +10,7 @@ import androidx.room.RoomDatabase
         ConversationEntity::class,
         ConversationEntryEntity::class,
     ],
-    version = 5,
+    version = 6,
     exportSchema = true,
 )
 abstract class ConversationDatabase : RoomDatabase() {
@@ -23,7 +23,7 @@ fun buildConversationDatabase(context: Context): ConversationDatabase {
         ConversationDatabase::class.java,
         "conversation_history.db",
     )
-        .addMigrations(MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+        .addMigrations(MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
         .fallbackToDestructiveMigrationOnDowngrade()
         .build()
 }

@@ -1,0 +1,49 @@
+<resources>
+    <string name="quickwin_waiting">Ожидание ответа</string>
+    <string name="quickwin_thinking">Размышление</string>
+    <string name="quickwin_output">Формирование ответа</string>
+    <string name="quickwin_tool_running">Выполнение инструмента</string>
+    <string name="quickwin_elapsed">Время хода: %1$s</string>
+    <string name="quickwin_hours_minutes">%1$d ч %2$d мин</string>
+    <string name="quickwin_minutes_seconds">%1$d мин %2$d с</string>
+    <string name="quickwin_running_action">Выполняется: %1$s</string>
+    <string name="quickwin_generic_action">действие инструмента</string>
+    <string name="quickwin_expand_group">Развернуть группу инструментов</string>
+    <string name="quickwin_collapse_group">Свернуть группу инструментов</string>
+    <plurals name="quickwin_running_count">
+        <item quantity="one">%1$d выполняется</item>
+        <item quantity="few">%1$d выполняются</item>
+        <item quantity="many">%1$d выполняется</item>
+        <item quantity="other">%1$d выполняется</item>
+    </plurals>
+    <plurals name="quickwin_failed_count">
+        <item quantity="one">%1$d с ошибкой</item>
+        <item quantity="few">%1$d с ошибкой</item>
+        <item quantity="many">%1$d с ошибкой</item>
+        <item quantity="other">%1$d с ошибкой</item>
+    </plurals>
+    <plurals name="quickwin_denied_count">
+        <item quantity="one">%1$d отклонено</item>
+        <item quantity="few">%1$d отклонены</item>
+        <item quantity="many">%1$d отклонено</item>
+        <item quantity="other">%1$d отклонено</item>
+    </plurals>
+    <plurals name="quickwin_interrupted_count">
+        <item quantity="one">%1$d прервано</item>
+        <item quantity="few">%1$d прерваны</item>
+        <item quantity="many">%1$d прервано</item>
+        <item quantity="other">%1$d прервано</item>
+    </plurals>
+    <plurals name="quickwin_unknown_count">
+        <item quantity="one">%1$d с неизвестным результатом</item>
+        <item quantity="few">%1$d с неизвестным результатом</item>
+        <item quantity="many">%1$d с неизвестным результатом</item>
+        <item quantity="other">%1$d с неизвестным результатом</item>
+    </plurals>
+    <plurals name="quickwin_anomaly_count">
+        <item quantity="one">%1$d отклонение</item>
+        <item quantity="few">%1$d отклонения</item>
+        <item quantity="many">%1$d отклонений</item>
+        <item quantity="other">%1$d отклонений</item>
+    </plurals>
+</resources>

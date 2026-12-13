@@ -1,0 +1,16 @@
+<resources>
+    <string name="qw_find">Поиск в беседе</string>
+    <string name="qw_no_matches">Нет совпадений</string>
+    <string name="qw_collapse">Свернуть</string>
+    <string name="qw_share">Поделиться ответом</string>
+    <string name="qw_share_file">Длинный ответ будет отправлен текстовым файлом</string>
+    <string name="qw_share_error">Не удалось поделиться ответом</string>
+    <string name="qw_version">Версия %1$d</string>
+    <string name="qw_version_current">Версия %1$d (текущая)</string>
+    <plurals name="qw_more_lines">
+        <item quantity="other">Ещё строк: %1$d</item>
+    </plurals>
+    <plurals name="qw_thinking_chars">
+        <item quantity="other">Символов: %1$d</item>
+    </plurals>
+</resources>

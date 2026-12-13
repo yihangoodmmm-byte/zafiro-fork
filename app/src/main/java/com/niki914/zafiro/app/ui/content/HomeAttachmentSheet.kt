@@ -1,13 +1,18 @@
 package com.niki914.zafiro.app.ui.content
 
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Description
-import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Image
-import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.niki914.uikit.infra.component.OptionRow
 import com.niki914.uikit.infra.component.OptionSheet
@@ -20,27 +25,21 @@ internal fun HomeAttachmentSheet(
     onPhotosClick: () -> Unit,
     onCameraClick: () -> Unit,
     onFileClick: () -> Unit,
-    onFolderClick: () -> Unit,
-    onVoiceClick: () -> Unit,
-    onLocalVoiceClick: () -> Unit,
+    enabled: Boolean,
 ) {
     OptionSheet(
         visible = visible,
         onDismissRequest = onDismissRequest,
-        title = stringResource(R.string.ui_home_attach_sheet_title),
+        title = stringResource(R.string.message_attach_title),
+        bodyModifier = Modifier.verticalScroll(rememberScrollState()),
+        header = {
+            Text(stringResource(R.string.message_attach_hint), Modifier.padding(horizontal = 24.dp, vertical = 6.dp),
+                style = MaterialTheme.typography.bodySmall)
+        },
     ) { dismissThen ->
         OptionRow(
-            title = stringResource(R.string.ui_voice_input),
-            leadingContent = { Icon(Icons.Default.Mic, contentDescription = null) },
-            onClick = { dismissThen(onVoiceClick) },
-        )
-        OptionRow(
-            title = stringResource(R.string.ui_voice_local_input),
-            leadingContent = { Icon(Icons.Default.Mic, contentDescription = null) },
-            onClick = { dismissThen(onLocalVoiceClick) },
-        )
-        OptionRow(
             title = stringResource(R.string.ui_home_attach_photos),
+            enabled = enabled,
             leadingContent = { Icon(Icons.Default.Image, contentDescription = null) },
             onClick = {
                 dismissThen { onPhotosClick() }
@@ -48,6 +47,7 @@ internal fun HomeAttachmentSheet(
         )
         OptionRow(
             title = stringResource(R.string.ui_home_attach_camera),
+            enabled = enabled,
             leadingContent = { Icon(Icons.Default.PhotoCamera, contentDescription = null) },
             onClick = {
                 dismissThen { onCameraClick() }
@@ -55,16 +55,10 @@ internal fun HomeAttachmentSheet(
         )
         OptionRow(
             title = stringResource(R.string.ui_home_attach_file),
+            enabled = enabled,
             leadingContent = { Icon(Icons.Default.Description, contentDescription = null) },
             onClick = {
                 dismissThen { onFileClick() }
-            },
-        )
-        OptionRow(
-            title = stringResource(R.string.ui_home_attach_folder),
-            leadingContent = { Icon(Icons.Default.Folder, contentDescription = null) },
-            onClick = {
-                dismissThen { onFolderClick() }
             },
         )
     }

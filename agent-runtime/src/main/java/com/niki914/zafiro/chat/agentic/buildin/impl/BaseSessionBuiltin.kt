@@ -166,6 +166,14 @@ abstract class BaseSessionBuiltin(
 
     // ── 通用命令执行引擎 (Sentinel + 同步等待 + 超时降级 + 异步后台) ───────────
 
+    private fun approvalTarget(sessionId: String): String {
+        val meta = sessionRegistry.findById(sessionId)
+        val host = meta?.metadata?.get("host")
+        val user = meta?.metadata?.get("user")
+        val remote = host?.let { if (user.isNullOrBlank()) it else "$user@$it" }
+        return listOfNotNull(meta?.alias, remote, sessionId).joinToString(" · ")
+    }
+
     protected open suspend fun handleCommand(args: BaseSessionArgs): String {
         val sessionId = when (val target = resolveSessionTarget(args)) {
             is SessionTarget.Resolved -> target.sessionId
@@ -177,6 +185,7 @@ abstract class BaseSessionBuiltin(
             command,
             toolName = name,
             identity = actualSessionIdentity(sessionId),
+            target = approvalTarget(sessionId),
         )
         if (!decision.allowed) {
             return TerminalToolResponse.policyBlocked(decision)
@@ -533,6 +542,7 @@ abstract class BaseSessionBuiltin(
             text,
             toolName = name,
             identity = actualSessionIdentity(sessionId),
+            target = approvalTarget(sessionId),
         )
         if (!decision.allowed) {
             return TerminalToolResponse.policyBlocked(decision)
@@ -558,6 +568,7 @@ abstract class BaseSessionBuiltin(
                 text,
                 toolName = name,
                 identity = actualSessionIdentity(sessionId),
+                target = approvalTarget(sessionId),
             )
             if (!decision.allowed) {
                 return TerminalToolResponse.policyBlocked(decision)

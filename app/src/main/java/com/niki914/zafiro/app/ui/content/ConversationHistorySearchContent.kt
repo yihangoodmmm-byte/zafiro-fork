@@ -20,10 +20,16 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
@@ -40,6 +46,7 @@ import com.niki914.zafiro.app.conversation.ConversationTranscript
 import com.niki914.zafiro.app.conversation.TranscriptRole
 import com.niki914.zafiro.app.ui.model.conversation.ConversationHistoryUiState
 import com.niki914.zafiro.app.ui.model.conversation.ConversationSearchScope
+import com.niki914.zafiro.app.ui.model.conversation.conversationLibrary
 
 @Composable
 internal fun ConversationHistorySearchContent(
@@ -48,6 +55,8 @@ internal fun ConversationHistorySearchContent(
     onScopeChange: (ConversationSearchScope) -> Unit,
     onOpenConversation: (String) -> Unit,
 ) {
+    val inputFocus = remember { FocusRequester() }
+    LaunchedEffect(inputFocus) { inputFocus.requestFocus() }
     val term = remember(uiState.query) { ConversationTranscript.normalizeQuery(uiState.query) }
     Column(
         modifier = Modifier.fillMaxSize().imePadding()
@@ -59,7 +68,7 @@ internal fun ConversationHistorySearchContent(
             value = uiState.query,
             onValueChange = onQueryChange,
             placeholder = stringResource(R.string.ui_history_search_hint),
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().focusRequester(inputFocus),
             singleLine = true,
             leadingContent = { Icon(Icons.Default.Search, contentDescription = null) },
             trailingContent = {
@@ -77,34 +86,72 @@ internal fun ConversationHistorySearchContent(
             for (scope in ConversationSearchScope.entries) {
                 FilterChip(
                     selected = uiState.searchScope == scope,
-                    onClick = { onScopeChange(scope) },
+                    onClick = { if (scope != uiState.searchScope) onScopeChange(scope) },
                     label = { Text(stringResource(scope.labelRes())) },
                 )
             }
         }
 
-        val hits = uiState.searchResults?.hits.orEmpty()
-        val status = when {
-            term.isEmpty() -> R.string.ui_history_search_prompt
-            uiState.searchInProgress -> R.string.ui_history_search_loading
-            uiState.searchFailed -> R.string.ui_history_search_failed
-            hits.isEmpty() -> R.string.ui_history_search_empty
-            else -> null
-        }
-        if (status != null) {
-            SearchStatus(stringResource(status), Modifier.padding(bottom = liquidScreenBottomPadding()))
-        } else {
+        key(uiState.searchScope, term) {
             LazyColumn(
                 modifier = Modifier.fillMaxWidth().weight(1f),
                 contentPadding = PaddingValues(bottom = liquidScreenBottomPadding()),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                items(hits, key = { it.summary.id }) { hit ->
-                    SearchHitCard(hit, term, onClick = { onOpenConversation(hit.summary.id) })
-                }
-                if (uiState.searchResults?.hasMore == true) {
-                    item(key = "result_limit") {
-                        SearchStatus(stringResource(R.string.ui_history_search_limited))
+                val hits = uiState.searchResults?.hits.orEmpty()
+                when {
+                    term.isEmpty() -> {
+                        val library = conversationLibrary(uiState.conversations, uiState.pinnedConversations)
+                        val rows = when (uiState.searchScope) {
+                            ConversationSearchScope.All -> library.pinned + library.recent
+                            ConversationSearchScope.Pinned -> library.pinned
+                            ConversationSearchScope.Unread -> uiState.conversations.filter { it.hasUnread }
+                        }
+                        item {
+                            SearchStatus(stringResource(
+                                if (rows.isEmpty()) R.string.ui_history_search_empty else R.string.ui_history_search_prompt,
+                            ))
+                        }
+                        items(rows, key = { it.rootId }) { row ->
+                            SettingsGroupCard {
+                                SettingsItemSurface(onClick = { onOpenConversation(row.id) }) {
+                                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                        Text(
+                                            ConversationFormatter.sanitizeDisplayTitle(row.title)
+                                                .ifBlank { stringResource(R.string.ui_conversation_history_untitled) },
+                                            style = MaterialTheme.typography.titleSmall,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                        if (row.lastMessagePreview.isNotBlank()) {
+                                            Text(
+                                                row.lastMessagePreview,
+                                                style = MaterialTheme.typography.bodyMedium,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    uiState.searchInProgress -> item { SearchStatus(stringResource(R.string.ui_history_search_loading)) }
+                    uiState.searchFailed -> item {
+                        SearchStatus(stringResource(R.string.ui_history_search_failed))
+                        TextButton(onClick = { onQueryChange(uiState.query) }) {
+                            Text(stringResource(R.string.library_retry))
+                        }
+                    }
+                    hits.isEmpty() -> item { SearchStatus(stringResource(R.string.ui_history_search_empty)) }
+                    else -> {
+                        items(hits, key = { it.summary.id }) { hit ->
+                            SearchHitCard(hit, term, onClick = { onOpenConversation(hit.summary.id) })
+                        }
+                        if (uiState.searchResults?.hasMore == true) {
+                            item(key = "result_limit") { SearchStatus(stringResource(R.string.ui_history_search_limited)) }
+                        }
                     }
                 }
             }
@@ -121,21 +168,10 @@ private fun SearchStatus(text: String, modifier: Modifier = Modifier) {
 private fun SearchHitCard(hit: ConversationSearchHit, term: String, onClick: () -> Unit) {
     val title = ConversationFormatter.sanitizeDisplayTitle(hit.summary.title)
         .ifBlank { stringResource(R.string.ui_conversation_history_untitled) }
-    val highlight = MaterialTheme.colorScheme.secondaryContainer
-    val highlightText = MaterialTheme.colorScheme.onSecondaryContainer
-    val snippet = remember(hit.snippet, term, highlight, highlightText) {
-        buildAnnotatedString {
-            append(hit.snippet)
-            val start = hit.snippet.indexOf(term, ignoreCase = true)
-            if (term.isNotEmpty() && start >= 0) {
-                addStyle(SpanStyle(color = highlightText, background = highlight), start, start + term.length)
-            }
-        }
-    }
     SettingsGroupCard {
         SettingsItemSurface(onClick = onClick) {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(title, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(highlightMatches(title, term), style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 val roleLabel = when (hit.role) {
                     TranscriptRole.User -> R.string.ui_history_role_user
                     TranscriptRole.Assistant -> R.string.ui_history_role_assistant
@@ -146,7 +182,14 @@ private fun SearchHitCard(hit: ConversationSearchHit, term: String, onClick: () 
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                Text(snippet, style = MaterialTheme.typography.bodyMedium, maxLines = 4, overflow = TextOverflow.Ellipsis)
+                if (hit.role != null || hit.snippet != title) {
+                    Text(
+                        highlightMatches(hit.snippet, term),
+                        style = MaterialTheme.typography.bodyMedium,
+                        maxLines = 4,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
         }
     }
@@ -156,4 +199,23 @@ private fun ConversationSearchScope.labelRes(): Int = when (this) {
     ConversationSearchScope.All -> R.string.ui_history_search_all
     ConversationSearchScope.Pinned -> R.string.ui_history_search_pinned
     ConversationSearchScope.Unread -> R.string.ui_history_search_unread
+}
+
+@Composable
+private fun highlightMatches(text: String, term: String): AnnotatedString {
+    val colors = MaterialTheme.colorScheme
+    val highlight = SpanStyle(color = colors.onPrimaryContainer, background = colors.primaryContainer)
+    return remember(text, term, highlight) {
+        buildAnnotatedString {
+            append(text)
+            if (term.isNotEmpty()) {
+                var start = text.indexOf(term, ignoreCase = true)
+                while (start >= 0) {
+                    val end = start + term.length
+                    addStyle(highlight, start, end)
+                    start = text.indexOf(term, startIndex = end, ignoreCase = true)
+                }
+            }
+        }
+    }
 }

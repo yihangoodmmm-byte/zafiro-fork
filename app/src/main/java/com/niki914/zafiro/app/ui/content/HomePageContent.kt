@@ -8,29 +8,37 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Text
 import androidx.compose.ui.res.stringResource
 import androidx.compose.runtime.Composable
+import com.niki914.zafiro.app.ui.model.home.HomeTurnJump
+import com.niki914.zafiro.app.ui.model.home.BookmarkRepository
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.platform.LocalView
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.findViewTreeLifecycleOwner
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.niki914.uikit.infra.LocalHasActiveDialog
 import com.niki914.uikit.infra.ReportTitleBarCollapsed
 import com.niki914.uikit.infra.nav.pageViewModel
 import com.niki914.uikit.infra.scrollbar.rememberLiquidOverscrollController
+import com.niki914.zafiro.api.model.AgentState
 import com.niki914.zafiro.api.model.ApprovalDecision
 import com.niki914.zafiro.api.model.ApprovalRequest
-import com.niki914.zafiro.api.util.runCatchingCancellable
 import com.niki914.zafiro.app.R
 import com.niki914.zafiro.app.notification.TurnNotificationManager
 import com.niki914.zafiro.app.ui.content.dialog.ScreenControlConsentDialog
@@ -43,32 +51,30 @@ import com.niki914.zafiro.app.ui.model.home.HomeChatEffect
 import com.niki914.zafiro.app.ui.model.home.HomeChatIntent
 import com.niki914.zafiro.app.ui.model.home.HomeChatViewModel
 import com.niki914.zafiro.app.ui.model.home.MessageActionsDisplay
+import com.niki914.zafiro.app.ui.model.home.ModelCatalogStatus
+import com.niki914.zafiro.app.ui.model.home.ModelEntry
 import com.niki914.zafiro.business.application.ApplicationService
 import com.niki914.zafiro.repo.UpdateCheckHolder
 import com.niki914.zafiro.repo.XRepo
 import com.niki914.zafiro.service.findService
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-
-/**
- * 冷启动后仅首次进入 Home 时抢焦点弹键盘；进程内不再重复
- * （从设置页/历史页返回不打断用户）。仿 StartupPageContent.demoHasPlayed 的写法。
- */
-private var composerAutoFocusDone = false
-private const val AUTO_FOCUS_MAX_ATTEMPTS = 20
-private const val AUTO_FOCUS_RETRY_INTERVAL_MILLIS = 150L
 
 @Composable
 fun HomePageContent(
     isCurrentPage: Boolean = true,
     selectedConversationId: String?,
+    exactConversationSelection: Boolean,
     onConversationSelectionConsumed: (String) -> Unit,
     onActiveConversationChanged: (String?) -> Unit,
     onOpenHistory: () -> Unit,
     onOpenModelSettings: () -> Unit,
+    onOpenProjectSource: (String, String, Int) -> Unit = { _, _, _ -> },
+    onOpenWorkspaceWorkbench: (String) -> Unit = {},
 ) {
     val viewModel = pageViewModel<HomeChatViewModel>()
+    val recoveryDraft = stringResource(R.string.batch06_recovery_draft)
     val latestViewModel by rememberUpdatedState(viewModel)
+    val latestOpenWorkspaceWorkbench by rememberUpdatedState(onOpenWorkspaceWorkbench)
     val latestOnOpenHistory by rememberUpdatedState(onOpenHistory)
     val latestOnConversationSelectionConsumed by rememberUpdatedState(
         onConversationSelectionConsumed
@@ -76,28 +82,34 @@ fun HomePageContent(
     val latestOnActiveConversationChanged by rememberUpdatedState(onActiveConversationChanged)
     val uiState by viewModel.uiStateFlow.collectAsState()
     val latestUiState by rememberUpdatedState(uiState)
+    val loadingConversation by rememberUpdatedState(uiState.isLoadingConversation)
+    val latestIsCurrentPage by rememberUpdatedState(isCurrentPage)
+    val composerFocusRequester = remember { FocusRequester() }
+    val keyboardController = LocalSoftwareKeyboardController.current
 
-    // 附件失败提示：一次性 effect（不占状态）。
-    // 三条文案按原因分（D22）：解析不出路径 / 没拿到全局文件访问权 / 读不到文件。
+    val view = LocalView.current
+    DisposableEffect(view, viewModel, isCurrentPage) {
+        val lifecycle = if (isCurrentPage) view.findViewTreeLifecycleOwner()?.lifecycle else null
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                viewModel.sendIntent(HomeChatIntent.CheckClearedDraftExpiry)
+                viewModel.sendIntent(HomeChatIntent.RefreshWorkspace)
+            }
+        }
+        lifecycle?.addObserver(observer)
+        onDispose { lifecycle?.removeObserver(observer) }
+    }
     val attachToastContext = LocalContext.current
-    LaunchedEffect(viewModel) {
+    LaunchedEffect(viewModel, keyboardController) {
         viewModel.uiEffect.collect { effect ->
             when (effect) {
-                is HomeChatEffect.FileAttachFailed -> Toast.makeText(
-                    attachToastContext,
-                    when (effect.reason) {
-                        FileAttachReason.Unresolvable -> R.string.ui_home_attach_unresolvable
-                        FileAttachReason.NoPermission -> R.string.ui_home_attach_no_permission
-                        FileAttachReason.Unreadable -> R.string.ui_home_attach_unreadable
-                    },
-                    Toast.LENGTH_SHORT,
-                ).show()
+                is HomeChatEffect.OpenWorkspaceWorkbench -> latestOpenWorkspaceWorkbench(effect.path)
 
                 is HomeChatEffect.WorkspaceFailed -> Toast.makeText(
                     attachToastContext,
                     when (effect.reason) {
                         FileAttachReason.Unresolvable -> R.string.ui_home_workspace_invalid
-                        FileAttachReason.NoPermission -> R.string.ui_home_attach_no_permission
+                        FileAttachReason.NoPermission -> R.string.workspace_permission_lost
                         FileAttachReason.Unreadable -> R.string.ui_home_workspace_unavailable
                     },
                     Toast.LENGTH_LONG,
@@ -110,6 +122,17 @@ fun HomePageContent(
                 HomeChatEffect.TurnOptionsSaveFailed -> Toast.makeText(
                     attachToastContext, R.string.ui_home_task_options_save_failed, Toast.LENGTH_SHORT,
                 ).show()
+
+                HomeChatEffect.HistoryActionFailed -> Toast.makeText(
+                    attachToastContext, R.string.read_change_failed, Toast.LENGTH_LONG,
+                ).show()
+
+                HomeChatEffect.FocusComposer -> {
+                    if (latestIsCurrentPage && !latestUiState.isLoadingConversation && latestUiState.pendingApproval == null) {
+                        composerFocusRequester.requestFocus()
+                        keyboardController?.show()
+                    }
+                }
 
                 HomeChatEffect.RestoreDraftOccupied -> Toast.makeText(
                     attachToastContext, R.string.chat_restore_draft_occupied, Toast.LENGTH_LONG,
@@ -142,8 +165,14 @@ fun HomePageContent(
     }
     val density = LocalDensity.current
     val focusManager = LocalFocusManager.current
-    val keyboardController = LocalSoftwareKeyboardController.current
     val listState = rememberLazyListState()
+    val bookmarks by BookmarkRepository.items.collectAsState()
+    LaunchedEffect(uiState.currentConversationId, uiState.turns.size) {
+        val target = HomeTurnJump.consume(uiState.currentConversationId) ?: return@LaunchedEffect
+        if (uiState.turns.isEmpty()) return@LaunchedEffect
+        shouldFollowBottom = false
+        listState.scrollToItem(target.coerceIn(0, uiState.turns.lastIndex))
+    }
     val overscrollController = rememberLiquidOverscrollController()
 
     // Home 必须显式接管顶栏折叠信号：列表位置会由程序化驱动（自动贴底），且工具结果框
@@ -168,7 +197,6 @@ fun HomePageContent(
     val composerBottomPadding = effectiveImeBottom.coerceAtLeast(navigationBottom)
     // 首帧按双行输入区预留空间，后续跟随实测高度。
     val composerHeight = remember { mutableStateOf(100.dp) }
-    val bottomThresholdPx = with(density) { 24.dp.roundToPx() }
     val lastTurn = uiState.turns.lastOrNull()
     // 贴底由「滚动位置 + contentPadding」共同决定：composer 几何（ime 动画、多行输入
     // 长高）变化时 padding 跟着变，也必须重新贴底，否则最后一条消息被 composer 遮住
@@ -189,21 +217,14 @@ fun HomePageContent(
             composerHeight.value,
         )
     }
-    val isAtBottom by remember(listState, bottomThresholdPx) {
-        derivedStateOf {
-            val layoutInfo = listState.layoutInfo
-            val lastVisibleItem =
-                layoutInfo.visibleItemsInfo.lastOrNull() ?: return@derivedStateOf true
-            val viewportEnd = layoutInfo.viewportEndOffset
-            lastVisibleItem.index == layoutInfo.totalItemsCount - 1 &&
-                    lastVisibleItem.offset + lastVisibleItem.size <= viewportEnd + bottomThresholdPx
-        }
+    val isAtBottom by remember(listState) { derivedStateOf { listState.isAtHomeChatBottom } }
+    val shouldFollowBottomState = key(uiState.replyViewportEpoch) {
+        rememberScrollFollowState(
+            interactionSource = listState.interactionSource,
+            isScrollInProgress = { listState.isScrollInProgress },
+            isAtEnd = { isAtBottom },
+        )
     }
-    val shouldFollowBottomState = rememberScrollFollowState(
-        interactionSource = listState.interactionSource,
-        isScrollInProgress = { listState.isScrollInProgress },
-        isAtEnd = { isAtBottom },
-    )
     var shouldFollowBottom by shouldFollowBottomState
     val dismissInputFocus = remember(focusManager, keyboardController) {
         {
@@ -212,16 +233,46 @@ fun HomePageContent(
         }
     }
 
-    // 只在内容事件（bottomContentVersion）变化时跳转：恢复跟随本身不触发滚动，
-    // 避免「小幅上滚停在阈值内 → 恢复跟随 → 无内容也被拉回底部」
-    LaunchedEffect(bottomContentVersion) {
-        if (shouldFollowBottom) {
+    var readingAnchor by remember(uiState.currentConversationId, uiState.replyViewportEpoch) {
+        mutableStateOf<Pair<Int, Int>?>(null)
+    }
+    LaunchedEffect(isCurrentPage, uiState.replyViewportEpoch) {
+        if (!isCurrentPage) return@LaunchedEffect
+        readingAnchor?.let { (index, offset) ->
+            if (index in uiState.turns.indices) {
+                shouldFollowBottom = false
+                listState.scrollToItem(index, offset)
+            }
+        }
+        snapshotFlow {
+            if (shouldFollowBottom && listState.isAtHomeChatBottom) null
+            else listState.firstVisibleItemIndex to listState.firstVisibleItemScrollOffset
+        }.collect { readingAnchor = it }
+    }
+
+    // 上翻时暂停，流式增量、输入框增高和键盘动画都不能把读者拉回底部。
+    LaunchedEffect(uiState.currentConversationId, uiState.replyViewportEpoch, bottomContentVersion) {
+        if (uiState.turns.isNotEmpty() && shouldFollowBottom && !listState.isScrollInProgress) {
             listState.scrollToItem(uiState.turns.size)
         }
     }
-    LaunchedEffect(selectedConversationId) {
+    LaunchedEffect(viewModel, isCurrentPage, listState, shouldFollowBottomState, uiState.replyViewportEpoch) {
+        if (!isCurrentPage) return@LaunchedEffect
+        val epoch = uiState.replyViewportEpoch
+        snapshotFlow {
+            when {
+                loadingConversation -> null
+                isAtBottom && (shouldFollowBottom || listState.isScrollInProgress) -> true
+                !shouldFollowBottom && listState.canScrollForward -> false
+                else -> null
+            }
+        }.collect { atLatest ->
+            if (atLatest != null) viewModel.sendIntent(HomeChatIntent.ReplyViewportChanged(epoch, atLatest))
+        }
+    }
+    LaunchedEffect(selectedConversationId, exactConversationSelection) {
         val id = selectedConversationId?.takeIf { it.isNotBlank() } ?: return@LaunchedEffect
-        latestViewModel.sendIntent(HomeChatIntent.LoadConversation(id))
+        latestViewModel.sendIntent(HomeChatIntent.LoadConversation(id, exact = exactConversationSelection))
         latestOnConversationSelectionConsumed(id)
         TurnNotificationManager.cancelNotification(id)
     }
@@ -249,9 +300,11 @@ fun HomePageContent(
     }
 
     LaunchedEffect(isCurrentPage) {
-        latestViewModel.sendIntent(
-            if (isCurrentPage) HomeChatIntent.RefreshConfigs else HomeChatIntent.DismissQuickSwitch,
-        )
+        if (!isCurrentPage) {
+            latestViewModel.sendIntent(HomeChatIntent.DismissQuickSwitch)
+        } else if (latestUiState.catalogStatus != ModelCatalogStatus.Loading) {
+            latestViewModel.sendIntent(HomeChatIntent.RefreshConfigs)
+        }
     }
 
     DisposableEffect(Unit) {
@@ -263,38 +316,33 @@ fun HomePageContent(
     }
 
 
+    var findOpen by remember(uiState.currentConversationId) { mutableStateOf(false) }
     HomeTopBarContribution(
         isQuickSwitchVisible = uiState.isQuickSwitchVisible,
         onDismissQuickSwitch = {
             latestViewModel.sendIntent(HomeChatIntent.DismissQuickSwitch)
         },
         onOpenHistory = latestOnOpenHistory,
-        titleContent = { Text(stringResource(R.string.app_name)) },
+        onFind = if (uiState.turns.isNotEmpty() && !uiState.isLoadingConversation && uiState.pendingApproval == null) {
+            { dismissInputFocus(); findOpen = true }
+        } else null,
+        titleContent = {
+            Text(
+                text = uiState.currentConversationTitle?.takeIf { it.isNotBlank() }
+                    ?: stringResource(R.string.app_name),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        },
     )
 
-    val composerFocusRequester = remember { FocusRequester() }
-
-    val hasActiveDialog = LocalHasActiveDialog.current
-    // 冷启动键盘焦点：仅进程内首次进入 Home、无草稿输入、不在加载中且当前无弹窗时抢焦点。
-    // 标志在首次 effect 执行后即置位：无论聚焦成功、attempts 耗尽还是条件不满足
-    // （有草稿/正在生成），都不再重试 —— 否则回答完成时 isGenerating 翻转会重启
-    // 本 effect，导致"回答完成后自动弹键盘"（冷启动时未成功聚焦过的场景）。
-    if (!composerAutoFocusDone && !uiState.isLoadingConversation &&
-        !hasActiveDialog && !uiState.isQuickSwitchVisible
-    ) {
-        LaunchedEffect(uiState.input.isBlank(), uiState.isGenerating) {
-            if (uiState.input.isBlank() && !uiState.isGenerating) {
-                repeat(AUTO_FOCUS_MAX_ATTEMPTS) {
-                    delay(AUTO_FOCUS_RETRY_INTERVAL_MILLIS)
-                    val focused = runCatchingCancellable { composerFocusRequester.requestFocus() }.isSuccess
-                    if (focused) {
-                        keyboardController?.show()
-                        composerAutoFocusDone = true
-                        return@LaunchedEffect
-                    }
-                }
-            }
-            composerAutoFocusDone = true
+    val openModel: () -> Unit = {
+        dismissInputFocus()
+        when (uiState.modelEntry) {
+            ModelEntry.Setup -> onOpenModelSettings()
+            ModelEntry.Retry -> viewModel.sendIntent(HomeChatIntent.RefreshConfigs)
+            ModelEntry.Choose, ModelEntry.Ready -> viewModel.sendIntent(HomeChatIntent.OpenQuickSwitch)
+            ModelEntry.Loading -> Unit
         }
     }
 
@@ -306,14 +354,19 @@ fun HomePageContent(
         overscrollController = overscrollController,
         composerBottomPadding = composerBottomPadding,
         composerGap = composerGap,
+        keyboardActive = imeBottom > 0.dp,
         composerHeight = composerHeight,
         composerFocusRequester = composerFocusRequester,
         followBottom = shouldFollowBottomState,
         isAtBottom = isAtBottom,
         onContentTap = dismissInputFocus,
         onInputChange = { value ->
-            viewModel.sendIntent(HomeChatIntent.InputChanged(value))
+            viewModel.sendIntent(HomeChatIntent.EditInput(value, uiState.draftEpoch, uiState.currentConversationId))
         },
+        onSlashIntent = viewModel::sendIntent,
+        slashPageActive = isCurrentPage,
+        onVoiceInput = { value -> viewModel.sendIntent(HomeChatIntent.InputChanged(value)) },
+        onRestoreClearedDraft = { token -> viewModel.sendIntent(HomeChatIntent.RestoreClearedDraft(token)) },
         onSendClick = {
             val query = uiState.input.trim()
             val hasAttachments =
@@ -326,56 +379,48 @@ fun HomePageContent(
         },
         onCompactContext = { viewModel.sendIntent(HomeChatIntent.CompactContext) },
         onContextAction = { viewModel.sendIntent(it) },
+        findOpen = findOpen,
+        onOpenProjectSource = onOpenProjectSource,
+        onDismissFind = { findOpen = false },
+        bookmarks = bookmarks,
+        onPrepareRecovery = { viewModel.sendIntent(HomeChatIntent.PrepareRecoveryDraft(recoveryDraft, uiState.draftEpoch, uiState.currentConversationId)) },
         onStopClick = {
             viewModel.sendIntent(HomeChatIntent.StopGenerating)
         },
         modelSelector = {
             HomeQuickSwitchIsland(
                 uiStateProvider = { uiState },
-                onClick = {
-                    dismissInputFocus()
-                    if (uiState.savedConfigs.isEmpty()) onOpenModelSettings()
-                    else viewModel.sendIntent(HomeChatIntent.OpenQuickSwitch)
-                },
+                onClick = openModel,
                 onDismissRequest = { viewModel.sendIntent(HomeChatIntent.DismissQuickSwitch) },
                 onManageModels = onOpenModelSettings,
                 onSelectConfig = { viewModel.sendIntent(HomeChatIntent.SelectConfig(it)) },
                 onSelectReasoningEffort = { viewModel.sendIntent(HomeChatIntent.SelectReasoningEffort(it)) },
             )
         },
-        onModelClick = {
-            dismissInputFocus()
-            if (uiState.savedConfigs.isEmpty()) onOpenModelSettings()
-            else viewModel.sendIntent(HomeChatIntent.OpenQuickSwitch)
-        },
+        onModelClick = openModel,
         onRestoreFailedInput = { turnId ->
             viewModel.sendIntent(HomeChatIntent.RestoreFailedInput(turnId, uiState.currentConversationId))
         },
         pendingImages = uiState.pendingImages,
         pendingFiles = uiState.pendingFiles,
-        onImageAttached = { uri ->
-            viewModel.sendIntent(HomeChatIntent.ImageAttached(uri))
+        onImportAttachments = { sources, epoch ->
+            viewModel.sendIntent(HomeChatIntent.ImportAttachments(sources, epoch))
         },
+        onRetryAttachments = { viewModel.sendIntent(HomeChatIntent.RetryAttachments) },
+        onRemoveFailedAttachment = { viewModel.sendIntent(HomeChatIntent.RemoveFailedAttachment(it)) },
         onRemoveImage = { id ->
             viewModel.sendIntent(HomeChatIntent.ImageRemoved(id))
-        },
-        onCameraCaptured = { uri, path ->
-            viewModel.sendIntent(HomeChatIntent.CameraCaptured(uri, path))
-        },
-        onFileAttached = { uri ->
-            viewModel.sendIntent(HomeChatIntent.FileAttached(uri))
         },
         onRemoveFile = { id ->
             viewModel.sendIntent(HomeChatIntent.FileRemoved(id))
         },
         onWorkspaceSelected = { viewModel.sendIntent(HomeChatIntent.WorkspaceSelected(it)) },
+        onRefreshWorkspace = { viewModel.sendIntent(HomeChatIntent.RefreshWorkspace) },
+        onReauthorizeWorkspace = { viewModel.sendIntent(HomeChatIntent.ReauthorizeWorkspace) },
+        onOpenWorkspaceWorkbench = { viewModel.sendIntent(HomeChatIntent.OpenWorkspaceWorkbench) },
         onClearWorkspace = { viewModel.sendIntent(HomeChatIntent.ClearWorkspace) },
         onToggleWorkflow = { viewModel.sendIntent(HomeChatIntent.ToggleWorkflow) },
         onToggleReasoningGuide = { viewModel.sendIntent(HomeChatIntent.ToggleReasoningGuide) },
-        onOpenQuickSwitch = {
-            dismissInputFocus()
-            viewModel.sendIntent(HomeChatIntent.OpenQuickSwitch)
-        },
         onComposerFocusChanged = { focused ->
             isComposerFocused = focused
         },
@@ -413,19 +458,26 @@ fun HomePageContent(
         onDismiss = { dismissUpdateScope.launch { UpdateCheckHolder.dismiss() } },
     )
 
-    when (val request = uiState.pendingApproval) {
+    when (val request = uiState.pendingApproval.takeIf { isCurrentPage && !uiState.isLoadingConversation && !uiState.isStopping }) {
         is ApprovalRequest.ToolExecution -> {
             ToolPermissionDialog(
                 request = request,
-                onAllow = { viewModel.sendIntent(HomeChatIntent.ResolveApproval(ApprovalDecision.Allow)) },
-                onDeny = { viewModel.sendIntent(HomeChatIntent.ResolveApproval(ApprovalDecision.Deny)) },
+                onAllow = { viewModel.sendIntent(HomeChatIntent.ResolveApproval(ApprovalDecision.Allow, request)) },
+                onDeny = { viewModel.sendIntent(HomeChatIntent.ResolveApproval(ApprovalDecision.Deny, request)) },
+                onStop = if ((uiState.taskStatus as? AgentState.WaitingApproval)?.canStop == true) ({
+                    viewModel.sendIntent(HomeChatIntent.StopGenerating)
+                }) else null,
             )
         }
 
         is ApprovalRequest.ScreenControlConsent -> {
             ScreenControlConsentDialog(
-                onAgree = { viewModel.sendIntent(HomeChatIntent.ResolveApproval(ApprovalDecision.Allow)) },
-                onDeny = { viewModel.sendIntent(HomeChatIntent.ResolveApproval(ApprovalDecision.Deny)) },
+                request = request,
+                onAgree = { viewModel.sendIntent(HomeChatIntent.ResolveApproval(ApprovalDecision.Allow, request)) },
+                onDeny = { viewModel.sendIntent(HomeChatIntent.ResolveApproval(ApprovalDecision.Deny, request)) },
+                onStop = if ((uiState.taskStatus as? AgentState.WaitingApproval)?.canStop == true) ({
+                    viewModel.sendIntent(HomeChatIntent.StopGenerating)
+                }) else null,
             )
         }
 

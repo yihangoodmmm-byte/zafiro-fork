@@ -53,15 +53,22 @@ internal fun WorkflowReportCard(report: WorkflowPlanReport, active: Boolean) {
                 style = typography.labelMedium,
                 color = if (report.phase == Phase.Blocked) colors.error else colors.primary,
             )
-            Text(
-                text = stringResource(
-                    R.string.ui_home_workflow_counts,
-                    report.steps.count { it.status == StepStatus.Completed }, report.steps.size,
-                    report.checks.count { it.status == CheckStatus.Passed }, report.checks.size,
-                ),
-                style = typography.bodySmall,
-                color = colors.onSurfaceVariant,
-            )
+            if (report.steps.isNotEmpty() || report.checks.isNotEmpty()) {
+                Text(
+                    text = stringResource(
+                        R.string.ui_home_workflow_counts,
+                        report.steps.count { it.status == StepStatus.Completed }, report.steps.size,
+                        report.checks.count { it.status == CheckStatus.Passed }, report.checks.size,
+                    ),
+                    style = typography.bodySmall,
+                    color = colors.onSurfaceVariant,
+                )
+            }
+            if (active && !report.phase.isFinished && !expanded) {
+                report.steps.firstOrNull { it.status == StepStatus.InProgress }?.let { step ->
+                    WorkflowReportRow(step.title, stringResource(R.string.ui_home_workflow_executing), "")
+                }
+            }
             if (report.summary.isNotBlank()) {
                 Text(report.summary, style = typography.bodyMedium, maxLines = if (expanded) 10 else 3, overflow = TextOverflow.Ellipsis)
             }

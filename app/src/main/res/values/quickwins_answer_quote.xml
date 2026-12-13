@@ -1,0 +1,5 @@
+<resources>
+    <string name="answer_quote_select">选择引用</string>
+    <string name="answer_quote_insert">加入草稿</string>
+    <string name="answer_quote_hint">长按选择要引用的文字</string>
+</resources>

@@ -1,0 +1,4 @@
+<resources>
+    <string name="qw_main_result">Comando principal: %1$s</string>
+    <string name="qw_stage_unconfirmed">Sin verificar</string>
+</resources>

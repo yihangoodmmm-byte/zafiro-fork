@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="read_copy">複製</string>
+    <string name="read_edit_prompt">修改問題</string>
+    <string name="read_regenerate">重新產生回答</string>
+    <string name="read_options">回答選項</string>
+    <string name="read_fork">從這則回答建立分支</string>
+    <string name="read_branch_hint">編輯或建立分支會保留原對話，並在新對話中繼續。</string>
+    <string name="read_usage">本輪用量</string>
+    <string name="read_prev">上一個版本</string>
+    <string name="read_next">下一個版本</string>
+    <string name="read_version">版本 %1$d / %2$d</string>
+    <string name="read_code">程式碼</string>
+    <string name="read_copy_code">複製程式碼</string>
+    <string name="read_wrap">自動換行</string>
+    <string name="read_collapsed">已收合</string>
+    <string name="read_expanded">已展開</string>
+    <string name="read_interrupted">已中斷</string>
+    <string name="read_latest">回到最新訊息</string>
+    <string name="read_change_failed">操作未完成，請檢查目前的對話後再試。</string>
+    <string name="chat_response_token_usage">回應 %1$d · 輸入 %2$s · 輸出 %3$d · 每秒 %4$s 個權杖</string>
+    <string name="chat_response_token_estimated">估計 · %1$s</string>
+    <string name="ui_voice_read">朗讀回答</string>
+    <string name="ui_voice_read_stop">停止朗讀</string>
+    <string name="chat_restore_failed_input">還原到輸入框</string>
+    <string name="chat_restore_draft_occupied">輸入框已有草稿，未覆寫。</string>
+</resources>

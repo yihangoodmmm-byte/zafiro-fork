@@ -83,12 +83,7 @@ class LlmConfigsApi internal constructor(
             } else {
                 doc.configs + normalizedConfig
             }
-            // 仅新建时自动生效；编辑保存不改变 active 归属（若已失效由读取方兑底）
-            val nextActiveId = when {
-                !exists -> normalizedId
-                doc.configs.none { it.id == doc.activeId } -> normalizedId
-                else -> doc.activeId
-            }
+            val nextActiveId = if (doc.configs.isEmpty()) normalizedId else doc.activeId
             LlmConfigsSettingsCodec.encode(
                 doc.copy(
                     configs = updatedConfigs,
@@ -135,7 +130,7 @@ class LlmConfigsApi internal constructor(
             val configs = doc.configs.map { row ->
                 retainedById[row.id] ?: row
             } + retained.filterNot { it.id in existingIds }
-            val activeId = doc.activeId?.takeIf { id -> configs.any { it.id == id } } ?: retained.first().id
+            val activeId = if (doc.configs.isEmpty()) retained.first().id else doc.activeId
             LlmConfigsSettingsCodec.encode(doc.copy(configs = configs, activeId = activeId))
         }
         bumpRevision()

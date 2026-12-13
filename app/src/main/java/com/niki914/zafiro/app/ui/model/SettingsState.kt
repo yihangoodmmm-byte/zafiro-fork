@@ -1,7 +1,6 @@
 package com.niki914.zafiro.app.ui.model
 
 import androidx.annotation.StringRes
-import com.niki914.logging.Logger
 import com.niki914.uikit.base.ComposeMVIViewModel
 import com.niki914.zafiro.app.R
 import com.niki914.zafiro.app.ui.nav.ZafiroSettingsGroup
@@ -12,7 +11,8 @@ data class SettingsSectionUiState(
 )
 
 data class SettingsUiState(
-    val sections: List<SettingsSectionUiState> = emptyList(),
+    val sections: List<SettingsSectionUiState>,
+    val advancedSections: List<SettingsSectionUiState>,
 )
 
 sealed interface SettingsIntent
@@ -20,90 +20,37 @@ sealed interface SettingsIntent
 sealed interface SettingsEffect
 
 class SettingsViewModel : ComposeMVIViewModel<SettingsIntent, SettingsUiState, SettingsEffect>() {
-
-    override fun initUiState(): SettingsUiState {
-        val state = buildSettingsUiState(defaultHiddenSettingsGroups())
-        Logger.d(
-            LOG_TAG,
-            "initUiState sections=${state.sections.size} " +
-                    "groups=${state.sections.sumOf { it.groups.size }}"
-        )
-        return state
-    }
+    override fun initUiState(): SettingsUiState = buildSettingsUiState()
 
     override suspend fun handleIntent(intent: SettingsIntent) = Unit
-
-    private companion object {
-        private const val LOG_TAG = "niki914_zafiro_SettingsViewModel"
-    }
 }
 
-private data class SettingsSectionDefinition(
-    @StringRes val titleRes: Int,
-    val groups: List<ZafiroSettingsGroup>,
+internal fun buildSettingsUiState(): SettingsUiState = SettingsUiState(
+    sections = listOf(
+        SettingsSectionUiState(
+            R.string.batch07_everyday,
+            listOf(ZafiroSettingsGroup.ModelConfig, ZafiroSettingsGroup.Theme, ZafiroSettingsGroup.GeneralSettings),
+        ),
+        SettingsSectionUiState(
+            R.string.ui_settings_section_app,
+            listOf(ZafiroSettingsGroup.Storage, ZafiroSettingsGroup.Advanced, ZafiroSettingsGroup.About),
+        ),
+    ),
+    advancedSections = listOf(
+        SettingsSectionUiState(
+            R.string.batch07_agent_behavior,
+            listOf(ZafiroSettingsGroup.Memory, ZafiroSettingsGroup.RuntimeControl),
+        ),
+        SettingsSectionUiState(
+            R.string.ui_settings_section_ability,
+            listOf(
+                ZafiroSettingsGroup.Tools, ZafiroSettingsGroup.Skills, ZafiroSettingsGroup.Actions,
+                ZafiroSettingsGroup.Mcp, ZafiroSettingsGroup.McpService,
+            ),
+        ),
+        SettingsSectionUiState(
+            R.string.ui_settings_section_rules,
+            listOf(ZafiroSettingsGroup.ExecutionRules, ZafiroSettingsGroup.Takeover),
+        ),
+    ),
 )
-
-internal fun buildSettingsUiState(
-    hiddenGroups: Set<ZafiroSettingsGroup>,
-): SettingsUiState {
-    return SettingsUiState(
-        sections = settingsSections()
-            .mapNotNull { section ->
-                val groups = section.groups.filterNot(hiddenGroups::contains)
-                groups.takeIf { it.isNotEmpty() }?.let {
-                    SettingsSectionUiState(
-                        titleRes = section.titleRes,
-                        groups = groups,
-                    )
-                }
-            }
-    )
-}
-
-private fun settingsSections(): List<SettingsSectionDefinition> {
-    return listOf(
-        SettingsSectionDefinition(
-            titleRes = R.string.ui_settings_section_model,
-            groups = listOf(
-                ZafiroSettingsGroup.ModelConfig,
-                ZafiroSettingsGroup.Memory,
-                ZafiroSettingsGroup.RuntimeControl,
-            ),
-        ),
-        SettingsSectionDefinition(
-            titleRes = R.string.ui_settings_section_general,
-            groups = listOf(
-                ZafiroSettingsGroup.Theme,
-                ZafiroSettingsGroup.GeneralSettings,
-            ),
-        ),
-        SettingsSectionDefinition(
-            titleRes = R.string.ui_settings_section_ability,
-            groups = listOf(
-                ZafiroSettingsGroup.Tools,
-                ZafiroSettingsGroup.Skills,
-                ZafiroSettingsGroup.Actions,
-                ZafiroSettingsGroup.Mcp,
-                ZafiroSettingsGroup.McpService,
-            ),
-        ),
-        SettingsSectionDefinition(
-            titleRes = R.string.ui_settings_section_rules,
-            groups = listOf(
-                ZafiroSettingsGroup.Takeover,
-                ZafiroSettingsGroup.ExecutionRules,
-            ),
-        ),
-        SettingsSectionDefinition(
-            titleRes = R.string.ui_settings_section_app,
-            groups = listOf(
-                ZafiroSettingsGroup.Storage,
-                ZafiroSettingsGroup.About,
-            ),
-        ),
-    )
-}
-
-private fun defaultHiddenSettingsGroups(): Set<ZafiroSettingsGroup> {
-    return emptySet()
-}

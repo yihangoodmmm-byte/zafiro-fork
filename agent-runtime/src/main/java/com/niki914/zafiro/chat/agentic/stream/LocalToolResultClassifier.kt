@@ -87,12 +87,13 @@ data class ParsedToolResult(
                 ?.contentOrNull
                 ?.takeIf { it.isNotBlank() }
             if (errorCode != null) {
+                val policyCode = (error?.get("policy_code") as? JsonPrimitive)?.contentOrNull
                 val errorMessage = (error?.get("message") as? JsonPrimitive)
                     ?.contentOrNull
                     ?.takeIf { it.isNotBlank() }
                 return ParsedToolResult(
                     status = TextToolResult.Status.Failure,
-                    code = errorCode,
+                    code = if (errorCode == "COMMAND_BLOCKED" && policyCode == "CONFIRM_DENIED") policyCode else errorCode,
                     message = errorMessage ?: errorCode,
                     payload = raw,
                     protocol = Protocol.JsonStructured,
@@ -108,7 +109,7 @@ data class ParsedToolResult(
                     }
                 return ParsedToolResult(
                     status = TextToolResult.Status.Failure,
-                    code = "OK_FALSE",
+                    code = (json["code"] as? JsonPrimitive)?.contentOrNull ?: "OK_FALSE",
                     message = statusMsg ?: "Tool returned ok=false.",
                     payload = raw,
                     protocol = Protocol.JsonStructured,

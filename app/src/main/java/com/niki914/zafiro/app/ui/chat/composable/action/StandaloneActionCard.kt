@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -24,7 +25,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
+import com.niki914.zafiro.app.R
 import com.niki914.uikit.infra.shape.G2FieldShape
 import com.niki914.zafiro.app.ui.chat.composable.body.ActionBodyDispatcher
 import com.niki914.zafiro.app.ui.chat.model.ActionContainerTone
@@ -97,6 +103,19 @@ internal fun StandaloneActionCard(
 
     val canToggle = !action.nonCollapsible
     val isExpanded = action.isExpanded
+    val toggleState = stringResource(if (isExpanded) R.string.read_expanded else R.string.read_collapsed)
+    val toggleLabel = if (action.isGroupSummary) {
+        stringResource(if (isExpanded) R.string.quickwin_collapse_group else R.string.quickwin_expand_group)
+    } else null
+    val toggle = if (!canToggle) Modifier else Modifier
+        .semantics { stateDescription = toggleState }
+        .clickable(
+            role = Role.Button,
+            interactionSource = interaction,
+            indication = null,
+            onClickLabel = toggleLabel,
+            onClick = action.onToggle,
+        )
 
     Column(
         modifier = modifier
@@ -106,34 +125,15 @@ internal fun StandaloneActionCard(
                 scaleY = scale
             }
             .background(resolvedContainerColor.copy(alpha = surfaceAlpha), shape)
-            .then(
-                if (!isExpanded && canToggle) {
-                    Modifier.clickable(
-                        interactionSource = interaction,
-                        indication = null,
-                        onClick = action.onToggle,
-                    )
-                } else {
-                    Modifier
-                }
-            )
+            .then(if (isExpanded) Modifier else toggle)
             .padding(vertical = BlockContainerPadY),
     ) {
         ActionHeader(
             action = action,
             modifier = Modifier
                 .fillMaxWidth()
-                .then(
-                    if (isExpanded && canToggle) {
-                        Modifier.clickable(
-                            interactionSource = interaction,
-                            indication = null,
-                            onClick = action.onToggle,
-                        )
-                    } else {
-                        Modifier
-                    }
-                )
+                .then(if (isExpanded) toggle else Modifier)
+                .heightIn(min = 48.dp)
                 .padding(horizontal = headerInset),
         )
 

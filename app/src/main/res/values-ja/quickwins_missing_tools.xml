@@ -1,0 +1,5 @@
+<resources>
+    <string name="qw_main_tool_missing">メインコマンドの終了コードは 127 です。ログで見つからないコマンドを確認してください。</string>
+    <string name="qw_check_tool_missing">チェックコマンドの終了コードは 127 です。チェックログを確認してください。</string>
+    <string name="qw_missing_tool_names">ログで未検出：%1$s</string>
+</resources>

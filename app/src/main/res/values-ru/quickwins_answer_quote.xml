@@ -1,0 +1,5 @@
+<resources>
+    <string name="answer_quote_select">Выбрать цитату</string>
+    <string name="answer_quote_insert">Добавить в черновик</string>
+    <string name="answer_quote_hint">Нажмите и удерживайте, чтобы выделить текст</string>
+</resources>

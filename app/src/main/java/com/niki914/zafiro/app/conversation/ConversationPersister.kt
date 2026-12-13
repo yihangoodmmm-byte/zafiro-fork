@@ -10,6 +10,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.util.concurrent.ConcurrentHashMap
 
 /**
@@ -32,6 +34,8 @@ object ConversationPersister {
 
     /** 已持久化条数（按会话 id 隔离）。内存态，重启后按 Room 现有条数重建。 */
     private val persistedCountBySession = ConcurrentHashMap<String, Int>()
+
+    private val persistMutex = Mutex()
 
     fun start(
         scope: CoroutineScope,
@@ -87,14 +91,20 @@ object ConversationPersister {
         conversationId: () -> String?,
     ) {
         scope.launch {
+            var waitingConversation: String? = null
             status.distinctUntilChanged().collect { state ->
+                if (state !is AgentState.WaitingApproval) {
+                    waitingConversation?.let(TurnNotificationManager::cancelNotification)
+                    waitingConversation = null
+                }
                 val boundary = when (state) {
                     is AgentState.WaitingApproval -> true
-                    is AgentState.Idle -> state.lastOutcome != null
+                    is AgentState.Idle -> !state.restored && state.lastOutcome != null
                     else -> false
                 }
                 if (boundary) {
                     conversationId()?.let { id ->
+                        if (state is AgentState.WaitingApproval) waitingConversation = id
                         try {
                             ConversationRepo.touchConversation(id)
                             if (ConversationRepo.setHasUnread(id, true)) {
@@ -111,13 +121,13 @@ object ConversationPersister {
     }
 
     /** 单条快照的增量落盘（internal 供测试直接调用，绕开流接线与 Room IO 时序）。 */
-    internal suspend fun persistNow(conversation: Conversation) {
+    internal suspend fun persistNow(conversation: Conversation) = persistMutex.withLock {
         val sessionId = conversation.id
         val persisted = persistedCountBySession.getOrPut(sessionId) {
             ConversationRepo.countEntries(sessionId)
         }
         val history = conversation.history
-        if (history.size <= persisted) return
+        if (history.size <= persisted) return@withLock
 
         val newEntries = history.drop(persisted).mapIndexed { index, entry ->
             val absoluteIndex = persisted + index

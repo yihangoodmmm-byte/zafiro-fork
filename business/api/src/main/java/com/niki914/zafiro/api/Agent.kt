@@ -7,6 +7,7 @@ import com.niki914.zafiro.api.model.ContextCompaction
 import com.niki914.zafiro.api.model.Conversation
 import com.niki914.zafiro.api.model.ConversationId
 import com.niki914.zafiro.api.model.Draft
+import com.niki914.zafiro.api.model.Attachment
 import com.niki914.zafiro.api.model.TurnId
 import kotlinx.coroutines.flow.StateFlow
 
@@ -81,6 +82,9 @@ interface Agent : AgentControl {
 
     /** 清空草稿。消费方：发送后、新建会话。 */
     fun clearDraft()
+
+    /** Import a selected image without changing the draft. */
+    suspend fun importImage(uri: String): Attachment? = null
 
     /**
      * 用当前草稿发起一轮。实现在同一次归约里消费掉草稿（发起即清空），

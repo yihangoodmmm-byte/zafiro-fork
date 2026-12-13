@@ -1,0 +1,12 @@
+<resources>
+    <string name="mention_folder">项目目录：%1$s</string>
+    <string name="mention_up">上一级</string>
+    <string name="mention_directory">目录：%1$s</string>
+    <string name="mention_bind">请先选择项目</string>
+    <string name="mention_missing">文件已消失或不可用</string>
+    <string name="mention_unavailable">无法访问项目目录，请检查项目授权</string>
+    <string name="mention_loading">正在加载目录…</string>
+    <string name="mention_empty">目录为空</string>
+    <string name="mention_no_match">当前目录没有匹配项</string>
+    <string name="mention_more">还有更多，请继续筛选</string>
+</resources>

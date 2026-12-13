@@ -5,6 +5,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import com.niki914.zafiro.business.application.ApplicationService
 import androidx.annotation.StringRes
 import androidx.core.app.NotificationCompat
 import com.niki914.zafiro.api.model.AgentState
@@ -66,7 +67,7 @@ object ResidentNotificationBuilder {
         is AgentState.WaitingApproval -> COLOR_WAITING_APPROVAL
 
         is AgentState.Idle -> when (status.lastOutcome) {
-            TurnOutcome.Failed -> COLOR_FAILED
+            TurnOutcome.Failed, TurnOutcome.Unknown -> COLOR_FAILED
             null, TurnOutcome.Completed, TurnOutcome.Interrupted -> COLOR_IDLE
         }
     }
@@ -79,9 +80,11 @@ object ResidentNotificationBuilder {
     @StringRes
     fun resolveTitleResId(state: AgentState): Int = when (state) {
         is AgentState.Idle -> when (state.lastOutcome) {
-            null, TurnOutcome.Completed -> R.string.agent_resident_title_idle
+            null -> R.string.agent_resident_title_idle
+            TurnOutcome.Completed -> R.string.batch06_completed
             TurnOutcome.Failed -> R.string.agent_resident_title_failed
-            TurnOutcome.Interrupted -> R.string.agent_resident_title_interrupted
+            TurnOutcome.Unknown -> R.string.batch06_unknown
+            TurnOutcome.Interrupted -> R.string.batch06_interrupted
         }
 
         is AgentState.Thinking -> R.string.agent_resident_title_thinking
@@ -130,9 +133,13 @@ object ResidentNotificationBuilder {
     /**
      * 生成点击常驻通知主体跳转主页的 [PendingIntent]。
      */
-    fun createContentIntent(context: Context): PendingIntent {
+    fun createContentIntent(context: Context, conversationId: String? = null): PendingIntent {
         val intent = Intent(context, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
+            conversationId?.let {
+                data = Uri.Builder().scheme("zafiro-resident").appendPath(it).build()
+                putExtra(ApplicationService.EXTRA_TARGET_CONVERSATION_ID, it)
+            }
         }
         val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         return PendingIntent.getActivity(context, REQUEST_CODE_CONTENT, intent, flags)

@@ -1,6 +1,7 @@
 package com.niki914.zafiro.app.conversation
 
 import com.niki914.okia.conversation.Conversation
+import com.niki914.zafiro.api.model.TurnOutcome
 import com.niki914.zafiro.api.model.AgentState
 import com.niki914.zafiro.api.model.ConversationId
 import com.niki914.zafiro.business.agent.ConversationStore_Tmp
@@ -25,6 +26,7 @@ class RoomConversationStore_Tmp : ConversationStore_Tmp {
             conversation = ConversationFormatter.toConversation(record.snapshot),
             draftText = "", // 死字段：不再消费
             configId = record.configId,
+            lastRunOutcome = TurnOutcome.entries.firstOrNull { it.name == record.lastRunOutcome },
         )
     }
 
@@ -41,6 +43,16 @@ class RoomConversationStore_Tmp : ConversationStore_Tmp {
     @Deprecated("Dead method: draft has migrated to XRepo global storage.")
     override suspend fun saveDraft(id: ConversationId, draftText: String) {
         // no-op: 草稿已改由 XRepo 全局管理
+    }
+
+    override suspend fun markRunStarted(id: ConversationId) {
+        check(ConversationRepo.dao().markRunStarted(id.value, TurnOutcome.Unknown.name) == 1)
+    }
+
+    override suspend fun markRunFinished(id: ConversationId, outcome: TurnOutcome, snapshot: Conversation) {
+        check(snapshot.id == id.value)
+        ConversationPersister.persistNow(snapshot)
+        ConversationRepo.dao().markRunFinished(id.value, outcome.name, TurnOutcome.Unknown.name)
     }
 
     override suspend fun setLastOpened(id: ConversationId?) {

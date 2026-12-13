@@ -12,6 +12,8 @@ import kotlinx.serialization.json.Json
  * 序列化说明：字段声明顺序即写盘 key 顺序（与历史手写 encode 一致），
  * 缺 key 走默认值，未知 key（如已删除的旧字段）直接忽略，畸形 JSON 回全默认值。
  */
+internal const val DEFAULT_LLM_IDLE_TIMEOUT_SECONDS = 60L
+internal const val DEFAULT_LLM_RETRY_MAX_ATTEMPTS = 3
 const val DEFAULT_COMPACTION_THRESHOLD_TOKENS: Int = 80_000
 
 @Serializable
@@ -29,15 +31,19 @@ internal data class AppStateSettings(
     /** 主题深浅色模式；system/light/dark。 */
     @SerialName("theme_mode")
     val themeMode: String = "system",
+    @SerialName("reduce_motion")
+    val reduceMotion: Boolean = false,
+    @SerialName("interface_haptics_enabled")
+    val interfaceHapticsEnabled: Boolean = true,
     /** Markdown 字体排版缩放比例；基准为 1.0f (100%)。 */
     @SerialName("markdown_scale")
     val markdownScale: Float = 1.0f,
     /** 流式空闲超时秒数；0 = 不超时。 */
     @SerialName("llm_idle_timeout_seconds")
-    val llmIdleTimeoutSeconds: Long = 60L,
+    val llmIdleTimeoutSeconds: Long = DEFAULT_LLM_IDLE_TIMEOUT_SECONDS,
     /** 传输层自动重试次数。 */
     @SerialName("llm_retry_max_attempts")
-    val llmRetryMaxAttempts: Int = 3,
+    val llmRetryMaxAttempts: Int = DEFAULT_LLM_RETRY_MAX_ATTEMPTS,
     /** 复读检测灵敏度档位（RepetitionSensitivity.wireValue）。 */
     @SerialName("repetition_sensitivity")
     val repetitionSensitivity: String = "loose",
@@ -77,8 +83,8 @@ internal data class AppStateSettings(
     /** 全局输入框草稿文本（跨会话/新建会话保持，冷启动自动恢复）。 */
     @SerialName("draft_text")
     val draftText: String = "",
-    @SerialName("chat_workspace_path")
-    val chatWorkspacePath: String = "",
+    @SerialName("chat_workspaces")
+    val chatWorkspaces: Map<String, String> = emptyMap(),
     @SerialName("chat_workflow_enabled")
     val chatWorkflowEnabled: Boolean = false,
     @SerialName("chat_reasoning_guide_enabled")

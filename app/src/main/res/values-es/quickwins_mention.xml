@@ -1,0 +1,12 @@
+<resources>
+    <string name="mention_folder">Carpeta del proyecto: %1$s</string>
+    <string name="mention_up">Carpeta superior</string>
+    <string name="mention_directory">Carpeta: %1$s</string>
+    <string name="mention_bind">Selecciona primero un proyecto</string>
+    <string name="mention_missing">El archivo no está disponible</string>
+    <string name="mention_unavailable">No se puede abrir la carpeta. Comprueba los permisos del proyecto.</string>
+    <string name="mention_loading">Cargando carpeta…</string>
+    <string name="mention_empty">La carpeta está vacía</string>
+    <string name="mention_no_match">No hay coincidencias en esta carpeta</string>
+    <string name="mention_more">Hay más resultados. Sigue escribiendo para filtrar.</string>
+</resources>

@@ -72,7 +72,7 @@ in the result — read it back with shell commands (e.g. cat) when needed.
         val decision = preflight.evaluate(code, toolName = name)
         if (!decision.allowed) {
             return TextToolResult.failure(
-                code = "COMMAND_BLOCKED",
+                code = decision.code.takeIf { it == "CONFIRM_DENIED" } ?: "COMMAND_BLOCKED",
                 message = buildString {
                     append(decision.reason.ifBlank { "Code blocked by execution rule." })
                     decision.matchedRuleId?.let { append("\nmatched_rule_id: $it") }

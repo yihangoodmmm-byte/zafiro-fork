@@ -30,6 +30,12 @@ object DefaultHomeConversationStore : HomeConversationStore {
 
     override suspend fun saveTurnOptions(options: ChatTurnOptions) = XRepo.setChatTurnOptions(options)
 
+    override suspend fun loadWorkspace(key: String): String? = XRepo.chatWorkspace(key)
+
+    override suspend fun saveWorkspace(key: String, path: String?) = XRepo.setChatWorkspace(key, path)
+
+    override suspend fun assignDraftWorkspace(key: String, path: String) = XRepo.assignDraftWorkspace(key, path)
+
     override suspend fun bindConfig(conversationId: String) {
         val record = ConversationRepo.getConversation(conversationId) ?: return
         if (record.configId.isNotBlank()) return

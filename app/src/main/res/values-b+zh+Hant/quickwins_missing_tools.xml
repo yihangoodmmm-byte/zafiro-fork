@@ -1,0 +1,5 @@
+<resources>
+    <string name="qw_main_tool_missing">主命令結束碼 127：可能找不到命令，請查看記錄確認缺少的工具。</string>
+    <string name="qw_check_tool_missing">檢查命令結束碼 127：可能找不到命令，請查看檢查記錄。</string>
+    <string name="qw_missing_tool_names">記錄回報找不到：%1$s</string>
+</resources>

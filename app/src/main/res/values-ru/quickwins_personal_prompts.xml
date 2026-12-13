@@ -1,0 +1,8 @@
+<resources>
+    <string name="personal_prompt_new">Сохранить личный шаблон</string>
+    <string name="personal_prompt_name">Короткое имя (1–24 строчные буквы a–z)</string>
+    <string name="personal_prompt_body">Текст шаблона</string>
+    <string name="personal_prompt_pin">Закрепить</string>
+    <string name="personal_prompt_save">Сохранить</string>
+    <string name="personal_prompt_pinned">/%1$s · Закреплено</string>
+</resources>

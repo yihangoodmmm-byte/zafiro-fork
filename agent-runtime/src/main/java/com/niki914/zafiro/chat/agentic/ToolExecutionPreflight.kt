@@ -63,6 +63,7 @@ class ToolExecutionPreflight(
         command: String,
         toolName: String,
         identity: String? = null,
+        target: String? = null,
     ): PreflightDecision {
         val rules = listExecutionRules()
         if (rules.isEmpty()) {
@@ -107,6 +108,8 @@ class ToolExecutionPreflight(
                             command = command,
                             ruleName = rule.name,
                             matchedPattern = matchedText,
+                            target = target ?: currentToolWorkspace(),
+                            identity = identity,
                         )
                     ) ?: ApprovalDecision.Abstain
                     when (decision) {

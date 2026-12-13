@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="library_active_warning">This includes the current chat. A blank chat will open.</string>
+    <string name="library_all">Select all</string>
+    <string name="library_approval">Awaiting approval</string>
+    <string name="library_back">Back</string>
+    <string name="library_current">Current</string>
+    <string name="library_done">Close</string>
+    <string name="library_failed">Action not completed. Try again.</string>
+    <string name="library_impact">Chat groups: %1$d. Versions: %2$d. Running tasks will stop. You can restore the chats from Trash for %3$d days.</string>
+    <string name="library_move">Move to Trash</string>
+    <string name="library_move_failed">Some chats couldn’t be moved to Trash. Try again.</string>
+    <string name="library_moved">Chat groups moved to Trash: %1$d</string>
+    <string name="library_none">Deselect all</string>
+    <string name="library_not_selected">Not selected</string>
+    <string name="library_options">More actions for “%1$s”</string>
+    <string name="library_rename_group">The new title applies to all versions of this chat.</string>
+    <string name="library_restored">Chats restored</string>
+    <string name="library_retry">Retry</string>
+    <string name="library_select">Select chats</string>
+    <string name="library_selected">Selected</string>
+    <string name="library_undo">Undo</string>
+    <string name="library_versions">%1$d versions</string>
+</resources>

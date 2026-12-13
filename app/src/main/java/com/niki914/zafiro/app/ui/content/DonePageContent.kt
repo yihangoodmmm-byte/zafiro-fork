@@ -71,7 +71,7 @@ fun DonePageContent(
                     textAlign = TextAlign.Center,
                 )
                 Text(
-                    text = stringResource(R.string.ui_onboard_done_description),
+                    text = stringResource(R.string.setup_first_message),
                     style = TextStyle(
                         fontSize = 16.sp,
                         lineHeight = 22.sp,

@@ -143,7 +143,7 @@ Store the result of a run by printing from main; stdout is returned.
         }
         preflight.evaluate(code, toolName = name).takeIf { !it.allowed }?.let { decision ->
             return BuiltinToolResult.failure(
-                code = "COMMAND_BLOCKED",
+                code = decision.code.takeIf { it == "CONFIRM_DENIED" } ?: "COMMAND_BLOCKED",
                 message = decision.reason.ifBlank { "Code blocked by execution rule." },
             )
         }
@@ -220,7 +220,7 @@ Store the result of a run by printing from main; stdout is returned.
         preflight.evaluate(evidence, toolName = name).takeIf { !it.allowed }
             ?.let { decision ->
                 return BuiltinToolResult.failure(
-                    code = "COMMAND_BLOCKED",
+                    code = decision.code.takeIf { it == "CONFIRM_DENIED" } ?: "COMMAND_BLOCKED",
                     message = decision.reason.ifBlank { "Code blocked by execution rule." },
                 )
             }

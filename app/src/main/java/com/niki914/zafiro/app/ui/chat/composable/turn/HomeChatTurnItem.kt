@@ -5,12 +5,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.res.stringResource
-import com.niki914.zafiro.app.R
 import com.niki914.zafiro.app.ui.chat.composable.TurnItem
 import com.niki914.zafiro.app.ui.chat.composable.bubble.UserBubblePosition
 import com.niki914.zafiro.app.ui.chat.composable.section.CompactedDividerItem
-import com.niki914.zafiro.app.ui.chat.helper.ZafiroToast
 import com.niki914.zafiro.app.ui.chat.helper.honestCopyToClipboard
 import com.niki914.zafiro.app.ui.chat.mapper.toTurnUiModel
 import com.niki914.zafiro.app.ui.model.home.ActionSource
@@ -33,7 +30,8 @@ internal fun HomeChatTurnItem(
     userGroupText: String,
     onContentTap: () -> Unit,
     onReGenerate: (Long) -> Unit,
-    onFork: (Long) -> Unit,
+    onMore: (Long) -> Unit,
+    canChangeHistory: Boolean,
     onRewind: (Long) -> Unit,
     onReadAloud: (() -> Unit)? = null,
     isReadingAloud: Boolean = false,
@@ -59,11 +57,7 @@ internal fun HomeChatTurnItem(
         return
     }
 
-    // Agent 操作行：仅正生成中的末轮隐藏；已结束的旧 turn 常显（复制无害，
-    // 重新生成/分叉/回退在生成中点按弹 toast，见 guarded 回调）
     val canToggleAction = turn.blocks.isNotEmpty() && (!isGenerating || !isLastTurn)
-    // User 操作行资格：生成中同样放开（历史遗留修复：复制无害，重新生成/回退由 Controller 护栏拦截）；
-    // 最后一条 turn 即使无内容也放开，使本条 query 仍可复制
     val userRowEligible = turn.blocks.isNotEmpty() || isLastTurn
     val isUserGroupTail = turn.id == userGroupTailTurnId
 
@@ -77,23 +71,7 @@ internal fun HomeChatTurnItem(
         }
     }
 
-    fun toastGenerating() {
-        ZafiroToast.show(R.string.ui_toast_generating)
-    }
-    // 生成中：危险动作（重新生成/分叉/回退）弹 toast 提示，不透传给 Controller（其护栏会静默吞掉）
-    val guardedReGenerate: (Long) -> Unit = { id ->
-        if (isGenerating) toastGenerating() else onReGenerate(id)
-    }
-    val guardedFork: (Long) -> Unit = { id ->
-        if (isGenerating) toastGenerating() else onFork(id)
-    }
-    val guardedRewind: (Long) -> Unit = { id ->
-        if (isGenerating) toastGenerating() else onRewind(id)
-    }
-
-    val isActionExpanded = expandedActionTurnId == turn.id
-    val actionSource = expandedActionSource
-    val showActionRow = isActionExpanded
+    val showActionRow = expandedActionTurnId == turn.id
 
     val turnUi = turn.toTurnUiModel(
         alwaysShowDetailed = alwaysShowDetailed,
@@ -109,24 +87,26 @@ internal fun HomeChatTurnItem(
         userRowEligible = userRowEligible,
         userGroupTappable = userGroupTappable,
         userGroupText = userGroupText,
-        showUserActionRow = showActionRow && actionSource == ActionSource.User,
-        showAgentActionRow = showActionRow && actionSource == ActionSource.Agent,
+        showUserActionRow = showActionRow && expandedActionSource == ActionSource.User,
+        showAgentActionRow = showActionRow && expandedActionSource == ActionSource.Agent,
         canToggleAgentAction = canToggleAction,
         actionsDisplay = actionsDisplay,
         onContentTap = onContentTap,
         onToggleUserAction = { onToggleActionRow(userGroupTailTurnId, ActionSource.User) },
         onToggleAgentAction = { onToggleActionRow(turn.id, ActionSource.Agent) },
-        onCopyText = { copyText(it) },
-        onReGenerate = { guardedReGenerate(turn.id) },
-        onFork = { guardedFork(turn.id) },
-        onRewind = { guardedRewind(turn.id) },
+        onCopyText = ::copyText,
+        onCopyAnswer = if (turn.hasReplyText) ({ copyText(turn.replyText()) }) else null,
+        canChangeHistory = canChangeHistory,
+        onReGenerate = { onReGenerate(turn.id) },
+        onMore = { onMore(turn.id) },
+        onRewind = { onRewind(turn.id) },
         onReadAloud = onReadAloud,
         isReadingAloud = isReadingAloud,
         branchIndex = branchIndex,
         branchCount = branchCount,
         isTurnActive = isLastTurn && isGenerating,
         onRestoreFailedInput = onRestoreFailedInput?.takeIf {
-            !isGenerating && turn.blocks.any { it is HomeChatBlock.Error } &&
+            canChangeHistory && turn.blocks.any { it is HomeChatBlock.Error } &&
                 (turn.userText.isNotBlank() || turn.images.isNotEmpty() || turn.files.isNotEmpty())
         },
         onSwitchBranch = onSwitchBranch,

@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -57,7 +58,8 @@ internal fun AssistantMarkdownTable(
     val cellPadding = LocalMarkdownDimens.current.tableCellPadding
     val gridThickness = LocalMarkdownDimens.current.dividerThickness
     val tableBackground = LocalMarkdownColors.current.tableBackground
-    val gridColor = LocalMarkdownColors.current.dividerColor
+    val colors = MaterialTheme.colorScheme
+    val gridColor = LocalMarkdownColors.current.dividerColor.copy(alpha = 0.35f)
     val gridStroke =
         if (gridThickness == Dp.Hairline) 1f else with(density) { gridThickness.toPx() }
 
@@ -90,7 +92,7 @@ internal fun AssistantMarkdownTable(
                 ).size.width
             } ?: 0
             with(density) { widestContentPx.toDp() }
-                .coerceAtMost(TableColumnMaxContentWidth) + cellPadding * 2
+                .coerceIn(48.dp, TableColumnMaxContentWidth) + cellPadding * 2
         }
     }
     val tableWidth = columnWidths.fold(0.dp) { acc, columnWidth -> acc + columnWidth }
@@ -118,6 +120,13 @@ internal fun AssistantMarkdownTable(
             Row(
                 modifier = Modifier
                     .width(tableWidth)
+                    .background(
+                        when {
+                            isHeader -> colors.primary.copy(alpha = 0.09f)
+                            rowIndex % 2 == 0 -> colors.onSurface.copy(alpha = 0.035f)
+                            else -> tableBackground
+                        },
+                    )
                     .drawBehind {
                         val halfStroke = gridStroke / 2f
                         val rightEdge = size.width - halfStroke
@@ -150,7 +159,7 @@ internal fun AssistantMarkdownTable(
                     Column(
                         modifier = Modifier
                             .width(columnWidth)
-                            .padding(cellPadding)
+                            .padding(horizontal = cellPadding, vertical = maxOf(cellPadding, 9.dp))
                             .semantics {
                                 if (isHeader) heading()
                                 collectionItemInfo = CollectionItemInfo(

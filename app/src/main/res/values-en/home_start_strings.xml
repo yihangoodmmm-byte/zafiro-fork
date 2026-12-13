@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="start_title">What would you like to do?</string>
+    <string name="start_photos">Choose photos</string>
+    <string name="start_files">Attach files</string>
+    <string name="start_plan">Make a plan</string>
+    <string name="start_plan_prompt">Help me make a practical plan for this goal:</string>
+    <string name="start_attached">What would you like to know about the attachment?</string>
+    <string name="start_summarize">Summarize key points</string>
+    <string name="start_photo_prompt">Describe the images, list key details, and flag anything that is hard to read.</string>
+    <string name="start_files_prompt">Summarize the attachments and list key points and next steps.</string>
+    <string name="start_draft">You have an unsent message</string>
+    <string name="start_resume">Continue editing</string>
+    <string name="start_setup">Connect a model to get started</string>
+    <string name="start_choose">Choose a model for this chat</string>
+    <string name="start_loading">Loading models…</string>
+    <string name="start_load_failed">Could not load model settings</string>
+    <string name="start_retry">Try again</string>
+    <string name="start_placeholder">Message</string>
+    <string name="start_picker_missing">No file picker is available.</string>
+    <string name="start_camera_missing">Could not open the camera. Choose a photo instead.</string>
+</resources>

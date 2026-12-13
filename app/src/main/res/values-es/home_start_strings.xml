@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="start_title">¿Qué quieres hacer hoy?</string>
+    <string name="start_photos">Elegir fotos</string>
+    <string name="start_files">Adjuntar archivos</string>
+    <string name="start_plan">Crear un plan</string>
+    <string name="start_plan_prompt">Ayúdame a crear un plan para este objetivo:</string>
+    <string name="start_attached">¿Qué quieres saber sobre los adjuntos?</string>
+    <string name="start_summarize">Resumir puntos clave</string>
+    <string name="start_photo_prompt">Describe las imágenes, enumera los detalles clave e indica lo que no se puede leer bien.</string>
+    <string name="start_files_prompt">Resume los adjuntos e indica los puntos clave y los próximos pasos.</string>
+    <string name="start_draft">Tienes un mensaje sin enviar</string>
+    <string name="start_resume">Seguir editando</string>
+    <string name="start_setup">Conecta un modelo para empezar</string>
+    <string name="start_choose">Elige un modelo para este chat</string>
+    <string name="start_loading">Cargando modelos…</string>
+    <string name="start_load_failed">No se pudo cargar la configuración de los modelos</string>
+    <string name="start_retry">Reintentar</string>
+    <string name="start_placeholder">Mensaje</string>
+    <string name="start_picker_missing">No hay un selector de archivos disponible.</string>
+    <string name="start_camera_missing">No se pudo abrir la cámara. Elige una foto de la galería.</string>
+    <string name="chat_composer_setup_model">Configurar modelo</string>
+    <string name="chat_composer_stopping">Deteniendo…</string>
+    <string name="chat_composer_working">Procesando…</string>
+    <string name="chat_context_title">Contexto</string>
+    <string name="chat_context_token_count">%1$d tokens</string>
+    <string name="ui_drawer_open">Abrir navegación</string>
+    <string name="ui_voice_input">Entrada de voz</string>
+    <string name="ui_voice_local_input">Dictado en el dispositivo</string>
+</resources>

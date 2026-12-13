@@ -21,7 +21,7 @@ internal object ConversationArchive {
             val hits = mutableListOf<ConversationSearchHit>()
             for (summary in ConversationRepo.observeConversations().first()) {
                 ensureActive()
-                if (pinnedIds != null && summary.id !in pinnedIds) continue
+                if (pinnedIds != null && summary.rootId !in pinnedIds && summary.versionIds.none { it in pinnedIds }) continue
                 if (unreadOnly && !summary.hasUnread) continue
                 val title = ConversationFormatter.sanitizeDisplayTitle(summary.title)
                 val titleHit = ConversationTranscript.snippet(title, term)

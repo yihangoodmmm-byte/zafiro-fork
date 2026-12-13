@@ -1,0 +1,3 @@
+<resources>
+    <string name="qw_git_scope">Git muestra cambios sin confirmar, preparados o no, independientemente del autor. La revisión del turno solo cubre archivos observados en las instantáneas.</string>
+</resources>

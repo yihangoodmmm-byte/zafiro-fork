@@ -8,8 +8,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -89,8 +89,15 @@ private fun assistantMarkdownComponents(): MarkdownComponents = remember {
             )
         },
         codeFence = { model ->
+            val fenceLabel = remember(model.content, model.node.startOffset) {
+                val start = model.node.startOffset.coerceIn(0, model.content.length)
+                val end = (start + 64).coerceAtMost(model.content.length)
+                model.content.substring(start, end).substringBefore('\n')
+                    .trimStart().dropWhile { it == '`' || it == '~' }.trim()
+                    .takeWhile { !it.isWhitespace() }.takeIf { it.length in 1..24 }
+            }
             MarkdownCodeFence(model.content, model.node, style = model.typography.code) { code, _, style ->
-                AssistantCodeBlock(code = code, style = style)
+                AssistantCodeBlock(code = code, style = style, language = fenceLabel)
             }
         },
         codeBlock = { model ->
@@ -106,63 +113,42 @@ private fun assistantMarkdownComponents(): MarkdownComponents = remember {
 private fun assistantMarkdownTypography(
     scale: Float = LocalMarkdownScale.current,
 ): MarkdownTypography {
-    // 大字报档位下整体再放大一档（1.15x），与全局排版同向。
-    val posterBoost = if (LocalAppearancePrefs.current.posterTypography) 1.15f else 1f
+    val factor = scale * if (LocalAppearancePrefs.current.posterTypography) 1.15f else 1f
     val bodyStyle = MaterialTheme.typography.bodyLarge.copy(
-        fontSize = (17f * scale * posterBoost).sp,
-        lineHeight = (26f * scale * posterBoost).sp,
+        fontSize = (17f * factor).sp,
+        lineHeight = (27f * factor).sp,
+        letterSpacing = 0.sp,
+    )
+    fun heading(size: Int, height: Int): TextStyle = bodyStyle.copy(
+        fontSize = (size * factor).sp,
+        lineHeight = (height * factor).sp,
+        fontWeight = FontWeight.SemiBold,
     )
     val codeStyle = bodyStyle.copy(
-        fontSize = (15f * scale).sp,
-        lineHeight = (22f * scale).sp,
+        fontSize = (14f * factor).sp,
+        lineHeight = (22f * factor).sp,
         fontFamily = FontFamily.Monospace,
     )
-    val quoteStyle = bodyStyle.copy(
-        fontSize = (16f * scale).sp,
-        lineHeight = (24f * scale).sp,
-        fontStyle = FontStyle.Italic,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
     return markdownTypography(
-        h1 = bodyStyle.copy(
-            fontSize = (20f * scale).sp,
-            lineHeight = (26f * scale).sp,
-            fontWeight = FontWeight.SemiBold
-        ),
-        h2 = bodyStyle.copy(
-            fontSize = (18f * scale).sp,
-            lineHeight = (24f * scale).sp,
-            fontWeight = FontWeight.SemiBold
-        ),
-        h3 = bodyStyle.copy(
-            fontSize = (16f * scale).sp,
-            lineHeight = (22f * scale).sp,
-            fontWeight = FontWeight.SemiBold
-        ),
-        h4 = bodyStyle.copy(
-            fontSize = (14.5f * scale).sp,
-            lineHeight = (20f * scale).sp,
-            fontWeight = FontWeight.Medium
-        ),
-        h5 = bodyStyle.copy(
-            fontSize = (13f * scale).sp,
-            lineHeight = (18f * scale).sp,
-            fontWeight = FontWeight.Medium
-        ),
-        h6 = bodyStyle.copy(
-            fontSize = (12f * scale).sp,
-            lineHeight = (16f * scale).sp,
-            fontWeight = FontWeight.Medium
-        ),
+        h1 = heading(23, 32),
+        h2 = heading(21, 30),
+        h3 = heading(19, 28),
+        h4 = heading(18, 27),
+        h5 = heading(17, 26),
+        h6 = heading(17, 26).copy(color = MaterialTheme.colorScheme.onSurfaceVariant),
         text = bodyStyle,
         code = codeStyle,
-        inlineCode = codeStyle,
-        quote = quoteStyle,
+        inlineCode = codeStyle.copy(fontSize = (15f * factor).sp, lineHeight = bodyStyle.lineHeight),
+        quote = bodyStyle.copy(
+            fontSize = (16f * factor).sp,
+            lineHeight = (25f * factor).sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        ),
         paragraph = bodyStyle,
         ordered = bodyStyle,
         bullet = bodyStyle,
         list = bodyStyle,
-        table = bodyStyle.copy(fontSize = (13.5f * scale).sp, lineHeight = (18f * scale).sp),
+        table = bodyStyle.copy(fontSize = (15f * factor).sp, lineHeight = (22f * factor).sp),
     )
 }
 

@@ -1,0 +1,5 @@
+<resources>
+    <string name="ui_conversation_more">Más acciones</string>
+    <string name="ui_history_manage">Gestionar en el historial</string>
+    <string name="quickwin_sidebar_group_hint">Se aplica a todo el grupo de versiones (%1$d versiones)</string>
+</resources>

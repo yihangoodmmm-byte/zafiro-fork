@@ -1,6 +1,5 @@
 package com.niki914.zafiro.app.ui.chat.composable.action
 
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -14,6 +13,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import com.niki914.zafiro.app.R
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
@@ -24,9 +24,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import com.niki914.zafiro.app.ui.chat.helper.MiniCopyButton
 import com.niki914.zafiro.app.ui.chat.model.ActionBodyUi
 import com.niki914.zafiro.app.ui.chat.model.ActionUiModel
@@ -56,21 +56,23 @@ internal fun ActionHeader(
         animationSpec = spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessMedium),
         label = "actionChevron",
     )
-    val titleColor by animateColorAsState(
-        targetValue = if (action.isExpanded) {
-            MaterialTheme.colorScheme.onSurfaceVariant
-        } else {
-            MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
-        },
-        animationSpec = spring(dampingRatio = 1f, stiffness = Spring.StiffnessMedium),
-        label = "actionTitle",
-    )
-
+    val titleColor = MaterialTheme.colorScheme.onSurfaceVariant
+    val status = when {
+        action.isGroupSummary -> null
+        action.statusLabelRes != null -> stringResource(action.statusLabelRes)
+        action.isInterrupted -> stringResource(R.string.read_interrupted)
+        action.isFailed && !action.nonCollapsible -> stringResource(R.string.ui_tool_status_failed)
+        action.isRunning && !action.isThinking -> stringResource(R.string.ui_tool_status_running)
+        else -> null
+    }
     val titleText = buildString {
+        if (status != null) append(status).append(" · ")
         append(action.titleRes?.let { stringResource(it) } ?: action.title.orEmpty())
-        action.subtitlePreview?.let { preview ->
-            append(" · ")
-            append(preview)
+        if (!action.isExpanded && action.thinkingLength > 0) {
+            append(" · ").append(pluralStringResource(R.plurals.qw_thinking_chars, action.thinkingLength, action.thinkingLength))
+        }
+        if (!action.isExpanded && !action.isThinking) {
+            action.subtitlePreview?.takeIf { it.isNotBlank() }?.let { append(" · ").append(it) }
         }
     }
 
@@ -110,12 +112,12 @@ internal fun ActionHeader(
 
         Spacer(modifier = Modifier.width(BlockRowGap))
 
-        // 中间：标题与单行预览（失败时坚决不染红）
+        // 折叠时只展示稳定标题与必要预览，避免思考流反复改写标题。
         Text(
             text = titleText,
             style = MaterialTheme.typography.labelLarge,
             color = titleColor,
-            maxLines = 1,
+            maxLines = if (action.isFailed || action.isInterrupted || action.hasGroupAnomaly) 2 else 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
         )

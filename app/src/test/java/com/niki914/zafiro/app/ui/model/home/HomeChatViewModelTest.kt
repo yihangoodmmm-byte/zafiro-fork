@@ -7,6 +7,8 @@ import com.niki914.okia.message.ContentBlock
 import com.niki914.okia.message.Message
 import com.niki914.zafiro.api.TurnStart
 import com.niki914.zafiro.api.model.AgentState
+import com.niki914.zafiro.api.model.Attachment
+import com.niki914.zafiro.api.model.DraftImage
 import com.niki914.zafiro.api.model.ApprovalDecision
 import com.niki914.zafiro.api.model.ApprovalRequest
 import com.niki914.zafiro.api.model.ChatReasoningEffort
@@ -25,6 +27,7 @@ import com.niki914.zafiro.app.ui.model.TextPacer
 import com.niki914.zafiro.business.agent.turnIdAt
 import com.niki914.zafiro.business.files.FileAttachResult
 import com.niki914.zafiro.business.files.FilesService
+import com.niki914.zafiro.business.files.WorkspaceAccess
 import com.niki914.zafiro.repo.LlmConfigsDocument
 import com.niki914.zafiro.repo.SavedLlmConfig
 import com.niki914.zafiro.service.ServiceRegistry
@@ -87,6 +90,7 @@ class HomeChatViewModelTest {
             override fun resolve(uri: String): FileRef? = null
             override suspend fun attach(uri: String): FileAttachResult = error("binding must not attach")
             override suspend fun bindWorkspace(input: String): FileAttachResult = result.await()
+            override suspend fun workspaceAccess(path: String) = WorkspaceAccess.Available
         })
         fixture.vm.sendIntent(HomeChatIntent.WorkspaceSelected("/sdcard/Example"))
         runCurrent()
@@ -101,14 +105,15 @@ class HomeChatViewModelTest {
         val state = fixture.vm.uiStateFlow.value
         assertFalse(state.isResolvingWorkspace)
         assertTrue(state.pendingFiles.isEmpty())
-        assertEquals(path, state.turnOptions.workspacePath)
+        assertEquals(path, state.workspacePath)
+        assertEquals(path, fixture.store.loadWorkspace(""))
         assertTrue(state.turnOptions.workflowEnabled)
         assertEquals(ChatReasoningEffort.High, state.turnOptions.reasoningEffort)
         assertEquals(state.turnOptions, fixture.store.savedTurnOptions)
 
         fixture.vm.sendIntent(HomeChatIntent.ClearWorkspace)
         advanceUntilIdle()
-        assertNull(fixture.store.savedTurnOptions.workspacePath)
+        assertNull(fixture.store.loadWorkspace(""))
         assertTrue(fixture.store.savedTurnOptions.workflowEnabled)
     }
 
@@ -129,7 +134,7 @@ class HomeChatViewModelTest {
     @Test
     fun imageDraftComesFromAgentAndImageOnlySendKeepsAttachment() = runTest {
         val fixture = fixture()
-        fixture.vm.sendIntent(HomeChatIntent.ImageAttached("content://image/1"))
+        fixture.agent.updateDraft { it.copy(images = listOf(DraftImage.Ready(Attachment("/cache/image-1.jpg", "image/jpeg")))) }
         runCurrent()
         val image = fixture.vm.uiStateFlow.value.pendingImages.single()
         assertTrue(image.path.endsWith("image-1.jpg"))
@@ -470,7 +475,7 @@ class HomeChatViewModelTest {
     }
 
     @Test
-    fun approvalRequestSurfacesInUiStateAndSettlesThroughIntent() = runTest {
+    fun onlyTheDisplayedApprovalCanBeSettled() = runTest {
         val fixture = fixture()
         val approver = requireNotNull(fixture.agent.registeredApprover)
         val request = ApprovalRequest.ToolExecution("terminal", "rm -rf /tmp", "dangerous_rm", "rm -rf")
@@ -479,10 +484,14 @@ class HomeChatViewModelTest {
         advanceUntilIdle()
         assertEquals(request, fixture.vm.uiStateFlow.value.pendingApproval)
 
-        fixture.vm.sendIntent(HomeChatIntent.ResolveApproval(ApprovalDecision.Allow))
+        fixture.vm.sendIntent(HomeChatIntent.ResolveApproval(ApprovalDecision.Allow, request.copy()))
+        advanceUntilIdle()
+        assertEquals(request, fixture.vm.uiStateFlow.value.pendingApproval)
+
+        fixture.vm.sendIntent(HomeChatIntent.ResolveApproval(ApprovalDecision.Deny, request))
         advanceUntilIdle()
 
-        assertEquals(ApprovalDecision.Allow, decision.await())
+        assertEquals(ApprovalDecision.Deny, decision.await())
         assertNull(fixture.vm.uiStateFlow.value.pendingApproval)
     }
 
@@ -491,10 +500,11 @@ class HomeChatViewModelTest {
         val fixture = fixture()
         val approver = requireNotNull(fixture.agent.registeredApprover)
 
-        val decision = async { approver.decide(ApprovalRequest.ScreenControlConsent) }
+        val request = ApprovalRequest.ScreenControlConsent()
+        val decision = async { approver.decide(request) }
         advanceUntilIdle()
         assertEquals(
-            ApprovalRequest.ScreenControlConsent,
+            request,
             fixture.vm.uiStateFlow.value.pendingApproval
         )
 

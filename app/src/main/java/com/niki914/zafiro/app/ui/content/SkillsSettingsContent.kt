@@ -121,6 +121,7 @@ fun SkillsSettingsContent(
 
     SkillsSettingsContentBody(
         uiState = uiState,
+        onReload = { viewModel.sendIntent(SkillSettingsIntent.Load) },
         onOpenSkillDetail = onOpenSkillDetail,
         onEnabledChange = { id, enabled ->
             viewModel.sendIntent(SkillSettingsIntent.ToggleEnabled(id, enabled))
@@ -133,12 +134,15 @@ private fun SkillsSettingsContentBody(
     uiState: SkillSettingsUiState,
     onOpenSkillDetail: (String, String) -> Unit,
     onEnabledChange: (String, Boolean) -> Unit,
+    onReload: () -> Unit = {},
 ) {
     val items = uiState.items
     SettingsSpecPageContent(
         spec = skillSettingsSpec(uiState),
         onAction = { action ->
             when (action) {
+                is SettingsRowAction.Click -> if (action.id == "skills.reload") onReload()
+
                 is SettingsRowAction.Navigate -> {
                     val item =
                         items.firstOrNull { it.id == action.id } ?: return@SettingsSpecPageContent
@@ -175,7 +179,10 @@ private fun skillSettingsSpec(uiState: SkillSettingsUiState): SettingsPageSpec {
                     SettingsRowSpec.ToggleNavigation(
                         id = item.id,
                         title = item.title,
-                        summary = item.summary,
+                        summary = listOfNotNull(
+                            stringResource(if (item.enabled) R.string.batch06_skill_enabled else R.string.batch06_disabled),
+                            item.summary.takeIf { it.isNotBlank() },
+                        ).joinToString(" · "),
                         checked = item.enabled,
                         enabled = !uiState.isSaving,
                     )
@@ -188,7 +195,9 @@ private fun skillSettingsSpec(uiState: SkillSettingsUiState): SettingsPageSpec {
 
     return SettingsPageSpec(
         description = skillPageDescription(uiState),
-        sections = sections,
+        sections = sections + if (uiState.inlineError is SkillInlineError.LoadFailed) listOf(
+            SettingsSectionSpec(rows = listOf(SettingsRowSpec.Action("skills.reload", stringResource(R.string.batch06_reload_status)))),
+        ) else emptyList(),
     )
 }
 

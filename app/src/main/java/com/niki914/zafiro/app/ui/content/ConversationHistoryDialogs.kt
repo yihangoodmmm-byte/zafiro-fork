@@ -1,165 +1,62 @@
 package com.niki914.zafiro.app.ui.content
 
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import com.niki914.uikit.infra.ConfirmationLiquidDialog
-import com.niki914.uikit.infra.LiquidDialog
-import com.niki914.uikit.infra.component.LiquidTextField
-import com.niki914.uikit.infra.component.MaterialTintLiquidButton
 import com.niki914.zafiro.app.R
+import com.niki914.zafiro.app.conversation.CONVERSATION_TRASH_KEEP_DAYS
 import com.niki914.zafiro.app.conversation.ConversationFormatter
-import com.niki914.zafiro.app.conversation.ConversationSummary
-import kotlinx.coroutines.delay
+import com.niki914.zafiro.app.ui.model.conversation.ConversationHistoryIntent
+import com.niki914.zafiro.app.ui.model.conversation.ConversationHistoryUiState
+import com.niki914.zafiro.app.ui.model.conversation.HistoryPanel
 
 @Composable
-internal fun ConversationRenameDialog(
-    conversation: ConversationSummary?,
-    onDismissRequest: () -> Unit,
-    onConfirmClick: (ConversationSummary, String) -> Unit,
+internal fun ConversationHistoryDialogs(
+    state: ConversationHistoryUiState,
+    onIntent: (ConversationHistoryIntent) -> Unit,
 ) {
-    var retainedConversation by remember { mutableStateOf<ConversationSummary?>(null) }
-    var titleInput by remember { mutableStateOf("") }
-    val focusRequester = remember { FocusRequester() }
-
-    LaunchedEffect(conversation) {
-        if (conversation != null) {
-            retainedConversation = conversation
-            titleInput = ConversationFormatter.sanitizeDisplayTitle(conversation.title)
-            delay(100)
-            focusRequester.requestFocus()
-        }
-    }
-
-    val activeConversation = conversation ?: retainedConversation
-
-    LiquidDialog(
-        visible = conversation != null,
-        onDismissRequest = onDismissRequest,
-        title = {
-            Text(
-                text = stringResource(R.string.ui_conversation_rename_dialog_title),
-                style = MaterialTheme.typography.headlineSmall,
-                color = MaterialTheme.colorScheme.onSurface,
-                textAlign = TextAlign.Start,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.fillMaxWidth(),
-            )
-        },
-        content = {
-            Box(modifier = Modifier.padding(horizontal = 2.dp)) {
-                Text(
-                    text = stringResource(R.string.ui_conversation_rename_dialog_hint),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Start,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
-            LiquidTextField(
-                value = titleInput,
-                onValueChange = { titleInput = it },
-                placeholder = stringResource(R.string.ui_conversation_rename_dialog_hint),
-                singleLine = true,
-                maxLines = 1,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .focusRequester(focusRequester),
-            )
-        },
-        actions = {
-            MaterialTintLiquidButton(
-                text = stringResource(R.string.ui_conversation_rename_dialog_cancel),
-                onClick = onDismissRequest,
-                modifier = Modifier.weight(1f),
-                containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                contentColor = MaterialTheme.colorScheme.onSurface,
-            )
-            MaterialTintLiquidButton(
-                text = stringResource(R.string.ui_conversation_rename_dialog_confirm),
-                enabled = titleInput.isNotBlank(),
-                onClick = {
-                    activeConversation?.let { onConfirmClick(it, titleInput.trim()) }
-                },
-                modifier = Modifier.weight(1f),
-                containerColor = MaterialTheme.colorScheme.primary,
-                contentColor = MaterialTheme.colorScheme.onPrimary,
-            )
-        },
+    val target = state.panelConversation
+    val original = target?.let { ConversationFormatter.sanitizeDisplayTitle(it.title) }.orEmpty()
+    val trimmed = state.renameDraft.trim()
+    val dismiss = { onIntent(ConversationHistoryIntent.ClosePanel) }
+    InputLiquidDialog(
+        visible = state.panel == HistoryPanel.Rename && target != null,
+        onDismissRequest = dismiss,
+        title = stringResource(R.string.ui_conversation_rename_dialog_title),
+        value = state.renameDraft,
+        onValueChange = { onIntent(ConversationHistoryIntent.ChangeTitle(it)) },
+        placeholder = stringResource(R.string.ui_conversation_rename_dialog_hint),
+        hint = if ((target?.versionIds?.size ?: 0) > 1) stringResource(R.string.library_rename_group) else null,
+        positiveButtonText = stringResource(R.string.ui_conversation_rename_dialog_confirm),
+        positiveEnabled = trimmed.isNotEmpty() && trimmed != original.trim(),
+        onPositiveClick = { if (target != null) onIntent(ConversationHistoryIntent.Rename(target.id, trimmed)) },
     )
-}
 
-@Composable
-internal fun ConversationDeleteConfirmationDialog(
-    conversation: ConversationSummary?,
-    onDismissRequest: () -> Unit,
-    onConfirmClick: (ConversationSummary) -> Unit,
-) {
-    var retainedConversation by remember { mutableStateOf<ConversationSummary?>(null) }
-    LaunchedEffect(conversation) {
-        if (conversation != null) {
-            retainedConversation = conversation
-        }
+    val batch = state.showBatchDeleteConfirmation
+    val deleting = state.panel == HistoryPanel.Delete && target != null
+    val rows = if (batch) state.conversations.filter { it.rootId in state.selectedIds } else listOfNotNull(target)
+    val closeConfirmation = {
+        if (batch) onIntent(ConversationHistoryIntent.DismissBatchDeleteConfirmation) else dismiss()
     }
-    val activeConversation = conversation ?: retainedConversation
-    val untitledConversation = stringResource(R.string.ui_conversation_history_untitled)
-    val title = activeConversation?.title?.let { ConversationFormatter.sanitizeDisplayTitle(it) }
-        ?.ifBlank { untitledConversation }
-        .orEmpty()
+    val name = original.ifBlank { stringResource(R.string.ui_conversation_history_untitled) }
+    val impact = stringResource(
+        R.string.library_impact, rows.size, rows.sumOf { it.versionIds.size }, CONVERSATION_TRASH_KEEP_DAYS,
+    )
+    val current = state.activeConversationId
+    val activeWarning = if (current != null && rows.any { current in it.versionIds }) {
+        "\n" + stringResource(R.string.library_active_warning)
+    } else ""
     ConfirmationLiquidDialog(
-        visible = conversation != null,
-        onDismissRequest = onDismissRequest,
-        title = stringResource(R.string.ui_conversation_history_delete_dialog_title),
-        text = stringResource(R.string.ui_conversation_history_delete_dialog_text, title),
-        negativeButtonText = stringResource(R.string.ui_conversation_history_delete_dialog_cancel),
-        positiveButtonText = stringResource(R.string.ui_conversation_history_delete_dialog_confirm),
-        onNegativeClick = onDismissRequest,
+        visible = batch || deleting,
+        onDismissRequest = closeConfirmation,
+        title = stringResource(R.string.library_move),
+        text = (if (batch) "" else name.take(60) + "\n\n") + impact + activeWarning,
+        negativeButtonText = stringResource(R.string.dialog_cancel),
+        positiveButtonText = stringResource(R.string.library_move),
+        onNegativeClick = closeConfirmation,
         onPositiveClick = {
-            activeConversation?.let(onConfirmClick)
+            if (batch) onIntent(ConversationHistoryIntent.ConfirmBatchDelete)
+            else if (target != null) onIntent(ConversationHistoryIntent.Delete(target.id))
         },
-    )
-}
-
-@Composable
-internal fun ConversationBatchDeleteConfirmationDialog(
-    visible: Boolean,
-    count: Int,
-    onDismissRequest: () -> Unit,
-    onConfirmClick: () -> Unit,
-) {
-    var retainedCount by remember { mutableStateOf(count) }
-    LaunchedEffect(count) {
-        if (count > 0) {
-            retainedCount = count
-        }
-    }
-    ConfirmationLiquidDialog(
-        visible = visible,
-        onDismissRequest = onDismissRequest,
-        title = stringResource(R.string.ui_conversation_history_delete_dialog_title),
-        text = stringResource(
-            R.string.ui_conversation_history_batch_delete_dialog_text,
-            retainedCount,
-        ),
-        negativeButtonText = stringResource(R.string.ui_conversation_history_delete_dialog_cancel),
-        positiveButtonText = stringResource(R.string.ui_conversation_history_delete_dialog_confirm),
-        onNegativeClick = onDismissRequest,
-        onPositiveClick = onConfirmClick,
     )
 }

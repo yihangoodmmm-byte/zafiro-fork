@@ -1,0 +1,5 @@
+<resources>
+    <string name="answer_quote_select">Select a quote</string>
+    <string name="answer_quote_insert">Add to draft</string>
+    <string name="answer_quote_hint">Touch and hold to select text</string>
+</resources>

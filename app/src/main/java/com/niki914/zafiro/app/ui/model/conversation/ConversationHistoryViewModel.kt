@@ -6,19 +6,21 @@ import com.niki914.uikit.base.ComposeMVIViewModel
 import com.niki914.zafiro.api.AgentManager
 import com.niki914.zafiro.api.model.AgentState
 import com.niki914.zafiro.api.model.isRunning
+import com.niki914.zafiro.api.util.runCatchingCancellable
+import com.niki914.zafiro.api.util.tryIgnore
+import com.niki914.zafiro.api.util.tryOrDefault
 import com.niki914.zafiro.app.R
 import com.niki914.zafiro.app.conversation.ConversationArchive
+import com.niki914.zafiro.app.conversation.ConversationFormatter
 import com.niki914.zafiro.app.conversation.ConversationRepo
-import com.niki914.zafiro.app.conversation.TranscriptTooLargeException
-import com.niki914.zafiro.business.application.ApplicationService
 import com.niki914.zafiro.app.conversation.ConversationSummary
+import com.niki914.zafiro.app.conversation.TranscriptTooLargeException
 import com.niki914.zafiro.app.conversation.TrashedConversation
+import com.niki914.zafiro.business.application.ApplicationService
 import com.niki914.zafiro.repo.PinnedConversation
 import com.niki914.zafiro.repo.XRepo
 import com.niki914.zafiro.service.requireService
-import com.niki914.zafiro.api.util.runCatchingCancellable
-import com.niki914.zafiro.api.util.tryOrDefault
-import com.niki914.zafiro.api.util.tryIgnore
+import java.io.IOException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -30,7 +32,6 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.io.IOException
 
 internal data class ConversationHistoryViewModelDependencies(
     val observeConversations: () -> Flow<List<ConversationSummary>>,
@@ -96,6 +97,26 @@ internal class ConversationHistoryViewModel internal constructor(
     override suspend fun handleIntent(intent: ConversationHistoryIntent) {
         when (intent) {
             ConversationHistoryIntent.Load -> load()
+            is ConversationHistoryIntent.ShowPanel -> {
+                val row = currentState.conversations.firstOrNull { intent.id in it.versionIds } ?: return
+                updateState {
+                    copy(
+                        panel = intent.panel,
+                        panelConversation = row,
+                        renameDraft = ConversationFormatter.sanitizeDisplayTitle(row.title),
+                    )
+                }
+            }
+            ConversationHistoryIntent.ClosePanel -> closePanel()
+            is ConversationHistoryIntent.ChangeTitle -> updateState { copy(renameDraft = intent.value) }
+            ConversationHistoryIntent.UndoTrash -> undoTrash()
+            ConversationHistoryIntent.DismissUndo -> updateState {
+                copy(undoTargets = emptyList(), deleteErrorMessage = null)
+            }
+            ConversationHistoryIntent.ToggleAll -> updateState {
+                val ids = conversations.mapTo(mutableSetOf()) { it.rootId }
+                if (!selecting) this else copy(selectedIds = if (ids == selectedIds) emptySet() else ids)
+            }
             ConversationHistoryIntent.OpenTrash -> openTrash()
             ConversationHistoryIntent.CloseTrash -> closeTrash()
             is ConversationHistoryIntent.RestoreTrash -> if (currentState.trashOpen) {
@@ -143,7 +164,7 @@ internal class ConversationHistoryViewModel internal constructor(
                 )
             }
 
-            is ConversationHistoryIntent.ToggleSelection -> toggleSelection(intent.id)
+            is ConversationHistoryIntent.ToggleSelection -> toggleSelection(intent.rootId)
             is ConversationHistoryIntent.Delete -> delete(intent.id)
             is ConversationHistoryIntent.Rename -> rename(intent.id, intent.title)
             is ConversationHistoryIntent.Fork -> fork(intent.id)
@@ -152,18 +173,35 @@ internal class ConversationHistoryViewModel internal constructor(
             ConversationHistoryIntent.RequestBatchDelete -> requestBatchDelete()
             ConversationHistoryIntent.DismissBatchDeleteConfirmation -> dismissBatchDeleteConfirmation()
             ConversationHistoryIntent.ConfirmBatchDelete -> confirmBatchDelete()
-            is ConversationHistoryIntent.ActiveConversationDeleted -> afterDelete(intent.id)
-            is ConversationHistoryIntent.DeleteFailed -> updateState {
-                copy(deleteErrorMessage = intent.message)
+            is ConversationHistoryIntent.ActiveConversationDeleted -> {
+                pendingActive?.takeIf { it.id == intent.id }?.let { recordDeletion(it) }
+                pendingActive = null
+                refreshPinned()
+                updateState { copy(movingToTrash = false) }
+            }
+            is ConversationHistoryIntent.DeleteFailed -> {
+                pendingActive = null
+                updateState { copy(deleteErrorMessage = intent.message, movingToTrash = false) }
             }
         }
     }
+
+    private fun closePanel() {
+        updateState { copy(panel = null, panelConversation = null, renameDraft = "") }
+    }
+
+    private fun showFailure() = sendEffect(ConversationHistoryEffect.ShowMessage(R.string.library_failed))
 
     private var trashJob: Job? = null
 
     private fun openTrash() {
         trashJob?.cancel()
-        updateState { copy(trashOpen = true, trashLoading = true, trashActionError = false, purgeCandidate = null) }
+        updateState {
+            copy(
+                trashOpen = true, trashLoading = true, trashActionError = false,
+                purgeCandidate = null, undoTargets = emptyList(), deleteErrorMessage = null,
+            )
+        }
         trashJob = viewModelScope.launch {
             runCatchingCancellable {
                 dependencies.expireTrash()
@@ -228,8 +266,18 @@ internal class ConversationHistoryViewModel internal constructor(
                     unreadOnly = scope == ConversationSearchScope.Unread,
                 )
             }.fold(
-                onSuccess = { results -> updateState { copy(searchResults = results, searchInProgress = false) } },
-                onFailure = { updateState { copy(searchFailed = true, searchInProgress = false) } },
+                onSuccess = { results ->
+                    updateState {
+                        if (!searching || this.query != query || searchScope != scope) this
+                        else copy(searchResults = results, searchInProgress = false)
+                    }
+                },
+                onFailure = {
+                    updateState {
+                        if (!searching || this.query != query || searchScope != scope) this
+                        else copy(searchFailed = true, searchInProgress = false)
+                    }
+                },
             )
         }
     }
@@ -294,17 +342,20 @@ internal class ConversationHistoryViewModel internal constructor(
         sendEffect(ConversationHistoryEffect.ShowExportMessage(resourceId))
     }
 
-    private fun toggleSelection(id: String) {
+    private fun toggleSelection(rootId: String) {
         updateState {
-            copy(selectedIds = if (id in selectedIds) selectedIds - id else selectedIds + id)
+            copy(selectedIds = if (rootId in selectedIds) selectedIds - rootId else selectedIds + rootId)
         }
     }
 
     private var observeJob: Job? = null
 
     private fun load() {
-        observeJob?.cancel()
+        if (observeJob?.isActive == true) return
+        updateState { copy(isLoading = true, errorMessage = null) }
         observeJob = viewModelScope.launch {
+            // 置顶在进入和写入之后刷新，不在每次 Agent 状态变化时读设置文件。
+            refreshPinned()
             combine(
                 dependencies.observeConversations().distinctUntilChanged(),
                 dependencies.observeActiveStates(),
@@ -324,15 +375,24 @@ internal class ConversationHistoryViewModel internal constructor(
                         conversations = conversations,
                         activeStates = activeStates,
                     )
-                    val pinnedConversations = loadPinnedSafely()
                     updateState {
+                        val retained: Set<String> = if (selectedIds.isEmpty()) emptySet() else {
+                            conversations.mapNotNullTo(mutableSetOf()) { row ->
+                                row.rootId.takeIf { it in selectedIds }
+                            }
+                        }
+                        val target = panelConversation?.let { old ->
+                            conversations.firstOrNull { it.rootId == old.rootId }
+                        }
                         copy(
                             isLoading = false,
                             conversations = conversations,
-                            pinnedConversations = pinnedConversations,
                             runStates = runStates,
                             errorMessage = null,
-                            deleteErrorMessage = null,
+                            panel = if (target == null) null else panel,
+                            panelConversation = target,
+                            selectedIds = retained,
+                            showBatchDeleteConfirmation = showBatchDeleteConfirmation && retained == selectedIds,
                         )
                     }
                 }
@@ -345,10 +405,10 @@ internal class ConversationHistoryViewModel internal constructor(
     ): Map<String, ConversationRunState> {
         val result = mutableMapOf<String, ConversationRunState>()
         for (summary in conversations) {
-            val state = activeStates[summary.id]
+            val states = summary.versionIds.mapNotNull { activeStates[it] }
             val runState = when {
-                state is AgentState.WaitingApproval -> ConversationRunState.WaitingApproval
-                state?.isRunning == true -> ConversationRunState.Running
+                states.any { it is AgentState.WaitingApproval } -> ConversationRunState.WaitingApproval
+                states.any { it.isRunning } -> ConversationRunState.Running
                 summary.hasUnread -> ConversationRunState.UnreadCompleted
                 else -> ConversationRunState.Idle
             }
@@ -371,60 +431,126 @@ internal class ConversationHistoryViewModel internal constructor(
         updateState { copy(pinnedConversations = pinned) }
     }
 
-    private suspend fun delete(id: String) {
-        updateState { copy(deleteErrorMessage = null) }
-        runCatchingCancellable {
-            val branchIds = dependencies.branchGroupIds(id)
-            val activeId = currentState.activeConversationId
-            if (activeId != null && (activeId == id || activeId in branchIds)) {
-                sendEffect(ConversationHistoryEffect.DeleteActiveConversation(id))
-                return
-            }
-            branchIds.ifEmpty { listOf(id) }.forEach(dependencies.destroyAgent)
-            dependencies.deleteConversation(id)
-        }.fold(
-            onSuccess = { afterDelete(id) },
-            onFailure = { throwable ->
-                updateState {
-                    copy(
-                        deleteErrorMessage = throwable.message ?: throwable::class.java.simpleName,
-                    )
-                }
-            },
-        )
+    private data class DeleteTarget(
+        val id: String,
+        val rootId: String,
+        val pinIds: Set<String>,
+    )
+
+    // 活动会话由宿主销毁。Room 可能先移除它，必须在交给宿主之前保留根标识。
+    private var pendingActive: DeleteTarget? = null
+
+    private fun targetFor(id: String): DeleteTarget {
+        val row = currentState.conversations.firstOrNull { id in it.versionIds }
+        val pins = currentState.pinnedConversations.mapTo(mutableSetOf()) { it.id }
+        return row?.asTarget(pins) ?: DeleteTarget(id, id, setOf(id).intersect(pins))
     }
 
-    /** 删除成功后的收尾：解置顶；活动会话由宿主删完后经同样路径收尾。列表行变动由 Room Flow 自动推送。 */
-    private suspend fun afterDelete(id: String) {
-        tryIgnore { dependencies.setConversationPinned(id, false) }
+    private fun ConversationSummary.asTarget(pins: Set<String>): DeleteTarget {
+        val marked = versionIds.filterTo(mutableSetOf()) { it in pins }
+        if (rootId in pins) marked += rootId
+        return DeleteTarget(id, rootId, marked)
+    }
+
+    private fun selectedTargets(): List<DeleteTarget> {
+        val state = currentState
+        val pins = state.pinnedConversations.mapTo(mutableSetOf()) { it.id }
+        return state.conversations.mapNotNull { row ->
+            if (row.rootId in state.selectedIds) row.asTarget(pins) else null
+        }
+    }
+
+    private suspend fun delete(id: String) {
+        closePanel()
+        moveToTrash(listOf(targetFor(id)))
+    }
+
+    private suspend fun moveToTrash(targets: List<DeleteTarget>) {
+        if (targets.isEmpty() || currentState.movingToTrash) return
+        val activeId = currentState.activeConversationId
+        updateState { copy(undoTargets = emptyList(), deleteErrorMessage = null, movingToTrash = true) }
+        for (target in targets) {
+            runCatchingCancellable {
+                val versions = dependencies.branchGroupIds(target.id).ifEmpty { listOf(target.id) }
+                if (activeId != null && (activeId == target.id || activeId in versions)) {
+                    pendingActive = target
+                } else {
+                    versions.forEach(dependencies.destroyAgent)
+                    dependencies.deleteConversation(target.id)
+                    recordDeletion(target)
+                }
+            }.onFailure { error ->
+                updateState { copy(deleteErrorMessage = error.message ?: error::class.java.simpleName) }
+            }
+        }
         refreshPinned()
+        val active = pendingActive
+        if (active == null) updateState { copy(movingToTrash = false) }
+        else sendEffect(ConversationHistoryEffect.DeleteActiveConversation(active.id))
+    }
+
+    private suspend fun recordDeletion(target: DeleteTarget) {
+        val receipt = TrashReceipt(target.rootId, target.pinIds.isNotEmpty())
+        updateState { copy(undoTargets = undoTargets + receipt) }
+        runCatchingCancellable { writePin(target, false) }.onFailure { showFailure() }
+    }
+
+    private suspend fun undoTrash() {
+        val targets = currentState.undoTargets
+        if (targets.isEmpty() || currentState.movingToTrash) return
+        updateState { copy(undoTargets = emptyList(), deleteErrorMessage = null) }
+        val failed = mutableListOf<TrashReceipt>()
+        for (target in targets) {
+            val restored = runCatchingCancellable { dependencies.restoreTrash(target.rootId) }.getOrDefault(false)
+            if (!restored) {
+                failed += target
+            } else if (target.wasPinned) {
+                runCatchingCancellable { dependencies.setConversationPinned(target.rootId, true) }
+                    .onFailure { showFailure() }
+            }
+        }
+        refreshPinned()
+        updateState { copy(undoTargets = failed) }
+        sendEffect(ConversationHistoryEffect.ShowMessage(
+            if (failed.isEmpty()) R.string.library_restored else R.string.ui_history_trash_error,
+        ))
     }
 
     private suspend fun rename(id: String, title: String) {
-        tryIgnore { dependencies.renameConversation(id, title) }
+        val trimmed = title.trim()
+        if (trimmed.isEmpty()) return
+        runCatchingCancellable { dependencies.renameConversation(id, trimmed) }
+            .onSuccess { closePanel() }
+            .onFailure { showFailure() }
     }
 
     private suspend fun fork(id: String) {
-        runCatchingCancellable { dependencies.forkConversation(id) }.onSuccess { newId ->
-            if (newId != null) {
-                sendEffect(ConversationHistoryEffect.OpenConversation(newId))
-            }
+        val newId = runCatchingCancellable { dependencies.forkConversation(id) }.getOrNull()
+        if (newId == null) showFailure() else sendEffect(ConversationHistoryEffect.OpenConversation(newId))
+    }
+
+    /** 新置顶使用稳定的根 ID；取消时一并清除旧版本上的标记。 */
+    private suspend fun writePin(target: DeleteTarget, pinned: Boolean) {
+        dependencies.setConversationPinned(target.rootId, pinned)
+        for (oldId in target.pinIds) {
+            if (oldId != target.rootId) dependencies.setConversationPinned(oldId, false)
         }
     }
 
     private suspend fun setPinned(id: String, pinned: Boolean) {
-        runCatchingCancellable { dependencies.setConversationPinned(id, pinned) }.onSuccess {
-            refreshPinned()
-        }
+        runCatchingCancellable { writePin(targetFor(id), pinned) }.onFailure { showFailure() }
+        refreshPinned()
     }
 
     private suspend fun batchSetPinned(pinned: Boolean) {
-        val ids = currentState.selectedIds
-        if (ids.isEmpty()) return
-        ids.forEach { id ->
-            tryIgnore { dependencies.setConversationPinned(id, pinned) }
+        val targets = selectedTargets()
+        if (targets.isEmpty()) return
+        var failed = false
+        for (target in targets) {
+            runCatchingCancellable { writePin(target, pinned) }.onFailure { failed = true }
         }
         refreshPinned()
+        if (failed) showFailure()
     }
 
     private fun requestBatchDelete() {
@@ -437,46 +563,8 @@ internal class ConversationHistoryViewModel internal constructor(
     }
 
     private suspend fun confirmBatchDelete() {
-        val targetIds = currentState.selectedIds
-        if (targetIds.isEmpty()) {
-            updateState { copy(showBatchDeleteConfirmation = false) }
-            return
-        }
-        val activeId = currentState.activeConversationId
-        var activeTargetId: String? = null
-
-        updateState {
-            copy(
-                selecting = false,
-                selectedIds = emptySet(),
-                showBatchDeleteConfirmation = false,
-                deleteErrorMessage = null,
-            )
-        }
-
-        var failureMessage: String? = null
-        targetIds.forEach { id ->
-            runCatchingCancellable {
-                val branchIds = dependencies.branchGroupIds(id)
-                if (activeId != null && (id == activeId || activeId in branchIds)) {
-                    activeTargetId = id
-                } else {
-                    branchIds.ifEmpty { listOf(id) }.forEach(dependencies.destroyAgent)
-                    dependencies.deleteConversation(id)
-                    dependencies.setConversationPinned(id, false)
-                }
-            }.onFailure { throwable ->
-                if (failureMessage == null) {
-                    failureMessage = throwable.message ?: throwable::class.java.simpleName
-                }
-            }
-        }
-
-        if (failureMessage != null) {
-            updateState { copy(deleteErrorMessage = failureMessage) }
-        }
-
-        refreshPinned()
-        activeTargetId?.let { sendEffect(ConversationHistoryEffect.DeleteActiveConversation(it)) }
+        val targets = selectedTargets()
+        updateState { copy(selecting = false, selectedIds = emptySet(), showBatchDeleteConfirmation = false) }
+        moveToTrash(targets)
     }
 }

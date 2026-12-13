@@ -1,0 +1,12 @@
+<resources>
+    <string name="slash_heading">常用提示</string>
+    <string name="slash_plan_title">先给我方案</string>
+    <string name="slash_plan_body">先调研现有实现，说明问题、建议改动、影响范围和验收办法。只回复方案，不修改文件，等我确认。</string>
+    <string name="slash_review_title">审查已有改动</string>
+    <string name="slash_review_body">只审查当前改动，按影响大小列出问题及文件位置，区分事实与待确认项。不要修改文件。</string>
+    <string name="slash_fix_title">定位报错</string>
+    <string name="slash_fix_body">根据以下报错定位最可能的原因，给出最小修复建议和验证步骤，先不要改文件。</string>
+    <string name="slash_explain_title">解释实现</string>
+    <string name="slash_explain_body">从实际入口梳理调用链，用例子解释关键状态变化和易错点。</string>
+    <string name="slash_item">%1$s · %2$s</string>
+</resources>

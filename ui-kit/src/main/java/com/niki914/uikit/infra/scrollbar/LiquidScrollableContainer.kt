@@ -13,6 +13,7 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.niki914.uikit.base.theme.LocalReduceMotion
 
 /**
  * 带有 iOS 风格刚体超滚平移的统一滚动容器（不含滚动条）。
@@ -26,6 +27,7 @@ fun LiquidOverscrollContainer(
     modifier: Modifier = Modifier,
     content: @Composable BoxScope.() -> Unit,
 ) {
+    val reduced = LocalReduceMotion.current
     Box(
         modifier = modifier
             .fillMaxSize()
@@ -40,10 +42,9 @@ fun LiquidOverscrollContainer(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .nestedScroll(overscrollController.nestedScrollConnection)
-                    .graphicsLayer {
-                        translationY = overscrollController.overscrollOffset.value
-                    },
+                    .then(if (reduced) Modifier else Modifier
+                        .nestedScroll(overscrollController.nestedScrollConnection)
+                        .graphicsLayer { translationY = overscrollController.overscrollOffset.value }),
                 content = content,
             )
         }

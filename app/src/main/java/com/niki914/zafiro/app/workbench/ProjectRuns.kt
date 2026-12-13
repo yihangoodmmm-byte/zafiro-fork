@@ -45,7 +45,7 @@ internal object ProjectRuns {
             main.copy(status = result.status, checkExitCode = result.exitCode, checkOutput = result.output, checking = true)
         } else main
         val artifact = run.artifactPath
-        if (artifact == null || checked.status != ProjectRunStatus.Finished) return@withContext checked
+        if (artifact == null || checked.status != ProjectRunStatus.Finished || (check != null && checked.checkExitCode != 0)) return@withContext checked
         onChecking(checked.copy(status = ProjectRunStatus.Running))
         verifyArtifact(directory, artifact, checked, onChecking)
     }
