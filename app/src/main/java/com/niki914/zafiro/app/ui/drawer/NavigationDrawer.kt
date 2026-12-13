@@ -1,15 +1,8 @@
-import androidx.compose.runtime.Composable
-import kotlinx.coroutines.launch
-import com.niki914.zafiro.repo.XRepo
-import com.niki914.zafiro.app.conversation.ConversationRepo
-import com.niki914.zafiro.app.ui.content.InputLiquidDialog
-import com.niki914.uikit.infra.component.OptionRow
-import com.niki914.uikit.infra.component.OptionSheet
 package com.niki914.zafiro.app.ui.drawer
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -34,6 +27,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Language
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PushPin
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Button
@@ -43,18 +37,14 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.remember
-import com.niki914.zafiro.api.AgentManager
-import com.niki914.zafiro.app.ui.model.home.BookmarkRepository
-import com.niki914.zafiro.app.ui.model.home.TurnBookmark
-import com.niki914.zafiro.api.model.AgentState
-import com.niki914.zafiro.service.requireService
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
-import java.util.Calendar
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -65,15 +55,27 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.niki914.uikit.infra.component.OptionRow
+import com.niki914.uikit.infra.component.OptionSheet
 import com.niki914.uikit.infra.shape.G2FieldShape
+import com.niki914.zafiro.api.AgentManager
+import com.niki914.zafiro.api.model.AgentState
 import com.niki914.zafiro.app.R
 import com.niki914.zafiro.app.conversation.ConversationFormatter
+import com.niki914.zafiro.app.conversation.ConversationRepo
 import com.niki914.zafiro.app.conversation.ConversationSummary
+import com.niki914.zafiro.app.ui.content.InputLiquidDialog
+import com.niki914.zafiro.app.ui.model.home.BookmarkRepository
+import com.niki914.zafiro.app.ui.model.home.TurnBookmark
 import com.niki914.zafiro.app.ui.nav.BrowserWorkbenchPage
 import com.niki914.zafiro.app.ui.nav.ConversationHistoryPage
 import com.niki914.zafiro.app.ui.nav.ProjectWorkbenchPage
 import com.niki914.zafiro.app.ui.nav.SettingsHomePage
 import com.niki914.zafiro.app.ui.nav.ZafiroPage
+import com.niki914.zafiro.repo.XRepo
+import com.niki914.zafiro.service.requireService
+import java.util.Calendar
+import kotlinx.coroutines.launch
 
 class DrawerController(private val openDrawer: () -> Unit) {
     fun open() = openDrawer()
@@ -146,7 +148,8 @@ internal fun NavigationSidebar(
                 label = stringResource(R.string.ui_drawer_history),
                 icon = Icons.Default.History,
                 selected = selectedPage == ConversationHistoryPage,
-            ) { onOpenPage(ConversationHistoryPage) }
+                onClick = { onOpenPage(ConversationHistoryPage) },
+            )
             LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 val running = tasks.entries.filter { it.value !is AgentState.Idle }
                 items(running, key = { "active-task-${it.key}" }) { (id, status) ->
@@ -155,9 +158,11 @@ internal fun NavigationSidebar(
                         ?: stringResource(R.string.ui_drawer_untitled)
                     val phase = stringResource(if (status is AgentState.WaitingApproval)
                         R.string.agent_resident_title_waiting_approval else R.string.chat_composer_working)
-                    SidebarRow(label = "$phase · $title", selected = id == activeConversationId) {
-                        onSelectConversation(id)
-                    }
+                    SidebarRow(
+                        label = "$phase · $title",
+                        selected = id == activeConversationId,
+                        onClick = { onSelectConversation(id) },
+                    )
                 }
 
                 if (pinned.isNotEmpty()) {
@@ -209,14 +214,18 @@ internal fun NavigationSidebar(
                 item {
                     HorizontalDivider(Modifier.padding(vertical = 4.dp), color = colors.outlineVariant)
                     SidebarRow(
-                        stringResource(R.string.project_title), Icons.Default.Folder,
+                        label = stringResource(R.string.project_title),
+                        icon = Icons.Default.Folder,
                         selected = selectedPage == ProjectWorkbenchPage,
-                    ) { onOpenPage(ProjectWorkbenchPage) }
+                        onClick = { onOpenPage(ProjectWorkbenchPage) },
+                    )
                     SidebarRow(
-                        stringResource(if (browserPending) R.string.ui_drawer_browser_pending else R.string.browser_title),
-                        Icons.Default.Language, selected = selectedPage == BrowserWorkbenchPage,
+                        label = stringResource(if (browserPending) R.string.ui_drawer_browser_pending else R.string.browser_title),
+                        icon = Icons.Default.Language,
+                        selected = selectedPage == BrowserWorkbenchPage,
                         unread = browserPending,
-                    ) { onOpenPage(BrowserWorkbenchPage) }
+                        onClick = { onOpenPage(BrowserWorkbenchPage) },
+                    )
                 }
             }
             menuTarget?.let { target ->
@@ -286,9 +295,11 @@ internal fun NavigationSidebar(
             }
             HorizontalDivider(color = colors.outlineVariant)
             SidebarRow(
-                stringResource(R.string.ui_drawer_settings), Icons.Default.Settings,
+                label = stringResource(R.string.ui_drawer_settings),
+                icon = Icons.Default.Settings,
                 selected = selectedPage == SettingsHomePage,
-            ) { onOpenPage(SettingsHomePage) }
+                onClick = { onOpenPage(SettingsHomePage) },
+            )
         }
     }
 }
@@ -347,6 +358,7 @@ private fun SidebarConversation(
     activeId: String?,
     pinned: Boolean,
     onSelect: (String) -> Unit,
+    onMenu: (() -> Unit)? = null,
 ) {
     val title = ConversationFormatter.sanitizeDisplayTitle(row.title)
         .ifBlank { stringResource(R.string.ui_drawer_untitled) }

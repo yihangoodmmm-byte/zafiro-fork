@@ -167,6 +167,15 @@ fun HomePageContent(
     val focusManager = LocalFocusManager.current
     val listState = rememberLazyListState()
     val bookmarks by BookmarkRepository.items.collectAsState()
+    val isAtBottom by remember(listState) { derivedStateOf { listState.isAtHomeChatBottom } }
+    val shouldFollowBottomState = key(uiState.replyViewportEpoch) {
+        rememberScrollFollowState(
+            interactionSource = listState.interactionSource,
+            isScrollInProgress = { listState.isScrollInProgress },
+            isAtEnd = { isAtBottom },
+        )
+    }
+    var shouldFollowBottom by shouldFollowBottomState
     LaunchedEffect(uiState.currentConversationId, uiState.turns.size) {
         val target = HomeTurnJump.consume(uiState.currentConversationId) ?: return@LaunchedEffect
         if (uiState.turns.isEmpty()) return@LaunchedEffect
@@ -217,15 +226,6 @@ fun HomePageContent(
             composerHeight.value,
         )
     }
-    val isAtBottom by remember(listState) { derivedStateOf { listState.isAtHomeChatBottom } }
-    val shouldFollowBottomState = key(uiState.replyViewportEpoch) {
-        rememberScrollFollowState(
-            interactionSource = listState.interactionSource,
-            isScrollInProgress = { listState.isScrollInProgress },
-            isAtEnd = { isAtBottom },
-        )
-    }
-    var shouldFollowBottom by shouldFollowBottomState
     val dismissInputFocus = remember(focusManager, keyboardController) {
         {
             keyboardController?.hide()
