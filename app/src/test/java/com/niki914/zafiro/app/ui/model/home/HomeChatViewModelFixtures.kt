@@ -1,3 +1,4 @@
+// 保护：Home 状态机测试复用的 Agent 替身记录实际回合选项，支持恢复已有会话。
 package com.niki914.zafiro.app.ui.model.home
 
 import com.niki914.okia.conversation.ConversationEntry
@@ -37,11 +38,13 @@ import kotlinx.coroutines.flow.asStateFlow
 
 internal fun fixture(
     store: FakeHomeConversationStore = FakeHomeConversationStore(),
+    initialConversation: Conversation? = null,
     configDependencies: HomeChatConfigDependencies = HomeChatConfigDependencies(
         loadConfigs = { LlmConfigsDocument() },
     ),
 ): Fixture {
     val agent = FakeHomeAgent(store)
+    initialConversation?.let(agent::publishConversation)
     val agentFlow = MutableStateFlow<Agent>(agent)
     installService<AgentManager>(object : AgentManager {
         override val main: Agent get() = agentFlow.value
@@ -101,6 +104,7 @@ internal class FakeHomeAgent(private val store: FakeHomeConversationStore) : Age
     var discardCount = 0
     var lastLoadedId: ConversationId? = null
     val sentDrafts = mutableListOf<Draft>()
+    val sentTurnOptions = mutableListOf<ChatTurnOptions>()
     val sentImages = mutableListOf<List<ContentBlock.Image>>()
 
     override fun updateDraft(transform: (Draft) -> Draft) {
@@ -120,6 +124,11 @@ internal class FakeHomeAgent(private val store: FakeHomeConversationStore) : Age
 
     override fun clearDraft() {
         mutableDraft.value = Draft()
+    }
+
+    override fun stream(options: ChatTurnOptions): TurnStart {
+        sentTurnOptions += options
+        return stream()
     }
 
     override fun stream(): TurnStart {

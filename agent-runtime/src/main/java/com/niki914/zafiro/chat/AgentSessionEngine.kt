@@ -22,6 +22,7 @@ import com.niki914.zafiro.api.util.runCatchingCancellable
 import com.niki914.zafiro.chat.agentic.ChatTurnPrompt
 import com.niki914.zafiro.chat.agentic.IngestedImage
 import com.niki914.zafiro.chat.agentic.LongTermMemoryContext
+import com.niki914.zafiro.chat.agentic.PermissionPromptContext
 import com.niki914.zafiro.chat.agentic.TeamConsultationTool
 import com.niki914.zafiro.chat.agentic.TeamTaskBoard
 import com.niki914.zafiro.chat.agentic.TeamTaskStore
@@ -258,7 +259,12 @@ class AgentSessionEngine {
         val raw = request.originalHistory
         val snapshot = request.snapshot
         val window = contextWindowFlow.value
-        fun measure(messages: List<Message>) = RequestContextBudget.count(snapshot.systemPrompt, snapshot.tools, messages)
+        val workspace = activeWorkspacePath
+        fun withWorkspace(messages: List<Message>) = WorkspaceRequestContext.attachReminder(messages, workspace)
+        fun measure(messages: List<Message>) = RequestContextBudget.count(
+            snapshot.systemPrompt, snapshot.tools, withWorkspace(messages),
+        )
+        val reminderCost = RequestContextBudget.text(WorkspaceRequestContext.render(workspace, instructionBytes = 0))
         val replyBudget = RequestContextBudget.reserveReply(window, snapshot.maxTokens)
         val before = measure(request.history)
         var messages = request.history
@@ -271,7 +277,8 @@ class AgentSessionEngine {
             val candidate = compactor.prepare(
                 raw, window, replyBudget,
                 preserveActiveTurn = true,
-                requestOverhead = measure(emptyList()) + (request.continuationPrompt?.let(RequestContextBudget::message) ?: 0L),
+                requestOverhead = measure(emptyList()) + reminderCost +
+                    (request.continuationPrompt?.let(RequestContextBudget::message) ?: 0L),
                 generate = ::generateCompactionSummary,
             )
             if (candidate != null) {
@@ -288,8 +295,16 @@ class AgentSessionEngine {
             }
         }
         val allocation = RequestContextBudget.allocate(window, snapshot.maxTokens, cost)
-        request.write(snapshot.copy(maxTokens = allocation.outputTokens), messages, "context_budget")
+        // Only history and the output allowance change; the system prompt is never truncated.
+        request.write(snapshot.copy(maxTokens = allocation.outputTokens), withWorkspace(messages), "context_budget")
         val overflow = !allocation.fits
+        Logger.i(
+            LOG_TAG,
+            "prompt budget systemChars=${snapshot.systemPrompt?.length ?: 0} " +
+                "systemTokens=${RequestContextBudget.text(snapshot.systemPrompt)} " +
+                "inputTokens=$cost window=$window fits=${allocation.fits} " +
+                "systemPreserved=${request.snapshot.systemPrompt == snapshot.systemPrompt}",
+        )
         if (overflow && checkpoint != null) {
             publishCompaction(ContextCompaction.Phase.Unchanged, before = before, after = before)
         }
@@ -510,22 +525,23 @@ class AgentSessionEngine {
         val prompt = PromptComposer.compose(
             PromptComposeContext(
                 useEnglish = !Locale.getDefault().language.startsWith("zh"),
-                hostExtras = listOfNotNull(llmConfig.prompt.trim().takeIf(String::isNotEmpty)?.let { prompt ->
+                userPersona = llmConfig.prompt,
+                hostExtras = listOfNotNull(
                     PromptExtraLayer(
-                        id = "configured_system_prompt",
-                        title = "Configured system prompt",
-                        content = prompt,
-                        origin = LayerOrigin.USER,
-                        order = 16,
-                    )
-                }, LongTermMemoryContext.render(llmConfig.memories, llmConfig.contextWindowTokens)?.let { memory ->
-                    PromptExtraLayer(
-                        id = "long_term_memory",
-                        title = "Long-term memory",
-                        content = memory,
+                        id = "device_permissions",
+                        title = "Device permission observations",
+                        content = withContext(Dispatchers.IO) { PermissionPromptContext.render() },
                         origin = LayerOrigin.SESSION,
-                    )
-                }),
+                    ),
+                    LongTermMemoryContext.render(llmConfig.memories, llmConfig.contextWindowTokens)?.let { memory ->
+                        PromptExtraLayer(
+                            id = "long_term_memory",
+                            title = "Long-term memory",
+                            content = memory,
+                            origin = LayerOrigin.SESSION,
+                        )
+                    },
+                ),
                 builtinTools = resolvedTools.builtinTools.map { it.name },
                 customPyTools = resolvedTools.customPyTools.map { it.name },
                 mcpServers = resolvedTools.mcpServers.map { it.name },
@@ -555,7 +571,11 @@ class AgentSessionEngine {
             Logger.i(
                 LOG_TAG,
                 "refresh done elapsedMs=${System.currentTimeMillis() - refreshStartedAtMs} " +
-                        "model=${snapshot.config.model}"
+                        "model=${snapshot.config.model} " +
+                        "configuredPromptChars=${llmConfig.prompt.length} " +
+                        "systemPromptChars=${prompt.finalPrompt.length} " +
+                        "promptLayers=${prompt.layers.count { it.included }} " +
+                        "promptWarnings=${prompt.warnings.size}"
             )
         }
     }
@@ -632,7 +652,7 @@ class AgentSessionEngine {
                 if (throwable is CancellationException) {
                     throw throwable
                 }
-                runtimeState?.takeIf { throwable !is LlmConfigRequiredException && it.configId == boundConfigId } ?: run {
+                run {
                     val code = throwable.toUserErrorCode()
                     val message = throwable.message?.trim()?.ifEmpty { null }
                     Logger.e(

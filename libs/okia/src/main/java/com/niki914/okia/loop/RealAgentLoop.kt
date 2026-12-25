@@ -31,6 +31,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.selects.onTimeout
@@ -315,7 +316,11 @@ internal class RealAgentLoop : AgentLoop {
                 is SendResult.Ok -> {
                     // 4. 流收集（idle 检测内嵌）
                     try {
-                        val assistant = collectEvents(request, onEvent, send.response.lines, state)
+                        val lines = send.response.lines.onEach { line ->
+                            line.data?.let { request.requestLogger?.responseData(it) }
+                        }
+                        val assistant = collectEvents(request, onEvent, lines, state)
+                        request.requestLogger?.usage(segment, send.attempt, assistant.usage)
                         request.requestLogger?.completed(
                             segment,
                             send.attempt,
@@ -418,6 +423,7 @@ internal class RealAgentLoop : AgentLoop {
                     )
                 }
                 val sent = requestHolder.request
+                request.requestLogger?.prepared(segment, sendAttempt, sent)
                 val resp = request.httpEngine.stream(sent)
                 hookStep(request, onEvent, "afterRequest") { it.afterRequest(sent) }?.let {
                     logSendEnd("hook failed", true)

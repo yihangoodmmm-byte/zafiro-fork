@@ -10,7 +10,6 @@ import com.niki914.okia.error.RetryPolicy
 import com.niki914.okia.event.TurnEvent
 import com.niki914.okia.hooks.Hooks
 import com.niki914.okia.hooks.SerializationHolder
-import com.niki914.okia.loop.RequestLogger
 import com.niki914.okia.message.ContentBlock
 import com.niki914.okia.message.Message
 import com.niki914.okia.message.StopReason
@@ -60,30 +59,6 @@ internal class OkiaSessionAssembler(
 ) {
     internal companion object {
         const val LOG_TAG = "niki914_zafiro_OkiaSessionAssembler"
-
-        /**
-         * 请求级诊断：每段 HTTP 请求一行。出问题时用来区分「一个请求在复读」
-         * 与「app 在反复重发」——okia 无 Logger，由宿主注入实现。
-         */
-        val androidRequestLogger = object : RequestLogger {
-            override fun started(segment: Int, attempt: Int) {
-                Logger.i(LOG_TAG, "request start segment=$segment attempt=$attempt")
-            }
-
-            override fun completed(
-                segment: Int,
-                attempt: Int,
-                elapsedMs: Long,
-                stopReason: String?,
-                failed: Boolean,
-            ) {
-                Logger.i(
-                    LOG_TAG,
-                    "request done segment=$segment attempt=$attempt elapsedMs=$elapsedMs " +
-                            "stopReason=${stopReason ?: "null"} failed=$failed"
-                )
-            }
-        }
 
         internal val compactPruningHook = object : Hooks {
             override suspend fun beforeSerialization(request: SerializationHolder) {
@@ -185,6 +160,7 @@ internal class OkiaSessionAssembler(
         val endpoint = config.endpoint.ifBlank { protocolDefaultEndpointFallback(protocol) }
         val wireProtocol = wireProtocolFor(protocol)
         val saver = ensureImageSaver()
+        val auditLogger = TokenAuditRequestLogger("main")
         return Okia.open(wireProtocol, restore) {
             this.endpoint = endpoint
             apiKey = config.apiKey
@@ -192,8 +168,12 @@ internal class OkiaSessionAssembler(
             hooks += killToolResourcesHook
             hooks += compactPruningHook
             hooks += fixIncompleteToolCallsHook
+            hooks += SystemPromptIntegrityHook()
             hooks += object : Hooks {
-                override suspend fun beforeSerialization(request: SerializationHolder) = prepareContext(request)
+                override suspend fun beforeSerialization(request: SerializationHolder) {
+                    prepareContext(request)
+                    auditLogger.expectSystemPrompt(request.snapshot.systemPrompt)
+                }
                 override suspend fun afterContextCommit(request: SerializationHolder) = contextCommitted(request)
             }
             idleTimeoutSeconds = config.idleTimeoutSeconds ?: AgentSessionEngine.NO_IDLE_TIMEOUT_SECONDS
@@ -205,7 +185,7 @@ internal class OkiaSessionAssembler(
             supportsImages = imageLoader != null && config.supportsImages
             thinkingLevel = config.thinkingLevel
             proxy = config.proxy
-            requestLogger = androidRequestLogger
+            requestLogger = auditLogger
             repetitionConfig = config.repetitionSensitivity.toRepetitionConfig()
         }
     }
@@ -257,7 +237,8 @@ internal class OkiaSessionAssembler(
             thinkingLevel = config.thinkingLevel
             proxy = config.proxy
             if (allowRegisteredTools) toolRegistry = this@OkiaSessionAssembler.toolRegistry
-            requestLogger = androidRequestLogger
+            hooks += SystemPromptIntegrityHook()
+            requestLogger = TokenAuditRequestLogger("summary").also { it.expectSystemPrompt(systemPrompt) }
             repetitionConfig = config.repetitionSensitivity.toRepetitionConfig()
         }
         try {

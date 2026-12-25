@@ -118,6 +118,7 @@ class LlmConfigsApi internal constructor(
                         endpoint = config.endpoint.trim(),
                         apiKey = config.apiKey,
                         protocol = config.protocol.trim().lowercase(),
+                        prompt = config.prompt.trim(),
                         proxy = config.proxy.trim(),
                         model = model,
                         isRole = existing?.isRole == true,

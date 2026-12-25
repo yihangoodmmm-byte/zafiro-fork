@@ -11,12 +11,20 @@ internal class PermissionEngine(
     private val handlers: Map<Channel, ChannelHandler>,
 ) {
     /**
-     * 静默查询聚合：任一 handler 报 GRANTED → GRANTED；
+     * 静默查询：ROOT / SHIZUKU 只查对应身份通道；应用权限聚合各通道。
+     * 任一适用 handler 报 GRANTED → GRANTED；
      * 否则取任一真实状态（DENIED_BY_USER/UNAVAILABLE/FAILED）；全为 UNKNOWN → UNKNOWN。
      */
     fun status(permission: Permission): PermissionState {
         var fallback: PermissionState = PermissionState.UNKNOWN
-        for ((_, handler) in handlers) {
+        // Capability identities are not interchangeable: Shizuku is not proof of root.
+        val channels = when (permission) {
+            Permission.ROOT -> listOf(Channel.ROOT_SHELL)
+            Permission.SHIZUKU -> listOf(Channel.SHIZUKU)
+            else -> handlers.keys
+        }
+        for (channel in channels) {
+            val handler = handlers[channel] ?: continue
             when (val s = handler.status(permission)) {
                 PermissionState.GRANTED -> return PermissionState.GRANTED
                 PermissionState.UNKNOWN -> Unit

@@ -1,5 +1,8 @@
 package com.niki914.okia.loop
 
+import com.niki914.okia.message.Usage
+import com.niki914.okia.transport.HttpRequest
+
 /**
  * 请求级诊断出口。okia 不依赖日志库（libs/okia 保持最小依赖），因此由宿主
  * 注入实现把每段 HTTP 请求的生命周期落进自己的日志。
@@ -8,6 +11,15 @@ package com.niki914.okia.loop
  * 未注入（null）= 不打日志（库不强制宿主提供）。
  */
 interface RequestLogger {
+
+    /** 最后一个 beforeRequest hook 后的实际发送快照；实现不得记录正文或请求头。 */
+    fun prepared(segment: Int, attempt: Int, request: HttpRequest) {}
+
+    /** 原始 SSE 数据，仅供宿主提取白名单数值 usage，禁止直接落盘。 */
+    fun responseData(data: String) {}
+
+    /** 每段模型响应的归一用量，不限于回合最后一段。 */
+    fun usage(segment: Int, attempt: Int, usage: Usage?) {}
 
     /** 一段请求开始：segment 为回合内段序号，attempt 为该段内发送尝试，均从 1 起。 */
     fun started(segment: Int, attempt: Int) {}
