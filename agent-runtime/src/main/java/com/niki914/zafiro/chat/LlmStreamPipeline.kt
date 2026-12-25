@@ -69,7 +69,8 @@ internal class LlmStreamPipeline {
         try {
             Logger.i(
                 LOG_TAG,
-                "round started queryLength=${query.length} isUnlocked=${LockState.isUnlocked()}"
+                "round started queryLength=${query.length} " +
+                        "systemPromptChars=${systemPrompt.length} isUnlocked=${LockState.isUnlocked()}"
             )
             val result = try {
                 session.send(

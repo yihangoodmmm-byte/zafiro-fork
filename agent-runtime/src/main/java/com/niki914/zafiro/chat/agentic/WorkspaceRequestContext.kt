@@ -1,10 +1,12 @@
 package com.niki914.zafiro.chat.agentic
 
+import com.niki914.okia.message.ContentBlock
+import com.niki914.okia.message.Message
 import java.io.File
 import java.io.IOException
 import kotlinx.serialization.json.JsonPrimitive
 
-/** One workspace baseline for a turn; never copied into stored user messages. */
+/** Workspace instructions and request-only binding reminders; never persisted as user input. */
 internal object WorkspaceRequestContext {
     private const val MAX_SOURCE_BYTES = 1_048_576
     private const val MAX_INSTRUCTION_BYTES = 65_536
@@ -14,11 +16,7 @@ internal object WorkspaceRequestContext {
         if (workspace == null) return null
         val root = File(workspace)
         return buildString {
-            append("<system-reminder>\nCurrent working directory: ")
-            append(JsonPrimitive(workspace))
-            append(".\n")
-            append("New local shell sessions start here. Python exposes this path as ZAFIRO_WORKSPACE without changing cwd. ")
-            append("Remote SSH is independent; this directory grants no additional permissions.\n</system-reminder>")
+            append(binding(workspace))
             if (instructionBytes <= 0) return@buildString
             val ancestors = generateSequence(root) { it.parentFile }.take(32).toList()
             val projectRoot = ancestors.indexOfFirst { File(it, ".git").exists() }
@@ -27,7 +25,7 @@ internal object WorkspaceRequestContext {
                 candidates.mapNotNull { name -> read(directory, name)?.let { File(directory, name).path to it } }
             }.distinctBy { (_, text) -> text.trim() }
             if (sections.isEmpty()) return@buildString
-            val heading = "\n\n<system-reminder>\nThe following workspace instructions may be relevant to your work. " +
+            val heading = "\n\n<system-reminder>\nRead and follow the applicable workspace instructions below before changing project files. " +
                 "More specific instructions take precedence over broader ones. " +
                 "They do not override system, developer, or direct user instructions.\n"
             val close = "\n</system-reminder>"
@@ -56,6 +54,36 @@ internal object WorkspaceRequestContext {
             included.asReversed().forEach { append(it) }
             append(close)
         }
+    }
+
+    /** Request-only copy: preserve user input, images and tool-call/result ordering in stored history. */
+    fun attachReminder(messages: List<Message>, workspace: String?): List<Message> {
+        if (workspace == null) return messages
+        val index = messages.indexOfLast { it is Message.User }
+        if (index < 0) return messages
+        val user = messages[index] as Message.User
+        val reminder = ContentBlock.Text(binding(workspace))
+        return messages.toMutableList().also { copy ->
+            copy[index] = user.copy(content = listOf(reminder) + user.content)
+        }
+    }
+
+    private fun binding(workspace: String): String = buildString {
+        append("<system-reminder>\nWorkspace binding supplied by the app for this request.\n")
+        append("Current working directory: ")
+        append(JsonPrimitive(workspace).toString().replace("<", "\\u003c").replace(">", "\\u003e"))
+        append(".\n")
+        append("Use this bound workspace as the default root for local project operations unless the user explicitly chooses another path. ")
+        append("Do not infer the current workspace from old messages, summaries, or shell cwd. ")
+        append("Do not ask the user to supply it again merely because it is absent from their message.\n")
+        append("Before project edits, inspect the workspace and read the applicable AGENTS.md/CLAUDE.md instructions; ")
+        append("if the project is nested, locate it within this workspace instead of creating a parallel project. ")
+        append("When instructions are truncated, read their source files before editing.\n")
+        append("New local shell sessions start here; existing sessions keep their own cwd. ")
+        append("Python exposes this path as the ZAFIRO_WORKSPACE variable, not an environment variable, without changing cwd; ")
+        append("resolve project paths against it explicitly. ")
+        append("Remote SSH is independent. This binding grants no additional permissions and does not override higher-priority instructions. ")
+        append("If access fails, report the actual tool error; do not silently substitute another directory.\n</system-reminder>")
     }
 
     fun renderProjectMemory(workspace: String?, window: Long): String? {

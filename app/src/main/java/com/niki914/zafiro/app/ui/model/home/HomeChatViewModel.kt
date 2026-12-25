@@ -142,7 +142,12 @@ class HomeChatViewModel internal constructor(
         runCatchingCancellable { conversations.loadTurnOptions() }
             .onSuccess { options -> updateState { copy(turnOptions = options) } }
             .onFailure { Logger.w(LOG_TAG, "load chat task options failed", it) }
-        if (agent.conversation.value.id == null) restoreWorkspace("")
+        val id = agent.conversation.value.id?.value
+        val key = if (id == null) "" else {
+            tryOrDefault<String?>(null) { conversations.getConversation(id)?.summary?.rootId }
+                ?.takeIf { it.isNotBlank() } ?: id
+        }
+        restoreWorkspace(key)
     }
 
     private fun draftStore(): DraftRepository = DraftRepository.open(
